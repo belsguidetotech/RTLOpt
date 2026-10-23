@@ -1,0 +1,19 @@
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+
+# macOS
+.DS_Store
+
+# Generated EDA artifacts
+reports/*
+!reports/baseline_report.json
+
+# Restricted technology files
+*.lib
+*.lef
+*.gds
+*.spef
