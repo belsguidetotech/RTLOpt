@@ -1,18 +1,24 @@
-# Python environment
+
+# Python
 .venv/
 __pycache__/
 *.pyc
+.ruff_cache/
+.pytest_cache/
+.coverage
+
+# Local configuration
 .env
 .env.*
-
-# macOS
 .DS_Store
 
-# Generated EDA artifacts
+# Generated simulation and synthesis artifacts
 reports/*
 !reports/baseline_report.json
 
-# Restricted technology files
+# Restricted EDA / PDK assets
+pdk/
+licensed_eda/
 *.lib
 *.lef
 *.gds

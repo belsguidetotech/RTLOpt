@@ -1,12 +1,13 @@
+import json
+
+import requests
+
 """verilog, rtl data exploration"""
 
 """
 from datasets import load_dataset
 dataset = load_dataset("ESCAD/OpenRTLSet")
 """
-
-import requests
-import json
 
 url = "https://datasets-server.huggingface.co/rows"
 
@@ -15,7 +16,7 @@ params = {
     "config": "default",
     "split": "train",
     "offset": 0,
-    "length":3,
+    "length": 3,
 }
 
 response = requests.get(url, params=params, timeout=30)

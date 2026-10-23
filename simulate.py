@@ -1,6 +1,6 @@
 """generate and run a combinational RTL smoke test."""
 
-import json 
+import json
 import math
 import subprocess
 from pathlib import Path
@@ -8,13 +8,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 REPORTS = ROOT / "reports"
 
-baseline = json.loads(
-    (REPORTS / "baseline_report.json").read_text()
-)
+baseline = json.loads((REPORTS / "baseline_report.json").read_text())
 
-netlist = json.loads(
-    (REPORTS / "generic_netlist.json").read_text()
-)
+netlist = json.loads((REPORTS / "generic_netlist.json").read_text())
 
 top = baseline["top_module"]
 
@@ -23,15 +19,9 @@ ports = netlist["modules"][top]["ports"]
 if any(p["direction"] == "inout" for p in ports.values()):
     raise ValueError("Inout ports need a custom testbench.")
 
-inputs = [
-    name for name, p in ports.items()
-    if p["direction"] == "input"
-]
+inputs = [name for name, p in ports.items() if p["direction"] == "input"]
 
-outputs = [
-    name for name, p in ports.items()
-    if p["direction"] == "output"
-]
+outputs = [name for name, p in ports.items() if p["direction"] == "output"]
 
 lines = [
     "`timescale 1ns/1ps",
@@ -44,18 +34,18 @@ lines = [
 for name, port in ports.items():
     width = len(port["bits"])
     kind = "reg" if port["direction"] == "input" else "wire"
-    lines.append(f" {kind} [{width-1}:0] {name};")
+    lines.append(f" {kind} [{width - 1}:0] {name};")
 
-connections = ", ".join(
-    f".{name}({name})" for name in ports
-)
+connections = ", ".join(f".{name}({name})" for name in ports)
 lines.append(f" {top} dut ({connections});")
-lines.extend([
-    " initial begin",
-    ' $dumpfile("reports/smoke.vcd");',
-    " $dumpvars(0, tb);",
-    " for (i = 0; i < 100; i = i + 1) begin",
-])
+lines.extend(
+    [
+        " initial begin",
+        ' $dumpfile("reports/smoke.vcd");',
+        " $dumpvars(0, tb);",
+        " for (i = 0; i < 100; i = i + 1) begin",
+    ]
+)
 
 for name in inputs:
     width = len(ports[name]["bits"])
@@ -65,17 +55,16 @@ for name in inputs:
 lines.append(" #1;")
 
 for name in outputs:
-    lines.append(
-        f" if ((^{name}) === 1'bx) "
-        f'$fatal(1, "Unknown output: {name}, vector %0d", i);'
-    )
-lines.extend([
-    " end",
-    ' $display("SMOKE PASS: 100 input vectors");',
-    " $finish;",
-    " end",
-    "endmodule",
-])
+    lines.append(f' if ((^{name}) === 1\'bx) $fatal(1, "Unknown output: {name}, vector %0d", i);')
+lines.extend(
+    [
+        " end",
+        ' $display("SMOKE PASS: 100 input vectors");',
+        " $finish;",
+        " end",
+        "endmodule",
+    ]
+)
 testbench = REPORTS / "tb_auto.sv"
 testbench.write_text("\n".join(lines), encoding="utf-8")
 
@@ -83,9 +72,12 @@ commands = [
     (
         "sim_compile.log",
         [
-            "iverilog", "-g2012",
-            "-s", "tb",
-            "-o", "reports/smoke.out",
+            "iverilog",
+            "-g2012",
+            "-s",
+            "tb",
+            "-o",
+            "reports/smoke.out",
             "baseline.v",
             "reports/tb_auto.sv",
         ],
@@ -124,9 +116,7 @@ baseline["functional_simulation"] = {
     "functional_correctness_proven": False,
 }
 
-(REPORTS / "baseline_report.json").write_text(
-    json.dumps(baseline, indent=2)
-)
+(REPORTS / "baseline_report.json").write_text(json.dumps(baseline, indent=2))
 
 print("Simulation: PASS")
 print("Waveform: reports/smoke.vcd")

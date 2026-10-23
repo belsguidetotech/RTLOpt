@@ -2,13 +2,12 @@
 
 import hashlib
 import json
-import time
 import re
 import subprocess
-
-from pathlib import Path
+import time
 from collections import Counter
 from datetime import datetime, timezone
+from pathlib import Path
 
 # proj path
 ROOT = Path(__file__).resolve().parent
@@ -38,9 +37,10 @@ print("Detected module:", top_module)
 
 # exec EDA tools and save logs
 
+
 def run_tool(command, log_name, timeout=120):
     start = time.perf_counter()
-    try: 
+    try:
         result = subprocess.run(
             command,
             cwd=ROOT,
@@ -101,14 +101,16 @@ report = {
     },
 }
 
-# compile 
+# compile
 report["compilation"] = run_tool(
     [
         "iverilog",
         "-g2012",
         "-Wall",
-        "-s", top_module,
-        "-t", "null",
+        "-s",
+        top_module,
+        "-t",
+        "null",
         RTL_FILE.name,
     ],
     "compile.log",
@@ -136,17 +138,10 @@ if report["compilation"]["status"] == "PASS":
     print("Synthesis:", report["synthesis"]["status"])
 
 # extract statistics of generic gate
-if (
-    report["synthesis"]["status"] == "PASS"
-    and NETLIST_FILE.exists()
-):
-    netlist = json.loads(
-        NETLIST_FILE.read_text(encoding="utf-8")
-    )
+if report["synthesis"]["status"] == "PASS" and NETLIST_FILE.exists():
+    netlist = json.loads(NETLIST_FILE.read_text(encoding="utf-8"))
     cells = netlist["modules"][top_module]["cells"]
-    cell_types = Counter(
-        cell["type"] for cell in cells.values()
-    )
+    cell_types = Counter(cell["type"] for cell in cells.values())
     report["generic_synthesis_stats"] = {
         "total_cells": len(cells),
         "cells_by_type": dict(sorted(cell_types.items())),
