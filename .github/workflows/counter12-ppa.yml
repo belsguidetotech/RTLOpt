@@ -1,70 +1,177 @@
-
 name: Counter12 Physical PPA
 
 on:
   workflow_dispatch:
 
+  push:
+    paths:
+      - "benchmarks/open_source/rtllm/counter_12/**"
+      - "physical/openroad/counter_12/**"
+      - ".github/workflows/counter12-ppa.yml"
+
+permissions:
+  contents: read
+
 jobs:
-  counter12-ppa:
+  physical-ppa:
+    name: counter_12 SKY130HD PPA
+
     runs-on: ubuntu-24.04
 
+    timeout-minutes: 60
+
     steps:
+      # ------------------------------------------------------
+      # 1. Checkout RTLOpt
+      # ------------------------------------------------------
+
       - name: Checkout RTLOpt
         uses: actions/checkout@v4
 
+      # ------------------------------------------------------
+      # 2. Verify the baseline RTL has not changed
+      # ------------------------------------------------------
+
       - name: Verify baseline RTL SHA256
         run: |
-          echo "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04  benchmarks/open_source/rtllm/counter_12/verified_counter_12.v" | sha256sum -c -
+          echo "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04  benchmarks/open_source/rtllm/counter_12/verified_counter_12.v" \
+            | sha256sum -c -
+
+      # ------------------------------------------------------
+      # 3. Obtain OpenROAD Flow Scripts
+      # ------------------------------------------------------
 
       - name: Clone OpenROAD Flow Scripts
         run: |
           git clone --depth 1 \
             https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts.git
 
-      - name: Record source versions
+      # ------------------------------------------------------
+      # 4. Record source revisions
+      # ------------------------------------------------------
+
+      - name: Record tool and design revisions
         run: |
+          echo "RTLOpt revision:"
           git rev-parse HEAD
+
+          echo "OpenROAD Flow Scripts revision:"
           git -C OpenROAD-flow-scripts rev-parse HEAD
 
-      - name: Install counter12 design files
-        run: |
-          mkdir -p OpenROAD-flow-scripts/flow/designs/src/counter_12
-          mkdir -p OpenROAD-flow-scripts/flow/designs/sky130hd/counter_12
+          echo "RTL SHA256:"
+          sha256sum \
+            benchmarks/open_source/rtllm/counter_12/verified_counter_12.v
 
-          cp benchmarks/open_source/rtllm/counter_12/verified_counter_12.v \
+      # ------------------------------------------------------
+      # 5. Install counter_12 into the ORFS working tree
+      # ------------------------------------------------------
+
+      - name: Prepare counter_12 design files
+        run: |
+          mkdir -p \
+            OpenROAD-flow-scripts/flow/designs/src/counter_12
+
+          mkdir -p \
+            OpenROAD-flow-scripts/flow/designs/sky130hd/counter_12
+
+          cp \
+            benchmarks/open_source/rtllm/counter_12/verified_counter_12.v \
+            OpenROAD-flow-scripts/flow/designs/src/counter_12/verified_counter_12.v
+
+          cp \
+            physical/openroad/counter_12/config.mk \
+            OpenROAD-flow-scripts/flow/designs/sky130hd/counter_12/config.mk
+
+          cp \
+            physical/openroad/counter_12/constraint.sdc \
+            OpenROAD-flow-scripts/flow/designs/sky130hd/counter_12/constraint.sdc
+
+          echo "Installed counter_12 design files:"
+
+          ls -l \
             OpenROAD-flow-scripts/flow/designs/src/counter_12/
 
-          cp physical/openroad/counter_12/config.mk \
+          ls -l \
             OpenROAD-flow-scripts/flow/designs/sky130hd/counter_12/
 
-          cp physical/openroad/counter_12/constraint.sdc \
-            OpenROAD-flow-scripts/flow/designs/sky130hd/counter_12/
+      # ------------------------------------------------------
+      # 6. Verify Docker can see all three files
+      # ------------------------------------------------------
 
-      - name: Run OpenROAD physical implementation
+      - name: Verify design paths inside Docker
         working-directory: OpenROAD-flow-scripts/flow
         run: |
-          OR_IMAGE=openroad/orfs@sha256:6810dbf0e03dddbc89ed8c0a1e13cad09ce4c98d40c4ac0ab99fdc04b0676347 \
-          util/docker_shell make \
-            DESIGN_CONFIG=./designs/sky130hd/counter_12/config.mk
+          OR_IMAGE="openroad/orfs@sha256:6810dbf0e03dddbc89ed8c0a1e13cad09ce4c98d40c4ac0ab99fdc04b0676347" \
+            util/docker_shell ls -l \
+              /work/designs/sky130hd/counter_12/config.mk \
+              /work/designs/sky130hd/counter_12/constraint.sdc \
+              /work/designs/src/counter_12/verified_counter_12.v
+
+      # ------------------------------------------------------
+      # 7. Full RTL-to-GDS physical implementation
+      # ------------------------------------------------------
+
+      - name: Run physical implementation
+        working-directory: OpenROAD-flow-scripts/flow
+        run: |
+          OR_IMAGE="openroad/orfs@sha256:6810dbf0e03dddbc89ed8c0a1e13cad09ce4c98d40c4ac0ab99fdc04b0676347" \
+            util/docker_shell make \
+              DESIGN_CONFIG=/work/designs/sky130hd/counter_12/config.mk
+
+      # ------------------------------------------------------
+      # 8. Display final physical PPA metrics
+      # ------------------------------------------------------
 
       - name: Display final PPA
         if: success()
         run: |
-          jq '{
-            area_um2: .finish__design__instance__area__stdcell,
-            setup_wns_ns: .finish__timing__setup__ws,
-            hold_wns_ns: .finish__timing__hold__ws,
-            power_w: .finish__power__total,
-            setup_violations: .finish__timing__drv__setup_violation_count
-          }' OpenROAD-flow-scripts/flow/logs/sky130hd/counter_12/base/6_report.json
+          REPORT="OpenROAD-flow-scripts/flow/logs/sky130hd/counter_12/base/6_report.json"
 
-      - name: Upload physical reports
+          test -s "$REPORT"
+
+          echo "Final physical PPA for verified_counter_12:"
+
+          jq -e '
+            if (
+              .finish__design__instance__area__stdcell == null
+              or .finish__timing__setup__ws == null
+              or .finish__power__total == null
+            )
+            then
+              error("Required physical PPA metrics are missing")
+            else
+              {
+                standard_cell_area_um2:
+                  .finish__design__instance__area__stdcell,
+
+                setup_wns_ns:
+                  .finish__timing__setup__ws,
+
+                hold_wns_ns:
+                  .finish__timing__hold__ws,
+
+                estimated_power_w:
+                  .finish__power__total,
+
+                setup_violation_count:
+                  .finish__timing__drv__setup_violation_count
+              }
+            end
+          ' "$REPORT"
+
+      # ------------------------------------------------------
+      # 9. Save logs, reports, and physical implementation
+      # ------------------------------------------------------
+
+      - name: Upload physical PPA artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: counter12-physical-ppa
+
           path: |
             OpenROAD-flow-scripts/flow/logs/sky130hd/counter_12/
             OpenROAD-flow-scripts/flow/reports/sky130hd/counter_12/
             OpenROAD-flow-scripts/flow/results/sky130hd/counter_12/
+
           if-no-files-found: warn
