@@ -1,0 +1,70 @@
+
+name: Counter12 Physical PPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  counter12-ppa:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout RTLOpt
+        uses: actions/checkout@v4
+
+      - name: Verify baseline RTL SHA256
+        run: |
+          echo "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04  benchmarks/open_source/rtllm/counter_12/verified_counter_12.v" | sha256sum -c -
+
+      - name: Clone OpenROAD Flow Scripts
+        run: |
+          git clone --depth 1 \
+            https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts.git
+
+      - name: Record source versions
+        run: |
+          git rev-parse HEAD
+          git -C OpenROAD-flow-scripts rev-parse HEAD
+
+      - name: Install counter12 design files
+        run: |
+          mkdir -p OpenROAD-flow-scripts/flow/designs/src/counter_12
+          mkdir -p OpenROAD-flow-scripts/flow/designs/sky130hd/counter_12
+
+          cp benchmarks/open_source/rtllm/counter_12/verified_counter_12.v \
+            OpenROAD-flow-scripts/flow/designs/src/counter_12/
+
+          cp physical/openroad/counter_12/config.mk \
+            OpenROAD-flow-scripts/flow/designs/sky130hd/counter_12/
+
+          cp physical/openroad/counter_12/constraint.sdc \
+            OpenROAD-flow-scripts/flow/designs/sky130hd/counter_12/
+
+      - name: Run OpenROAD physical implementation
+        working-directory: OpenROAD-flow-scripts/flow
+        run: |
+          OR_IMAGE=openroad/orfs@sha256:6810dbf0e03dddbc89ed8c0a1e13cad09ce4c98d40c4ac0ab99fdc04b0676347 \
+          util/docker_shell make \
+            DESIGN_CONFIG=./designs/sky130hd/counter_12/config.mk
+
+      - name: Display final PPA
+        if: success()
+        run: |
+          jq '{
+            area_um2: .finish__design__instance__area__stdcell,
+            setup_wns_ns: .finish__timing__setup__ws,
+            hold_wns_ns: .finish__timing__hold__ws,
+            power_w: .finish__power__total,
+            setup_violations: .finish__timing__drv__setup_violation_count
+          }' OpenROAD-flow-scripts/flow/logs/sky130hd/counter_12/base/6_report.json
+
+      - name: Upload physical reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: counter12-physical-ppa
+          path: |
+            OpenROAD-flow-scripts/flow/logs/sky130hd/counter_12/
+            OpenROAD-flow-scripts/flow/reports/sky130hd/counter_12/
+            OpenROAD-flow-scripts/flow/results/sky130hd/counter_12/
+          if-no-files-found: warn
