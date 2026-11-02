@@ -1,0 +1,43 @@
+runtime:
+  framework: academy
+  exchange: local
+
+designer:
+  provider: ollama
+  model: gemma3:4b
+  host: http://127.0.0.1:11434
+
+  generation:
+    temperature: 0.1
+    num_predict: 4096
+    response_format: json
+  
+  editing:
+    mode: direct_llm
+    coding_agent: codex
+    coding_agent_enabled: false
+  
+  tools:
+   - read_rtl
+   - read_spec
+   - read_baseline_report
+   - write_candidate
+  
+  memory:
+    max_recent_attempts: 3
+  
+  limits:
+    timeout_seconds: 180
+    max_candidates_per_iteration: 1
+  
+  evaluator:
+    model: null
+    backend: rtlbaseline
+  
+  learner:
+    provider: ollama
+    model: gemma3:4b
+
+
+model = "gemma"
+coding_tool = "codex"
