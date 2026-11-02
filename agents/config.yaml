@@ -3,14 +3,16 @@ runtime:
   exchange: local
 
 designer:
-  provider: ollama
-  model: gemma3:4b
-  host: http://127.0.0.1:11434
+  provider: vllm
+  model: Qwen/Qwen3-Coder-30B-A3B-Instruct
+  model_settings:
+    max_model_len: 8192
+    temperature: 0.90
 
   generation:
-    temperature: 0.1
-    num_predict: 4096
-    response_format: json
+    temperature: 0.0
+    max_tokens: 2048
+    response_format: json_schema
   
   editing:
     mode: direct_llm
@@ -27,17 +29,23 @@ designer:
     max_recent_attempts: 3
   
   limits:
-    timeout_seconds: 180
+    timeout_seconds: 600
     max_candidates_per_iteration: 1
   
   evaluator:
     model: null
     backend: rtlbaseline
-  
+    verification:
+      compilation: true 
+      simulation: true
+      formal_equivalence: true
+    physical_ppa:
+      enabled: true
+      require_verified_candidate: true
+
   learner:
-    provider: ollama
-    model: gemma3:4b
-
-
-model = "gemma"
-coding_tool = "codex"
+    enabled: false
+  
+  orchestrator:
+    max_iterations: 3
+    require_verification: true
