@@ -1,0 +1,116 @@
+"""Compile and run self-checking RTL benchmark testbenches."""
+
+import re
+from pathlib import Path
+
+from rtlbaseline.backends.base import get_tool_version, run_tool, sha256_file
+from rtlbaseline.config import DesignConfig
+
+
+def _simulator_output(log_file: str) -> str:
+    """Read simulator output, excluding execution metadata."""
+    log = Path(log_file).read_text(encoding="utf-8", errors="replace")
+    start = "\n--- OUTPUT ---\n"
+    end = "\n--- RESULT ---\n"
+
+    if start not in log or end not in log:
+        return ""
+
+    return log.split(start, 1)[1].rsplit(end, 1)[0]
+
+
+def simulate_rtl(
+    config: DesignConfig,
+    *,
+    testbench_top: str,
+    success_marker: str,
+    log_dir: str | Path,
+    failure_markers: tuple[str, ...] = ("===========Failed===========",),
+    timeout: float = 120,
+) -> dict:
+    """Validate RTL against a benchmark's self-checking testbench.
+
+    A passing testbench is functional evidence, not a formal proof.
+    """
+    if len(config.testbenches) != 1:
+        raise ValueError("Exactly one testbench is required for this evaluation")
+
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]*", testbench_top):
+        raise ValueError("Invalid testbench top module")
+
+    if not success_marker or any(not marker for marker in failure_markers):
+        raise ValueError("Simulation output markers must be nonempty")
+
+    workdir = config.manifest_path.parent
+    output_dir = Path(log_dir).resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    executable = output_dir / "functional_sim.vvp"
+    testbench = config.testbenches[0]
+
+    compile_command = [
+        "iverilog",
+        "-g2012",
+        "-Wall",
+        "-s",
+        testbench_top,
+        "-o",
+        str(executable),
+        *(str(path) for path in config.rtl_files),
+        str(testbench),
+    ]
+
+    compiled = run_tool(
+        compile_command,
+        cwd=workdir,
+        log_dir=output_dir,
+        name="simulation_compile",
+        timeout=timeout,
+    )
+
+    report = {
+        "status": compiled.status,
+        "validation_kind": "BENCHMARK_TESTBENCH",
+        "functional_correctness_proven": False,
+        "tool": "iverilog/vvp",
+        "iverilog_version": get_tool_version(["iverilog", "-V"], cwd=workdir),
+        "testbench": {
+            "path": str(testbench),
+            "sha256": sha256_file(testbench),
+            "top_module": testbench_top,
+        },
+        "compilation": compiled.to_dict(),
+        "execution": None,
+        "success_marker_found": False,
+        "failure_markers_found": [],
+    }
+
+    if compiled.status != "PASS":
+        return report
+
+    executed = run_tool(
+        ["vvp", str(executable)],
+        cwd=workdir,
+        log_dir=output_dir,
+        name="simulation_run",
+        timeout=timeout,
+    )
+
+    output = _simulator_output(executed.log_file)
+
+    failures = [marker for marker in failure_markers if marker in output]
+    success = success_marker in output
+
+    report["execution"] = executed.to_dict()
+    report["success_marker_found"] = success
+    report["failure_markers_found"] = failures
+
+    report["status"] = (
+        executed.status
+        if executed.status != "PASS"
+        else "PASS"
+        if success and not failures
+        else "FAIL"
+    )
+
+    return report
