@@ -13,6 +13,9 @@ from uuid import uuid4
 from academy.agent import Agent, action
 from vllm import LLM, SamplingParams
 
+from agents.provenance import build_designer_run_metadata
+from agents.schemas import CandidateProposal
+
 
 def sha256_text(content: str) -> str:
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
@@ -92,6 +95,8 @@ class DesignerAgent(Agent):
         gpu_memory_utilization: float = 0.90,
         temperature: float = 0.1,
         max_tokens: int = 2048,
+        model_revision: str | None = None,
+        seed: int = 0,
     ):
         super().__init__()
 
@@ -107,14 +112,20 @@ class DesignerAgent(Agent):
         # Prevent simultaneous inference.
         self._inference_lock = asyncio.Lock()
 
+        self.model_revision = model_revision
+        self.seed = seed
+
     def _get_model(self) -> LLM:
         """Initialize Qwen only once."""
 
         if self._llm is None:
             self._llm = LLM(
                 model=self.model,
+                revision=self.model_revision,
+                tokenizer_revision=self.model_revision,
+                seed=self.seed,
                 max_model_len=self.max_model_len,
-                gpu_memory_utilization=(self.gpu_memory_utilization),
+                gpu_memory_utilization=self.gpu_memory_utilization,
             )
 
         return self._llm
@@ -132,6 +143,7 @@ class DesignerAgent(Agent):
         sampling_params = SamplingParams(
             temperature=self.temperature,
             max_tokens=max_tokens,
+            seed=self.seed,
         )
 
         outputs = llm.chat(
@@ -595,9 +607,31 @@ OUTPUT ONLY VERILOG SOURCE.
             "status": status,
         }
 
-        (attempt_dir / "proposal.json").write_text(
-            json.dumps(metadata, indent=2),
+        proposal = CandidateProposal.model_validate(metadata)
+
+        run_metadata = build_designer_run_metadata(
+            candidate_id=candidate_id,
+            model=self.model,
+            model_revision=self.model_revision,
+            seed=self.seed,
+            temperature=self.temperature,
+            max_tokens=self.max_tokens,
+            max_model_len=self.max_model_len,
+            gpu_memory_utilization=self.gpu_memory_utilization,
+        )
+
+        proposal_path = attempt_dir / "proposal.json"
+
+        proposal_path.write_text(
+            proposal.model_dump_json(indent=2) + "\n",
             encoding="utf-8",
         )
 
-        return metadata
+        metadata_path = attempt_dir / "run_metadata.json"
+
+        metadata_path.write_text(
+            run_metadata.model_dump_json(indent=2) + "\n",
+            encoding="utf-8",
+        )
+
+        return proposal.model_dump(mode="json")

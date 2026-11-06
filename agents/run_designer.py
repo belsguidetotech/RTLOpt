@@ -5,22 +5,67 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import yaml
 from academy.exchange import LocalExchangeFactory
 from academy.manager import Manager
 
+from agents.context import load_design_context
 from agents.designer import DesignerAgent
 
 # --------------------------------------------------
 # Benchmark configuration
 # --------------------------------------------------
 
-RTL_PATH = "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v"
+CONFIG_PATH = Path(__file__).with_name("config.yaml")
 
-SPEC_PATH = "benchmarks/open_source/rtllm/counter_12/design_description.txt"
 
-REPORT_PATH = "reports/baselines/rtllm/counter_12/rebuilt/baseline_report.json"
+def load_designer_kwargs() -> dict:
+    """Load Designer initialization settings from YAML."""
+
+    config = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
+
+    designer = config["designer"]
+
+    if designer["provider"] != "vllm":
+        raise ValueError(f"Unsupported Designer provider: {designer['provider']}")
+    return {
+        "model": designer["model"],
+        "max_model_len": designer["model_settings"]["max_model_len"],
+        "gpu_memory_utilization": designer["model_settings"]["gpu_memory_utilization"],
+        "temperature": designer["generation"]["temperature"],
+        "max_tokens": designer["generation"]["max_tokens"],
+        "model_revision": designer["model_settings"]["revision"],
+        "seed": designer["generation"]["seed"],
+    }
+
+
+MANIFEST_PATH = Path("benchmarks/open_source/rtllm/counter_12/design.toml")
+
+REPORT_PATH = Path("reports/baselines/rtllm/counter_12/rebuilt/baseline_report.json")
 
 OUTPUT_DIR = Path("experiments/counter_12")
+
+
+def load_designer_inputs() -> dict[str, str]:
+    """Resolve Designer inputs from validated DesignContext."""
+
+    context = load_design_context(
+        manifest_path=MANIFEST_PATH,
+        baseline_report_path=REPORT_PATH,
+    )
+
+    if len(context.golden_rtl_files) != 1:
+        raise ValueError("Designer currently requires exactly one reference RTL file")
+
+    if context.specification is None:
+        raise ValueError(f"Design {context.design_id} has no specification")
+
+    return {
+        "rtl_path": context.golden_rtl_files[0].path,
+        "spec_path": context.specification.path,
+        "report_path": context.baseline_report.path,
+        "output_dir": str(OUTPUT_DIR.resolve()),
+    }
 
 
 # --------------------------------------------------
@@ -71,7 +116,9 @@ async def main() -> None:
             executors=executor,
         ) as manager:
             # Launch one Academy Designer instance.
-            designer = await manager.launch(DesignerAgent())
+            designer = await manager.launch(DesignerAgent(**load_designer_kwargs()))
+
+            designer_inputs = load_designer_inputs()
 
             iteration = 0
             latest_candidate_id = None
@@ -157,12 +204,7 @@ async def main() -> None:
                 print(f"\nGenerating candidate {iteration}...")
 
                 try:
-                    result = await designer.generate_verilog(
-                        rtl_path=RTL_PATH,
-                        spec_path=SPEC_PATH,
-                        report_path=REPORT_PATH,
-                        output_dir=str(OUTPUT_DIR),
-                    )
+                    result = await designer.generate_verilog(**designer_inputs)
 
                     latest_candidate_id = result["candidate_id"]
 

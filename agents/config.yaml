@@ -6,13 +6,14 @@ designer:
   provider: vllm
   model: Qwen/Qwen3-Coder-30B-A3B-Instruct
   model_settings:
+    revision: b2cff646eb4bb1d68355c01b18ae02e7cf42d120
     max_model_len: 8192
-    temperature: 0.90
+    gpu_memory_utilization: 0.90
 
   generation:
     temperature: 0.0
+    seed: 0
     max_tokens: 2048
-    response_format: json_schema
   
   editing:
     mode: direct_llm
@@ -32,20 +33,20 @@ designer:
     timeout_seconds: 600
     max_candidates_per_iteration: 1
   
-  evaluator:
-    model: null
-    backend: rtlbaseline
-    verification:
-      compilation: true 
-      simulation: true
-      formal_equivalence: true
-    physical_ppa:
-      enabled: true
-      require_verified_candidate: true
+evaluator:
+  model: null
+  backend: rtlbaseline
+  verification:
+    compilation: true
+    simulation: true
+    formal_equivalence: true
+  physical_ppa:
+    enabled: true
+    require_verified_candidate: true
 
-  learner:
-    enabled: false
+learner:
+  enabled: false
   
-  orchestrator:
-    max_iterations: 3
-    require_verification: true
+orchestrator:
+  max_iterations: 3
+  require_verification: true
