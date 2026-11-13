@@ -42,7 +42,12 @@ evaluator:
     formal_equivalence: true
   physical_ppa:
     enabled: true
+    backend: openroad
+    technology: sky130hd
     require_verified_candidate: true
+  energy:
+    enabled: true
+    require_activity_data: true
 
 learner:
   enabled: false

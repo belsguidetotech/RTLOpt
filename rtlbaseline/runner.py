@@ -74,9 +74,15 @@ def synthesize_mapped(
     liberty: str | Path,
     log_dir: str | Path,
     timeout: float = 300,
+    working_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Perform pre-layout Liberty mapping; do not label it physical PPA."""
     lib = Path(liberty).resolve(strict=True)
+    workdir = (
+        Path(working_dir).resolve(strict=True)
+        if working_dir is not None
+        else config.manifest_path.parent
+    )
     output_dir = Path(log_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     script_file = output_dir / "technology_mapping.ys"
@@ -104,7 +110,7 @@ def synthesize_mapped(
     )
     execution = run_tool(
         ["yosys", "-s", str(script_file)],
-        cwd=config.manifest_path.parent,
+        cwd=workdir,
         log_dir=output_dir,
         name="technology_mapping",
         timeout=timeout,
@@ -112,7 +118,7 @@ def synthesize_mapped(
     result = {
         "status": execution.status,
         "method": "Yosys and ABC Liberty technology mapping (pre-layout)",
-        "tool_version": get_tool_version(["yosys", "-V"], cwd=config.manifest_path.parent),
+        "tool_version": get_tool_version(["yosys", "-V"], cwd=workdir),
         "liberty": {"path": str(lib), "sha256": sha256_file(lib)},
         "rtl_files": [{"path": str(p), "sha256": sha256_file(p)} for p in config.rtl_files],
         "synthesis_script": {"path": str(script_file), "sha256": sha256_file(script_file)},

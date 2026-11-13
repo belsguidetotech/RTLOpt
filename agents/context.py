@@ -55,6 +55,11 @@ def load_design_context(
         ("top_module", design.top_module),
     ):
         actual = baseline.design.get(field)
+        if field == "design_id":
+            report_id = baseline.design.get("id")
+            if actual is not None and report_id is not None and actual != report_id:
+                raise ValueError("Baseline has inconsistent design_id and id fields")
+            actual = actual if actual is not None else report_id
         if actual is not None and actual != expected:
             raise ValueError(f"Baseline {field} mismatch: expected {expected!r}, got {actual!r}")
     return DesignContext(

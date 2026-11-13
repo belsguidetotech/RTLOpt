@@ -59,7 +59,7 @@ def get_tool_version(
             timeout=timeout,
             check=False,
         )
-    except OSError, subprocess.TimeoutExpired:
+    except (OSError, subprocess.TimeoutExpired):
         return None
 
     if result.returncode != 0:

@@ -1,0 +1,106 @@
+"""Explicit opt-in entry point for a bounded Academy three-agent campaign.
+
+Run from the repository root on an authorized machine with Academy, Qwen,
+the selected EDA executables, and a verified baseline report available.
+"""
+
+import argparse
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from uuid import uuid4
+
+from agents.context import load_design_context
+from agents.coordinator import RTLOptCoordinator
+from agents.schemas import EvaluationPolicy
+from agents.toolchain_preflight import run_preflight, save_snapshot
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", required=True, type=Path)
+    parser.add_argument("--baseline-report", required=True, type=Path)
+    parser.add_argument("--output-dir", default=Path("experiments/counter_12"), type=Path)
+    parser.add_argument("--testbench-top", required=True)
+    parser.add_argument("--success-marker", required=True)
+    parser.add_argument("--liberty", type=Path)
+    parser.add_argument("--campaign-id", default=f"campaign-{uuid4().hex[:12]}")
+    parser.add_argument("--max-iterations", type=int, default=1)
+    parser.add_argument("--technology-mapping", action="store_true")
+    parser.add_argument(
+        "--toolchain-config",
+        type=Path,
+        help="Verify a pinned OSS CAD Suite and add its executables to this process's PATH",
+    )
+    parser.add_argument(
+        "--execute",
+        action="store_true",
+        help="Explicitly authorize Qwen generation and local EDA execution",
+    )
+    return parser.parse_args()
+
+
+async def main() -> None:
+    args = parse_args()
+    context = load_design_context(args.manifest, args.baseline_report)
+    stages = list(EvaluationPolicy().enabled_stages)
+    if args.technology_mapping:
+        if args.liberty is None or not args.liberty.is_file():
+            raise ValueError("Technology mapping requires an existing --liberty file")
+        stages.append("technology_mapping")
+    policy = EvaluationPolicy(enabled_stages=tuple(stages))
+    coordinator = RTLOptCoordinator(
+        campaign_id=args.campaign_id,
+        context=context,
+        policy=policy,
+        output_dir=args.output_dir,
+        testbench_top=args.testbench_top,
+        success_marker=args.success_marker,
+        liberty=str(args.liberty.resolve()) if args.liberty else None,
+        max_iterations=args.max_iterations,
+    )
+    print(f"Design: {context.design_id}, top: {context.top_module}")
+    print(f"Campaign: {args.campaign_id}, maximum attempts: {args.max_iterations}")
+    print(f"Evaluation stages: {', '.join(policy.enabled_stages)}")
+    if args.toolchain_config is not None:
+        snapshot = run_preflight(args.toolchain_config)
+        print(f"Toolchain: {snapshot['toolchain']}, release {snapshot['release']}")
+        for name, info in snapshot["tools"].items():
+            print(f"  {name}: {info['version']} ({info['path']})")
+        if args.execute:
+            record = save_snapshot(snapshot, args.output_dir / f"{args.campaign_id}.toolchain.json")
+            print(f"Toolchain evidence: {record}")
+    if not args.execute:
+        print("Validated configuration only; no model inference or EDA executed.")
+        print("Pass --execute to launch Academy Designer, Evaluator and Learner agents.")
+        return
+
+    # Imports are delayed so the non-executing validation path needs no GPU stack.
+    from academy.exchange import LocalExchangeFactory
+    from academy.manager import Manager
+
+    from agents.designer import DesignerAgent
+    from agents.evaluator import EvaluatorAgent
+    from agents.learner import LearnerAgent
+    from agents.run_designer import load_designer_kwargs
+
+    with ThreadPoolExecutor() as executor:
+        async with await Manager.from_exchange_factory(
+            factory=LocalExchangeFactory(), executors=executor
+        ) as manager:
+            designer = await manager.launch(DesignerAgent(**load_designer_kwargs()))
+            evaluator = await manager.launch(EvaluatorAgent())
+            learner = await manager.launch(LearnerAgent())
+            for outcome in await coordinator.run_campaign(
+                designer=designer, evaluator=evaluator, learner=learner
+            ):
+                print(
+                    f"{outcome.proposal.candidate_id}: {outcome.disposition}, "
+                    "evaluation="
+                    f"{outcome.evaluation.overall_status if outcome.evaluation else 'NOT_RUN'}, "
+                    f"learning={outcome.learning.next_action if outcome.learning else 'NOT_RUN'}"
+                )
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

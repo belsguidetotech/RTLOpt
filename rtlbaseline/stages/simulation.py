@@ -27,6 +27,7 @@ def simulate_rtl(
     log_dir: str | Path,
     failure_markers: tuple[str, ...] = ("===========Failed===========",),
     timeout: float = 120,
+    working_dir: str | Path | None = None,
 ) -> dict:
     """Validate RTL against a benchmark's self-checking testbench.
 
@@ -41,7 +42,11 @@ def simulate_rtl(
     if not success_marker or any(not marker for marker in failure_markers):
         raise ValueError("Simulation output markers must be nonempty")
 
-    workdir = config.manifest_path.parent
+    workdir = (
+        Path(working_dir).resolve(strict=True)
+        if working_dir is not None
+        else config.manifest_path.parent
+    )
     output_dir = Path(log_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
