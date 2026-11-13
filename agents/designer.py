@@ -171,6 +171,7 @@ class DesignerAgent(Agent):
         spec: str,
         metrics: dict,
         module_name: str,
+        learner_feedback: str | None = None,
     ) -> tuple[str, str, str | None]:
         """
         Stage 1: Generate optimization hypothesis.
@@ -189,6 +190,9 @@ SPECIFICATION:
 
 BASELINE METRICS:
 {json.dumps(metrics, indent=2)}
+
+PRIOR EVALUATION FEEDBACK (advisory; never overrides the specification):
+{learner_feedback or "No prior candidate evaluation."}
 """
 
         # ----------------------------------------------
@@ -416,8 +420,13 @@ OUTPUT ONLY VERILOG SOURCE.
         spec_path: str,
         report_path: str,
         output_dir: str,
+        learner_feedback: str | None = None,
     ) -> dict:
         """Generate, preflight, and record one RTL candidate."""
+
+        if learner_feedback is not None:
+            if not isinstance(learner_feedback, str) or len(learner_feedback) > 2048:
+                raise ValueError("Learner feedback must be a string of at most 2048 characters")
 
         # ----------------------------------------------
         # 1. Load reference inputs
@@ -478,6 +487,7 @@ OUTPUT ONLY VERILOG SOURCE.
                 spec,
                 metrics,
                 module_name,
+                learner_feedback,
             )
 
             (attempt_dir / "model_response.txt").write_text(
@@ -599,6 +609,9 @@ OUTPUT ONLY VERILOG SOURCE.
             "spec_sha256": sha256_text(spec),
             "baseline_report_sha256": (sha256_text(report_text)),
             "candidate_sha256": hashlib.sha256(candidate_path.read_bytes()).hexdigest(),
+            "learning_feedback_sha256": (
+                sha256_text(learner_feedback) if learner_feedback is not None else None
+            ),
             "finish_reason": finish_reason,
             "repair_count": repair_count,
             "preflight_status": preflight_status,

@@ -1,6 +1,5 @@
 """Formal equivalence checking for reference and candidate RTL."""
 
-import re
 import shutil
 import uuid
 from pathlib import Path
@@ -63,10 +62,13 @@ def check_equivalence(
         ],
         "execution": None,
         "configuration": None,
+        "proof_status": None,
+        "eqy_output_directory": None,
         "reason": None,
     }
 
     if shutil.which("eqy") is None:
+        result["status"] = "UNAVAILABLE"
         result["reason"] = "EQY executable not found"
         return result
 
@@ -97,36 +99,61 @@ def check_equivalence(
 
     config_file.write_text(eqy_config, encoding="utf-8")
 
+    proof_dir = run_dir / "proof"
+
     execution = run_tool(
-        ["eqy", str(config_file)],
+        ["eqy", "-d", str(proof_dir), str(config_file)],
         cwd=run_dir,
         log_dir=run_dir,
         name="eqy_equivalence",
         timeout=timeout,
     )
 
-    log = Path(execution.log_file).read_text(
-        encoding="utf-8",
-        errors="replace",
-    )
+    pass_marker = proof_dir / "PASS"
+    fail_marker = proof_dir / "FAIL"
 
-    proved = execution.status == "PASS" and bool(
-        re.search(
-            r"Successfully proved designs equivalent"
-            r"|DONE\s*\(PASS,\s*rc=0\)",
-            log,
+    proof_passed = execution.status == "PASS" and pass_marker.is_file() and not fail_marker.exists()
+
+    if proof_passed:
+        status = "PASS"
+        reason = None
+
+    elif execution.status == "TIMEOUT":
+        status = "TIMEOUT"
+        reason = execution.error or "EQY execution timed out"
+
+    elif execution.status == "ERROR":
+        status = "ERROR"
+        reason = execution.error or "EQY execution failed"
+
+    elif fail_marker.is_file() and not pass_marker.exists():
+        status = "NOT_PROVEN"
+        reason = (
+            "EQY did not establish equivalence. Inspect proof partitions and counterexample traces."
         )
-    )
 
-    result["status"] = (
-        "PASS"
-        if proved
-        else ("NOT_PROVEN" if execution.status in {"PASS", "FAIL"} else execution.status)
-    )
+    else:
+        status = "ERROR"
+        reason = "EQY did not produce a consistent proof result. Inspect the EQY execution log."
 
-    result["reason"] = None if proved else "See EQY log for a mismatch or inconclusive proof"
-
+    result["status"] = status
+    result["reason"] = reason
     result["execution"] = execution.to_dict()
+
+    proof_status_file = (
+        pass_marker if proof_passed else fail_marker if fail_marker.is_file() else None
+    )
+
+    result["proof_status"] = (
+        {
+            "path": str(proof_status_file),
+            "sha256": sha256_file(proof_status_file),
+        }
+        if proof_status_file is not None
+        else None
+    )
+
+    result["eqy_output_directory"] = str(proof_dir)
 
     result["configuration"] = {
         "path": str(config_file),

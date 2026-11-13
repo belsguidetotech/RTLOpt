@@ -15,6 +15,7 @@ def compile_rtl(
     *,
     log_dir: str | Path,
     timeout: float = 120,
+    working_dir: str | Path | None = None,
 ) -> dict:
     """Compile and elaborate the reference RTL without simulation.
 
@@ -26,7 +27,11 @@ def compile_rtl(
     Returns:
         JSON-serializable compilation result.
     """
-    working_dir = config.manifest_path.parent
+    working_dir = (
+        Path(working_dir).resolve(strict=True)
+        if working_dir is not None
+        else config.manifest_path.parent
+    )
 
     command = [
         "iverilog",
@@ -57,7 +62,11 @@ def compile_rtl(
         "top_module": config.top_module,
         "rtl_files": [
             {
-                "path": str(path.relative_to(working_dir)),
+                "path": (
+                    str(path.relative_to(working_dir))
+                    if path.is_relative_to(working_dir)
+                    else str(path)
+                ),
                 "sha256": sha256_file(path),
             }
             for path in config.rtl_files

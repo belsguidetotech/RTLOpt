@@ -21,12 +21,17 @@ def synthesize_generic(
     *,
     log_dir: str | Path,
     timeout: float = 300,
+    working_dir: str | Path | None = None,
 ) -> dict:
     """Synthesize RTL to Yosys generic gates and report cell counts.
 
     No standard-cell library is used here; the output is NOT physical PPA.
     """
-    workdir = config.manifest_path.parent
+    workdir = (
+        Path(working_dir).resolve(strict=True)
+        if working_dir is not None
+        else config.manifest_path.parent
+    )
     output_dir = Path(log_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
