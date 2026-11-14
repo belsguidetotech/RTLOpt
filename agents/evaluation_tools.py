@@ -98,12 +98,14 @@ class CandidateToolAdapter:
 
     def run_generic_synthesis(self, *, log_dir: str | Path, timeout: float = 300) -> dict[str, Any]:
         current, output = self._checked(log_dir, timeout)
-        synthesize_generic(
+        result = synthesize_generic(
             current.candidate_config,
             log_dir=output,
             timeout=timeout,
             working_dir=current.candidate_root,
         )
+        self._check_unchanged()
+        return result
 
     def run_mapped_synthesis(
         self, *, liberty: str | Path, log_dir: str | Path, timeout: float = 300
