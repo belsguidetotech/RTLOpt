@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from agents.context import artifact_ref, sha256_file
+from agents.physical_selection import classify_physical_evaluation
 from agents.schemas import CandidateProposal, EvaluationResult, LearningRecord
 
 
@@ -36,6 +37,33 @@ def _lesson(result: EvaluationResult) -> tuple[str, str, str]:
             f"Formal equivalence is {result.formal_equivalence.status}; "
             "behavioral equivalence is not established."
         )
+    elif (
+        result.overall_status == "ELIGIBLE"
+        and result.stages.get("physical_ppa") is not None
+        and result.stages["physical_ppa"].status == "PASS"
+    ):
+        selection = classify_physical_evaluation(result)
+        if selection.status == "NO_GAIN":
+            action = "REVIEW_TRADEOFF"
+            finding = (
+                "Formal proof and routed PPA passed, but all five measured/estimated "
+                "physical metrics were unchanged. Do not present this attempt as an optimization gain."
+            )
+        elif selection.status == "IMPROVEMENT":
+            action = "REVIEW_TRADEOFF"
+            finding = (
+                "Formally eligible routed-PPA improvement without regression across the "
+                "five comparable physical metrics; preserve the verified gain."
+            )
+        elif selection.status == "TRADEOFF":
+            action = "REVIEW_TRADEOFF"
+            finding = (
+                "Routed-PPA gains include a regression; do not auto-promote this candidate. "
+                "Explore a non-regressing implementation."
+            )
+        else:
+            action = "MEASURE_PPA"
+            finding = f"Physical evidence does not support promotion: {selection.reason}."
     elif result.overall_status == "ELIGIBLE":
         action = "REVIEW_TRADEOFF"
         finding = "Correctness gates passed and at least one PPA metric is comparable."
@@ -137,7 +165,7 @@ class LearningEngine:
         metric_lines = (
             "\n".join(
                 f"- {name}: candidate-baseline {delta:+g} "
-                f"{result, result.ppa_comparison.metrics[name].candidate.unit}"
+                f"{result.ppa_comparison.metrics[name].candidate.unit}"
                 for name, delta in sorted(compared.items())
             )
             or "No like-for-like PPA metric was measured."

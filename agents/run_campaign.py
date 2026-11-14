@@ -26,7 +26,30 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--liberty", type=Path)
     parser.add_argument("--campaign-id", default=f"campaign-{uuid4().hex[:12]}")
     parser.add_argument("--max-iterations", type=int, default=1)
+    parser.add_argument(
+        "--feedback-from-learning",
+        type=Path,
+        help="Hash-verify a prior physical replay learning record via Coordinator ledger",
+    )
     parser.add_argument("--technology-mapping", action="store_true")
+    parser.add_argument(
+        "--physical-auto",
+        action="store_true",
+        help="After each local evaluation, publish candidate, run GitHub OpenROAD, replay and attach",
+    )
+    parser.add_argument("--physical-allow-git-push", action="store_true")
+    parser.add_argument(
+        "--physical-github-repo", help="Required owner/repository, e.g. belsguidetotech/RTLOpt"
+    )
+    parser.add_argument(
+        "--physical-branch", help="Existing remote test/, automation/, or physical/ branch"
+    )
+    parser.add_argument(
+        "--physical-pins", type=Path, default=Path("configs/toolchains/openroad_orfs.toml")
+    )
+    parser.add_argument("--physical-artifact-dir", type=Path, default=Path("reports/physical_runs"))
+    parser.add_argument("--physical-poll-seconds", type=float, default=20)
+    parser.add_argument("--physical-timeout-seconds", type=float, default=7200)
     parser.add_argument(
         "--toolchain-config",
         type=Path,
@@ -42,6 +65,17 @@ def parse_args() -> argparse.Namespace:
 
 async def main() -> None:
     args = parse_args()
+    if args.physical_auto:
+        if not args.execute:
+            raise ValueError("--physical-auto requires --execute (model inference and EDA)")
+        if not args.physical_allow_git_push:
+            raise ValueError("--physical-auto requires --physical-allow-git-push")
+        if not args.physical_github_repo or not args.physical_branch:
+            raise ValueError(
+                "--physical-auto requires --physical-github-repo and --physical-branch"
+            )
+        if args.max_iterations > 100:
+            raise ValueError("Physical automation iteration budget exceeds 100")
     context = load_design_context(args.manifest, args.baseline_report)
     stages = list(EvaluationPolicy().enabled_stages)
     if args.technology_mapping:
@@ -49,6 +83,13 @@ async def main() -> None:
             raise ValueError("Technology mapping requires an existing --liberty file")
         stages.append("technology_mapping")
     policy = EvaluationPolicy(enabled_stages=tuple(stages))
+    initial_feedback = None
+    if args.feedback_from_learning is not None:
+        from agents.physical_feedback import load_attached_feedback
+
+        initial_feedback = load_attached_feedback(
+            args.feedback_from_learning, context=context, output_dir=args.output_dir
+        )
     coordinator = RTLOptCoordinator(
         campaign_id=args.campaign_id,
         context=context,
@@ -62,6 +103,12 @@ async def main() -> None:
     print(f"Design: {context.design_id}, top: {context.top_module}")
     print(f"Campaign: {args.campaign_id}, maximum attempts: {args.max_iterations}")
     print(f"Evaluation stages: {', '.join(policy.enabled_stages)}")
+    if initial_feedback is not None:
+        print("Next Designer iteration will receive prior hash-verified Learner feedback.")
+    if args.physical_auto:
+        print(
+            "Physical loop enabled: local formal gates -> pinned GitHub PPA -> replay -> Coordinator/Learner feedback."
+        )
     if args.toolchain_config is not None:
         snapshot = run_preflight(args.toolchain_config)
         print(f"Toolchain: {snapshot['toolchain']}, release {snapshot['release']}")
@@ -84,6 +131,37 @@ async def main() -> None:
     from agents.learner import LearnerAgent
     from agents.run_designer import load_designer_kwargs
 
+    async def after_local_evaluation(outcome):
+        # This callback runs before the next Designer generation; no stale
+        # pre-route Learner lesson can take precedence over real physical PPA.
+        from agents.physical_automation import PhysicalAutomation, PhysicalAutomationConfig
+
+        config = PhysicalAutomationConfig(
+            repo_root=Path.cwd(),
+            proposal=Path(args.output_dir) / outcome.proposal.candidate_id / "proposal.json",
+            manifest=args.manifest,
+            baseline_report=args.baseline_report,
+            pins=args.physical_pins,
+            output_dir=args.output_dir,
+            artifact_dir=args.physical_artifact_dir,
+            github_repo=args.physical_github_repo,
+            branch=args.physical_branch,
+            campaign_id=f"{args.campaign_id}-physical",
+            testbench_top=args.testbench_top,
+            success_marker=args.success_marker,
+            liberty=args.liberty,
+            poll_seconds=args.physical_poll_seconds,
+            timeout_seconds=args.physical_timeout_seconds,
+            allow_push=True,
+        )
+        # Synchronous git/gh/EDA operations run off the Academy event loop.
+        result = await asyncio.to_thread(PhysicalAutomation(config).run)
+        print(
+            f"{outcome.proposal.candidate_id}: routed {result['physical_selection']}, "
+            f"GitHub run {result['run_id']}, evaluation {result['evaluation_id']}"
+        )
+        return result["feedback_for_designer"]
+
     with ThreadPoolExecutor() as executor:
         async with await Manager.from_exchange_factory(
             factory=LocalExchangeFactory(), executors=executor
@@ -92,7 +170,11 @@ async def main() -> None:
             evaluator = await manager.launch(EvaluatorAgent())
             learner = await manager.launch(LearnerAgent())
             for outcome in await coordinator.run_campaign(
-                designer=designer, evaluator=evaluator, learner=learner
+                designer=designer,
+                evaluator=evaluator,
+                learner=learner,
+                initial_feedback=initial_feedback,
+                post_evaluation=after_local_evaluation if args.physical_auto else None,
             ):
                 print(
                     f"{outcome.proposal.candidate_id}: {outcome.disposition}, "
