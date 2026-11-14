@@ -3,8 +3,11 @@ runtime:
   exchange: local
 
 designer:
-  provider: vllm
-  model: Qwen/Qwen3-Coder-30B-A3B-Instruct
+  provider: openai
+  model: gpt-6
+  api:
+    key_env: OPENAI_API_KEY
+    base_url: null
   model_settings:
     revision: b2cff646eb4bb1d68355c01b18ae02e7cf42d120
     max_model_len: 8192
@@ -20,11 +23,8 @@ designer:
     coding_agent: codex
     coding_agent_enabled: false
   
-  tools:
-   - read_rtl
-   - read_spec
-   - read_baseline_report
-   - write_candidate
+  # Planned tool registry; model tool-calling is not yet enabled.
+  tools: []
   
   memory:
     max_recent_attempts: 3
