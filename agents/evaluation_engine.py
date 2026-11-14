@@ -14,6 +14,7 @@ from typing import Any, Callable
 from agents.candidate_validation import CandidateValidationError
 from agents.context import artifact_ref
 from agents.evaluation_tools import CandidateToolAdapter
+from agents.physical_evidence import ingest_paired_ppa
 from agents.schemas import (
     ArtifactRef,
     BaselineReport,
@@ -41,6 +42,7 @@ DEFAULT_TIMEOUTS = {
     "formal_equivalence": 300,
     "generic_synthesis": 300,
     "technology_mapping": 300,
+    "physical_ppa": 120,
 }
 
 
@@ -49,6 +51,10 @@ def _empty_metrics() -> dict[str, MetricResult]:
     return {
         "mapped_standard_cell_area_um2": MetricResult(status="NOT_MEASURED", unit="um2"),
         "placed_cell_area_um2": MetricResult(status="NOT_MEASURED", unit="um2"),
+        "final_stdcell_area_um2": MetricResult(status="NOT_MEASURED", unit="um2"),
+        "setup_wns_ns": MetricResult(status="NOT_MEASURED", unit="ns"),
+        "hold_wns_ns": MetricResult(status="NOT_MEASURED", unit="ns"),
+        "estimated_fmax_mhz": MetricResult(status="NOT_MEASURED", unit="MHz"),
         "critical_path_delay_ns": MetricResult(status="NOT_MEASURED", unit="ns"),
         "power_mw": MetricResult(status="NOT_MEASURED", unit="mW"),
         "energy_pj_per_operation": MetricResult(status="NOT_MEASURED", unit="pJ/operation"),
@@ -260,6 +266,13 @@ def _verdict(
     comparison: PPAComparison | None,
 ) -> str:
     """Rank correctness separately from optional PPA availability."""
+    # An explicitly supplied, invalid physical report is never a valid reason
+    # to promote a candidate, even when physical PPA was not a required gate.
+    physical = stages.get("physical_ppa")
+    if physical is not None and physical.status == "ERROR":
+        return "ERROR"
+    if physical is not None and physical.status == "FAIL":
+        return "REJECTED"
     for name in request.policy.required_gates:
         if name == "formal_equivalence":
             status = formal.status
@@ -324,6 +337,9 @@ class EvaluationEngine:
         testbench_top: str,
         success_marker: str,
         liberty: str | Path | None = None,
+        physical_comparison: str | Path | None = None,
+        physical_artifact_root: str | Path | None = None,
+        physical_pins: str | Path | None = None,
     ) -> tuple[EvaluationResult, Path | None]:
         """Return an honest verdict and the report path, if inputs were valid."""
         started = self.monotonic()
@@ -389,10 +405,79 @@ class EvaluationEngine:
             )
 
             if name == "physical_ppa":
-                stages[name] = StageResult(
-                    status="NOT_RUN",
-                    reason="No candidate-aware physical implementation backend is configured",
+                supplied = (
+                    physical_comparison,
+                    physical_artifact_root,
+                    physical_pins,
                 )
+                if all(value is None for value in supplied):
+                    stages[name] = StageResult(
+                        status="NOT_RUN",
+                        reason="No downloaded paired-ORFS physical evidence supplied",
+                    )
+                elif any(value is None for value in supplied):
+                    stages[name] = StageResult(
+                        status="ERROR",
+                        reason="Physical PPA requires comparison, artifact root and pinned TOML",
+                    )
+                elif (
+                    formal.status != "PROVED"
+                    or stages.get("compilation", StageResult(status="NOT_RUN")).status != "PASS"
+                    or stages.get("functional_simulation", StageResult(status="NOT_RUN")).status
+                    != "PASS"
+                ):
+                    stages[name] = StageResult(
+                        status="NOT_RUN",
+                        reason=(
+                            "Physical PPA cannot be used without independent local proof "
+                            "and simulation"
+                        ),
+                    )
+                else:
+                    try:
+                        physical_stage, physical_metrics, physical_comparison_result, refs = (
+                            ingest_paired_ppa(
+                                request,
+                                comparison_path=physical_comparison,
+                                artifact_root=physical_artifact_root,
+                                pins_path=physical_pins,
+                                testbench_top=testbench_top,
+                                success_marker=success_marker,
+                            )
+                        )
+                        snapshot = _write_json(
+                            evidence_dir / "physical_ppa_ingestion.json",
+                            {
+                                "status": physical_stage.status,
+                                "source_evidence": [ref.model_dump(mode="json") for ref in refs],
+                                "metrics": {
+                                    key: value.model_dump(mode="json")
+                                    for key, value in physical_metrics.items()
+                                },
+                                "comparison": (
+                                    physical_comparison_result.model_dump(mode="json")
+                                    if physical_comparison_result is not None
+                                    else None
+                                ),
+                            },
+                        )
+                        evidence.extend((snapshot, *refs))
+                        stages[name] = physical_stage.model_copy(
+                            update={"artifacts": (snapshot, *physical_stage.artifacts)}
+                        )
+                        metrics.update(physical_metrics)
+                        if physical_comparison_result is not None:
+                            combined = dict(comparison.metrics) if comparison is not None else {}
+                            combined.update(physical_comparison_result.metrics)
+                            comparison = PPAComparison(metrics=combined)
+                    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+                        stages[name] = StageResult(
+                            status="ERROR",
+                            reason=f"Rejected physical evidence: {type(exc).__name__}: {exc}",
+                        )
+                if stages[name].status != "PASS" and request.policy.stop_on_first_failure:
+                    stop_after = name
+                    reason = f"Evaluation stopped after {name}: {stages[name].status}"
                 continue
             if name not in DEFAULT_TIMEOUTS:
                 stages[name] = StageResult(

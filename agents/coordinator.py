@@ -7,10 +7,12 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 from agents.candidate_handoff import EVALUATABLE_STATUSES, build_evaluation_request
 from agents.context import sha256_file
+from agents.learning_engine import LearningEngine
+from agents.physical_selection import classify_physical_evaluation, pareto_front
 from agents.schemas import (
     CandidateProposal,
     DesignContext,
@@ -33,8 +35,17 @@ class IterationOutcome:
     reason: str | None = None
 
 
+@dataclass(frozen=True)
+class PhysicalAttachment:
+    evaluation: EvaluationResult
+    learning: LearningRecord
+    disposition: str
+    pareto_candidate_ids: tuple[str, ...]
+    already_attached: bool = False
+
+
 class RTLOptCoordinator:
-    """Keep polict out of model-generated messages and enforce iteration limits."""
+    """Coordinate immutable evaluations, learning, and conservative PPA selection."""
 
     def __init__(
         self,
@@ -80,6 +91,8 @@ class RTLOptCoordinator:
         ).hexdigest()
         self._seen_candidate_hashes: set[str] = set()
         self._iterations_run = 0
+        self._physical_attachments: dict[str, dict[str, Any]] = {}
+        self._physical_entries: list[dict[str, Any]] = []
         ledger = self.output_dir / f"{self.campaign_id}.jsonl"
         if ledger.is_symlink():
             raise CoordinatorError("Campaign ledger symlinks are not allowed")
@@ -95,10 +108,72 @@ class RTLOptCoordinator:
                     self._iterations_run += 1
                 elif entry.get("event") == "COMPLETED":
                     self._seen_candidate_hashes.add(entry["candidate_sha256"])
+                elif entry.get("event") == "PHYSICAL_EVALUATION_ATTACHED":
+                    evaluation_id = entry.get("evaluation_id")
+                    if (
+                        not isinstance(evaluation_id, str)
+                        or evaluation_id in self._physical_attachments
+                    ):
+                        raise CoordinatorError("Duplicated or invalid attached evaluation ID")
+                    for name in ("evaluation", "learning", "proposal"):
+                        ref = entry.get(name)
+                        if not isinstance(ref, dict) or not isinstance(ref.get("path"), str):
+                            raise CoordinatorError(f"Missing attached {name} reference")
+                        target = Path(ref["path"])
+                        if (
+                            target.is_symlink()
+                            or not target.is_file()
+                            or sha256_file(target) != ref.get("sha256")
+                        ):
+                            raise CoordinatorError(f"Attached {name} evidence has changed")
+                    try:
+                        persisted = EvaluationResult.model_validate_json(
+                            Path(entry["evaluation"]["path"]).read_text(encoding="utf-8")
+                        )
+                    except (OSError, ValueError) as exc:
+                        raise CoordinatorError(
+                            f"Invalid attached evaluation report: {exc}"
+                        ) from exc
+                    expected_selection = classify_physical_evaluation(persisted).as_dict()
+                    stored_selection = entry.get("selection")
+                    # A released selector mistakenly looked for `power_mw` in
+                    # ppa_comparison.metrics, while the ingester writes
+                    # `estimated_power_mw`. Preserve exact legacy events as
+                    # non-promotable history, never silently rewrite the ledger.
+                    # New evaluations use the corrected classifier.
+                    legacy_power_alias_bug = (
+                        stored_selection
+                        == {
+                            "status": "INCOMPLETE",
+                            "reason": "Missing comparable post-route metric: power_mw",
+                            "candidate_values": {},
+                            "improvements_pct": {},
+                            "settings_sha256": None,
+                        }
+                        and expected_selection["status"] in {"NO_GAIN", "TRADEOFF", "IMPROVEMENT"}
+                        and persisted.ppa_comparison is not None
+                        and "estimated_power_mw" in persisted.ppa_comparison.metrics
+                        and "power_mw" not in persisted.ppa_comparison.metrics
+                    )
+                    if (
+                        entry.get("candidate_id") != persisted.candidate_id
+                        or evaluation_id != persisted.evaluation_id
+                        or entry.get("candidate_sha256")
+                        != persisted.request.candidate.rtl_files[0].sha256
+                        or entry.get("evaluation_status") != persisted.overall_status
+                        or (stored_selection != expected_selection and not legacy_power_alias_bug)
+                    ):
+                        raise CoordinatorError(
+                            "Physical selection ledger differs from its evaluation"
+                        )
+                    self._physical_attachments[evaluation_id] = entry
+                    self._physical_entries.append(entry)
                 else:
                     raise CoordinatorError("Unrecognized campaign ledger event")
         self.best_candidate_id = None
         self.best_metrics = None
+        self.physical_pareto_front: list[dict[str, Any]] = []
+        self._refresh_physical_front()
 
     def _append_event(self, entry: dict[str, Any]) -> None:
         """Append one audit entry without altering any prev campaign record."""
@@ -131,22 +206,163 @@ class RTLOptCoordinator:
             }
         )
 
-    def _update_best_candidate(self, candidate_id: str, metrics: dict):
-        """
-        Update tracking of the best Pareto-optimal candidate so far.
-        Use the 'area' metric as an example to compare.
-        """
-        if metrics.get("status") == "VERIFIED":
-            area = metrics.get("area")
-            if area is not None:
-                if self.best_metrics is None or area < self.best_metrics.get("area", float("inf")):
-                    self.best_metrics = metrics
-                    self.best_candidate_id = candidate_id
+    def _refresh_physical_front(self) -> None:
+        """Only a comparable, non-regressing routed improvement can rank."""
+        self.physical_pareto_front = pareto_front(self._physical_entries)
+        if len(self.physical_pareto_front) == 1:
+            winner = self.physical_pareto_front[0]
+            self.best_candidate_id = winner["candidate_id"]
+            self.best_metrics = dict(winner["selection"]["candidate_values"])
+        else:
+            # No improved candidates, or several nondominated alternatives:
+            # never invent a single winner.
+            self.best_candidate_id = None
+            self.best_metrics = None
 
-    def evaluate_candidate(self, candidate):
-        metrics = super().evaluate_candidate(candidate)
-        self._update_best_candidate(candidate.id, metrics)
-        return metrics
+    def attach_completed_evaluation(self, evaluation_path: str | Path) -> PhysicalAttachment:
+        """Link a persisted replay to the Coordinator and Learner without rerunning EDA.
+
+        Validate its frozen request, oracle, source hashes and report location.
+        Append exactly one attachment event. Never count imports as Designer iterations.
+        """
+        supplied = Path(evaluation_path)
+        if supplied.is_symlink():
+            raise CoordinatorError("Evaluation report symlinks are forbidden")
+        try:
+            report = supplied.resolve(strict=True)
+            result = EvaluationResult.model_validate_json(report.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise CoordinatorError(f"Cannot read typed evaluation: {exc}") from exc
+        root = (self.output_dir / result.candidate_id).resolve()
+        expected = root / "evaluations" / result.evaluation_id / "evaluation.json"
+        if root.parent != self.output_dir or report != expected:
+            raise CoordinatorError("Evaluation file is outside its expected campaign attempt")
+        proposal_path = root / "proposal.json"
+        if proposal_path.is_symlink():
+            raise CoordinatorError("Proposal symlinks are forbidden")
+        # A full request rebuild independently checks proposal hash, candidate RTL,
+        # golden RTL, baseline, specification and exact frozen paths.
+        expected_request, checked_root = build_evaluation_request(
+            proposal_path,
+            context=self.context,
+            policy=self.policy,
+            campaign_id=self.campaign_id,
+            evaluation_id=result.evaluation_id,
+        )
+        if checked_root != root or result.request != expected_request:
+            raise CoordinatorError("Physical replay request changed since evaluation")
+        if (
+            not self.policy.require_physical_ppa_for_eligibility
+            or "physical_ppa" not in result.stages
+        ):
+            raise CoordinatorError("Attachment requires an evaluated physical-PPA policy")
+        oracle_path = root / "evaluations" / result.evaluation_id / "evidence" / "oracle.json"
+        try:
+            oracle = json.loads(oracle_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise CoordinatorError(f"Missing evaluation oracle: {exc}") from exc
+        if oracle != {
+            "testbench_top": self.testbench_top,
+            "success_marker": self.success_marker,
+            "testbench_hashes": [ref.sha256 for ref in self.context.testbenches],
+        }:
+            raise CoordinatorError("Physical replay oracle differs from campaign settings")
+        refs = [*result.evidence]
+        for stage in result.stages.values():
+            refs.extend(stage.artifacts)
+            if stage.log is not None:
+                refs.append(stage.log)
+        if result.formal_equivalence.log is not None:
+            refs.append(result.formal_equivalence.log)
+        for metric in result.metrics.values():
+            if metric.evidence is not None:
+                refs.append(metric.evidence)
+        if result.ppa_comparison:
+            for comparison in result.ppa_comparison.metrics.values():
+                for metric in (comparison.baseline, comparison.candidate):
+                    if metric.evidence is not None:
+                        refs.append(metric.evidence)
+        # Recheck every existing referenced artifact hash. A copied JSON alone
+        # must never be treated as verified physical evidence.
+        checked: set[str] = set()
+        for ref in refs:
+            if ref.path in checked:
+                continue
+            target = Path(ref.path)
+            if target.is_symlink() or not target.is_file() or sha256_file(target) != ref.sha256:
+                raise CoordinatorError(f"Evaluation evidence changed or is missing: {ref.path}")
+            checked.add(ref.path)
+        if str(oracle_path) not in checked:
+            raise CoordinatorError("Oracle hash not bound to immutable evaluation evidence")
+        report_hash = sha256_file(report)
+        attached = self._physical_attachments.get(result.evaluation_id)
+        if attached is not None:
+            if attached["evaluation"]["sha256"] != report_hash:
+                raise CoordinatorError("Existing evaluation attachment conflicts with this report")
+            record = LearningRecord.model_validate_json(
+                Path(attached["learning"]["path"]).read_text(encoding="utf-8")
+            )
+            return PhysicalAttachment(
+                result,
+                record,
+                attached["selection"]["status"],
+                tuple(item["candidate_id"] for item in self.physical_pareto_front),
+                already_attached=True,
+            )
+
+        record_path = root / "learning" / result.evaluation_id / "learning.json"
+        if record_path.exists():
+            record = LearningRecord.model_validate_json(record_path.read_text(encoding="utf-8"))
+        else:
+            record, record_path = LearningEngine().learn(
+                proposal_path=proposal_path,
+                evaluation_path=report,
+                candidate_root=root,
+            )
+        expected_changes = {
+            name: metric.absolute_change
+            for name, metric in (
+                result.ppa_comparison.metrics.items() if result.ppa_comparison else ()
+            )
+            if metric.status == "COMPARABLE" and metric.absolute_change is not None
+        }
+        if (
+            record.evaluation_id != result.evaluation_id
+            or record.campaign_id != result.campaign_id
+            or record.candidate_id != result.candidate_id
+            or record.evaluation.sha256 != report_hash
+            or record.proposal.sha256 != sha256_file(proposal_path)
+            or Path(record.evaluation.path).resolve() != report
+            or Path(record.proposal.path).resolve() != proposal_path
+            or record.formal_status != result.formal_equivalence.status
+            or record.evaluation_status != result.overall_status
+            or record.stage_statuses
+            != {name: stage.status for name, stage in result.stages.items()}
+            or record.comparable_ppa_changes != expected_changes
+        ):
+            raise CoordinatorError("Learning record does not match immutable evaluation")
+        selection = classify_physical_evaluation(result)
+        event = {
+            "event": "PHYSICAL_EVALUATION_ATTACHED",
+            "candidate_id": result.candidate_id,
+            "candidate_sha256": result.request.candidate.rtl_files[0].sha256,
+            "evaluation_id": result.evaluation_id,
+            "evaluation_status": result.overall_status,
+            "selection": selection.as_dict(),
+            "evaluation": {"path": str(report), "sha256": report_hash},
+            "learning": {"path": str(record_path), "sha256": sha256_file(record_path)},
+            "proposal": {"path": str(proposal_path), "sha256": sha256_file(proposal_path)},
+        }
+        self._append_event(event)
+        self._physical_attachments[result.evaluation_id] = event
+        self._physical_entries.append(event)
+        self._refresh_physical_front()
+        return PhysicalAttachment(
+            result,
+            record,
+            selection.status,
+            tuple(item["candidate_id"] for item in self.physical_pareto_front),
+        )
 
     async def run_one(
         self,
@@ -264,11 +480,22 @@ class RTLOptCoordinator:
         return outcome
 
     async def run_campaign(
-        self, *, designer: Any, evaluator: Any, learner: Any
+        self,
+        *,
+        designer: Any,
+        evaluator: Any,
+        learner: Any,
+        initial_feedback: str | None = None,
+        post_evaluation: Callable[[IterationOutcome], Awaitable[str]] | None = None,
     ) -> list[IterationOutcome]:
-        """Bounded feedback loop; stop if designer cannot provide a new candidate."""
+        """Bounded loop, optionally running remote PPA before the next Designer turn.
+
+        post_evaluation must validate and return hash-bound physical Learner
+        feedback. Failures stop the campaign; local-only lessons cannot silently
+        replace a missing physical evaluation when that callback was requested.
+        """
         outcomes: list[IterationOutcome] = []
-        feedback: str | None = None
+        feedback: str | None = initial_feedback
         while self._iterations_run < self.max_iterations:
             outcome = await self.run_one(
                 designer=designer, evaluator=evaluator, learner=learner, feedback=feedback
@@ -276,5 +503,13 @@ class RTLOptCoordinator:
             outcomes.append(outcome)
             if outcome.disposition != "EVALUATED" or outcome.learning is None:
                 break
-            feedback = outcome.learning.feedback_for_designer
+            if post_evaluation is not None:
+                physical_feedback = await post_evaluation(outcome)
+                if not isinstance(physical_feedback, str) or not physical_feedback.strip():
+                    raise CoordinatorError(
+                        "Physical callback returned no verified Learner feedback"
+                    )
+                feedback = physical_feedback
+            else:
+                feedback = outcome.learning.feedback_for_designer
         return outcomes
