@@ -97,6 +97,8 @@ class RTLOptCoordinator:
                     self._seen_candidate_hashes.add(entry["candidate_sha256"])
                 else:
                     raise CoordinatorError("Unrecognized campaign ledger event")
+        self.best_candidate_id = None
+        self.best_metrics = None
 
     def _append_event(self, entry: dict[str, Any]) -> None:
         """Append one audit entry without altering any prev campaign record."""
@@ -128,6 +130,23 @@ class RTLOptCoordinator:
                 "learning_id": outcome.learning.evaluation_id if outcome.learning else None,
             }
         )
+
+    def _update_best_candidate(self, candidate_id: str, metrics: dict):
+        """
+        Update tracking of the best Pareto-optimal candidate so far.
+        Use the 'area' metric as an example to compare.
+        """
+        if metrics.get("status") == "VERIFIED":
+            area = metrics.get("area")
+            if area is not None:
+                if self.best_metrics is None or area < self.best_metrics.get("area", float("inf")):
+                    self.best_metrics = metrics
+                    self.best_candidate_id = candidate_id
+
+    def evaluate_candidate(self, candidate):
+        metrics = super().evaluate_candidate(candidate)
+        self._update_best_candidate(candidate.id, metrics)
+        return metrics
 
     async def run_one(
         self,

@@ -1,32 +1,51 @@
 
 name: RTL Baseline CI
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  verify:
+    name: Lint, Format, and Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Install uv
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
 
-      - name: Install Python
-        run: uv python install
+      - name: Install pinned Python
+        run: uv python install 3.14
 
       - name: Install open-source EDA tools
         run: |
           sudo apt-get update
           sudo apt-get install -y iverilog yosys
 
-      - name: Install Python dependencies
-        run: uv sync --locked
+      - name: Install locked Python dependencies
+        run: uv sync --locked --python 3.14 --group dev
 
-      - name: Ruff lint
-        run: uv run --locked ruff check .
+      - name: Show environment versions
+        run: |
+          uv run --no-sync python --version
+          uv run --no-sync python -m pytest --version
+          uv run --no-sync ruff --version
+          iverilog -V | head -n 2
+          yosys -V
 
-      - name: Ruff formatting
-        run: uv run --locked ruff format --check .
+      - name: Run pytest
+        run: uv run --no-sync python -m pytest -q
+
+      - name: Run Ruff lint
+        run: uv run --no-sync ruff check .
+
+      - name: Check Ruff formatting
+        run: uv run --no-sync ruff format --check .
