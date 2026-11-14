@@ -1,0 +1,360 @@
+"""Pinned, paired ORFS physical evaluation for a verified RTL candidate.
+
+The OSS CAD Suite runs correctness gates separately. This module stages two
+isolated ORFS designs with identical physical settings, then validates and
+compares the complete physical artifacts. It never executes generated RTL as a
+shell command and never treats missing measurements as zero.
+"""
+
+import argparse
+import hashlib
+import json
+import math
+import re
+import shutil
+import subprocess
+import tomllib
+from pathlib import Path
+from typing import Any
+
+from rtlbaseline.backends.base import sha256_file
+from rtlbaseline.backends.openroad import parse_openroad_artifact
+
+GATES = ("compilation", "functional_simulation", "formal_equivalence", "generic_synthesis")
+METRICS = {
+    "final_stdcell_area_um2": ("um2", "post_route", "OpenROAD final standard-cell area"),
+    "setup_wns_ns": ("ns", "post_route", "OpenROAD final setup WNS"),
+    "hold_wns_ns": ("ns", "post_route", "OpenROAD final hold WNS"),
+    "estimated_fmax_mhz": ("MHz", "post_route", "OpenROAD final estimated Fmax"),
+    "estimated_power_mw": ("mW", "post_route", "OpenROAD default-activity power estimate"),
+}
+
+
+def _json(path: Path) -> dict[str, Any]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError(f"Expected JSON object: {path}")
+    return data
+
+
+def _write_new(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=2, sort_keys=True, allow_nan=False)
+        handle.write("\n")
+
+
+def _root_file(root: Path, name: str) -> Path:
+    relative = Path(name)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError(f"Unsafe repository-relative path: {name}")
+    path = root / relative
+    if path.is_symlink():
+        raise ValueError(f"Symlink inputs are not allowed: {name}")
+    path = path.resolve(strict=True)
+    if not path.is_file() or not path.is_relative_to(root):
+        raise ValueError(f"Not a file inside repository: {name}")
+    return path
+
+
+def _git_head(orfs_repo: Path) -> str:
+    return subprocess.check_output(
+        ["git", "-C", str(orfs_repo), "rev-parse", "HEAD"], text=True
+    ).strip()
+
+
+def _pins(repo: Path, flow: Path) -> tuple[dict[str, Any], dict[str, str]]:
+    with (repo / "configs/toolchains/openroad_orfs.toml").open("rb") as handle:
+        pins = tomllib.load(handle)
+    design = pins["design"]
+    if not re.fullmatch(r"[A-Za-z0-9_]+", design["id"]):
+        raise ValueError("Unsafe ORFS design identifier")
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]*", design["top_module"]):
+        raise ValueError("Unsafe ORFS top module")
+    if pins["source"]["commit"] != _git_head(flow.parent):
+        raise ValueError("ORFS checkout does not match pinned commit")
+    if not re.fullmatch(r"openroad/orfs@sha256:[0-9a-f]{64}", pins["container"]["image"]):
+        raise ValueError("ORFS image must be pinned by digest")
+    if pins["physical"]["platform"] != "sky130hd":
+        raise ValueError("This ORFS adapter currently supports sky130hd only")
+    if pins["physical"]["flow_variant"] != "base":
+        raise ValueError("This ORFS adapter currently supports base variant only")
+    golden = _root_file(repo, design["rtl"])
+    if sha256_file(golden) != design["rtl_sha256"]:
+        raise ValueError("Golden RTL differs from pinned reference")
+    config = _root_file(repo, design["config"])
+    sdc = _root_file(repo, design["constraints"])
+    liberty = (flow.parent / pins["technology"]["liberty_relative_path"]).resolve(strict=True)
+    if not liberty.is_file() or not liberty.is_relative_to(flow.parent):
+        raise ValueError("Pinned Liberty is outside ORFS")
+    if sha256_file(liberty) != pins["technology"]["liberty_sha256"]:
+        raise ValueError("Pinned Liberty SHA-256 mismatch")
+    hashes = {
+        "golden": sha256_file(golden),
+        "config": sha256_file(config),
+        "sdc": sha256_file(sdc),
+        "liberty": sha256_file(liberty),
+    }
+    return pins, hashes
+
+
+def _settings(pins: dict[str, Any], hashes: dict[str, str]) -> str:
+    parameters = {
+        "orfs_commit": pins["source"]["commit"],
+        "container_image": pins["container"]["image"],
+        "platform": pins["physical"]["platform"],
+        "variant": pins["physical"]["flow_variant"],
+        "clock_period_ns": pins["physical"]["clock_period_ns"],
+        "corner": pins["technology"]["corner"],
+        "config_sha256": hashes["config"],
+        "sdc_sha256": hashes["sdc"],
+        "liberty_sha256": hashes["liberty"],
+    }
+    return hashlib.sha256(
+        json.dumps(parameters, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+
+
+def _relative_candidate(repo: Path, candidate: str | Path) -> tuple[Path, str]:
+    supplied = Path(candidate)
+    if supplied.is_absolute() or ".." in supplied.parts or supplied.suffix != ".v":
+        raise ValueError("Candidate must be a repository-relative .v file")
+    selected = _root_file(repo, str(supplied))
+    return selected, str(selected.relative_to(repo))
+
+
+def prepare_pair(
+    *,
+    repo_root: str | Path,
+    flow_dir: str | Path,
+    candidate: str | Path,
+    verification_path: str | Path,
+    output_path: str | Path,
+) -> dict[str, Any]:
+    """Stage two distinct ORFS design nicknames without changing shared settings."""
+    repo = Path(repo_root).resolve(strict=True)
+    flow = Path(flow_dir).resolve(strict=True)
+    pins, hashes = _pins(repo, flow)
+    selected, candidate_rel = _relative_candidate(repo, candidate)
+    verification = _json(Path(verification_path).resolve(strict=True))
+    candidate_hash = sha256_file(selected)
+    if (
+        verification.get("status") != "PASS"
+        or verification.get("candidate_sha256") != candidate_hash
+        or verification.get("golden_sha256") != hashes["golden"]
+        or not isinstance(verification.get("stages"), dict)
+        or any(verification["stages"].get(gate, {}).get("status") != "PASS" for gate in GATES)
+    ):
+        raise ValueError("Candidate lacks passing, matching OSS CAD verification evidence")
+    design = pins["design"]
+    platform = pins["physical"]["platform"]
+    base_config = flow / "designs" / platform / design["id"]
+    base_source = flow / "designs" / "src" / design["id"]
+    base_config.mkdir(parents=True, exist_ok=False)
+    base_source.mkdir(parents=True, exist_ok=False)
+    shutil.copyfile(repo / design["config"], base_config / "config.mk")
+    shutil.copyfile(repo / design["constraints"], base_config / "constraint.sdc")
+
+    top_filename = f"{design['top_module']}.v"
+    for label, rtl in (("baseline", repo / design["rtl"]), ("candidate", selected)):
+        nickname = f"{design['id']}_{label}"
+        source_dir = flow / "designs" / "src" / nickname
+        config_dir = flow / "designs" / platform / nickname
+        source_dir.mkdir(parents=True, exist_ok=False)
+        config_dir.mkdir(parents=True, exist_ok=False)
+        shutil.copyfile(rtl, source_dir / top_filename)
+        wrapper = (
+            f"include /work/designs/{platform}/{design['id']}/config.mk\n"
+            f"export DESIGN_NICKNAME = {nickname}\n"
+            f"export VERILOG_FILES = /work/designs/src/{nickname}/{top_filename}\n"
+            f"export SDC_FILE = /work/designs/{platform}/{design['id']}/constraint.sdc\n"
+        )
+        (config_dir / "config.mk").write_text(wrapper, encoding="utf-8")
+
+    record = {
+        "schema_version": "1.0",
+        "status": "PREPARED",
+        "design_id": design["id"],
+        "top_module": design["top_module"],
+        "candidate_path": candidate_rel,
+        "golden_rtl_sha256": hashes["golden"],
+        "candidate_rtl_sha256": candidate_hash,
+        "verification_sha256": sha256_file(verification_path),
+        "settings_sha256": _settings(pins, hashes),
+        "source_commit": pins["source"]["commit"],
+        "container_image": pins["container"]["image"],
+        "input_hashes": hashes,
+        "platform": platform,
+        "flow_variant": pins["physical"]["flow_variant"],
+        "clock_period_ns": pins["physical"]["clock_period_ns"],
+        "liberty_sha256": pins["technology"]["liberty_sha256"],
+        "design_nicknames": {
+            "baseline": f"{design['id']}_baseline",
+            "candidate": f"{design['id']}_candidate",
+        },
+    }
+    _write_new(Path(output_path), record)
+    return record
+
+
+def _metric_values(result: dict[str, Any]) -> dict[str, float]:
+    physical = result["physical_ppa"]
+    power = result["power"]
+    values = {key: physical.get(key) for key in METRICS if key != "estimated_power_mw"}
+    values["estimated_power_mw"] = power.get("power_mw")
+    for key, value in values.items():
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+        ):
+            raise ValueError(f"Missing or invalid physical metric: {key}")
+    return {name: float(value) for name, value in values.items()}
+
+
+def compare_pair(
+    *,
+    repo_root: str | Path,
+    flow_dir: str | Path,
+    manifest_path: str | Path,
+    verification_path: str | Path,
+    output_path: str | Path,
+    run_id: str | None = None,
+    repo_commit: str | None = None,
+) -> dict[str, Any]:
+    """Parse complete physical artifacts and compare only pinned, passing runs."""
+    repo = Path(repo_root).resolve(strict=True)
+    flow = Path(flow_dir).resolve(strict=True)
+    pins, hashes = _pins(repo, flow)
+    manifest = _json(Path(manifest_path).resolve(strict=True))
+    selected, candidate_rel = _relative_candidate(repo, manifest["candidate_path"])
+    if (
+        manifest["status"] != "PREPARED"
+        or manifest["golden_rtl_sha256"] != hashes["golden"]
+        or manifest["candidate_rtl_sha256"] != sha256_file(selected)
+        or manifest["candidate_path"] != candidate_rel
+        or manifest["input_hashes"] != hashes
+        or manifest["settings_sha256"] != _settings(pins, hashes)
+        or manifest["verification_sha256"] != sha256_file(verification_path)
+        or manifest["source_commit"] != pins["source"]["commit"]
+        or manifest["container_image"] != pins["container"]["image"]
+    ):
+        raise ValueError("Pinned paired-run inputs or verification evidence changed")
+    top_filename = f"{pins['design']['top_module']}.v"
+    for label, expected in (
+        ("baseline", hashes["golden"]),
+        ("candidate", manifest["candidate_rtl_sha256"]),
+    ):
+        staged = flow / "designs" / "src" / manifest["design_nicknames"][label] / top_filename
+        if sha256_file(staged) != expected:
+            raise ValueError(f"Staged {label} RTL differs from verified input")
+    results = {
+        label: parse_openroad_artifact(
+            flow,
+            top_module=manifest["top_module"],
+            design_nickname=manifest["design_nicknames"][label],
+            platform=manifest["platform"],
+            flow_variant=manifest["flow_variant"],
+            run_id=run_id,
+            source_commit_sha=repo_commit,
+            container_image=manifest["container_image"],
+        )
+        for label in ("baseline", "candidate")
+    }
+    clock = manifest["clock_period_ns"]
+    physical_pass = all(
+        item["physical_ppa"]["status"] == "PASS"
+        and math.isclose(item["physical_ppa"]["clock_period_ns"], clock, abs_tol=1e-9)
+        and item["power"]["status"] == "ESTIMATED"
+        and item["power"]["activity_annotated"] is False
+        for item in results.values()
+    )
+    metrics = {}
+    if physical_pass:
+        before, after = (_metric_values(results[label]) for label in ("baseline", "candidate"))
+        for key, (unit, endpoint, method) in METRICS.items():
+            base, cand = before[key], after[key]
+            metrics[key] = {
+                "status": "COMPARABLE",
+                "baseline": base,
+                "candidate": cand,
+                "absolute_change": cand - base,
+                "relative_change_pct": (100 * (cand - base) / base if base != 0 else None),
+                "unit": unit,
+                "endpoint": endpoint,
+                "method": method,
+                "settings_sha256": manifest["settings_sha256"],
+            }
+    else:
+        metrics = {
+            key: {
+                "status": "NOT_COMPARABLE",
+                "reason": "One physical run failed or settings mismatched",
+            }
+            for key in METRICS
+        }
+    record = {
+        "schema_version": "1.0",
+        "status": "PASS" if physical_pass else "FAIL",
+        "design_id": manifest["design_id"],
+        "candidate_path": candidate_rel,
+        "golden_rtl_sha256": hashes["golden"],
+        "candidate_rtl_sha256": manifest["candidate_rtl_sha256"],
+        "settings_sha256": manifest["settings_sha256"],
+        "run_id": run_id,
+        "repo_commit": repo_commit,
+        "verification_sha256": manifest["verification_sha256"],
+        "manifest_sha256": sha256_file(manifest_path),
+        "container_image": manifest["container_image"],
+        "orfs_commit": manifest["source_commit"],
+        "metrics": metrics,
+        "physical_evidence": results,
+        "energy": {
+            "status": "NOT_MEASURED",
+            "reason": "No annotated activity or operation energy model",
+        },
+    }
+    _write_new(Path(output_path), record)
+    return record
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Pinned, evidence-gated ORFS paired PPA")
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("prepare", "compare"):
+        command = sub.add_parser(name)
+        command.add_argument("--repo", required=True)
+        command.add_argument("--flow", required=True)
+        command.add_argument("--verification", required=True)
+        command.add_argument("--output", required=True)
+        if name == "prepare":
+            command.add_argument("--candidate", required=True)
+        else:
+            command.add_argument("--manifest", required=True)
+            command.add_argument("--run-id")
+            command.add_argument("--repo-commit")
+    args = parser.parse_args()
+    if args.command == "prepare":
+        record = prepare_pair(
+            repo_root=args.repo,
+            flow_dir=args.flow,
+            candidate=args.candidate,
+            verification_path=args.verification,
+            output_path=args.output,
+        )
+    else:
+        record = compare_pair(
+            repo_root=args.repo,
+            flow_dir=args.flow,
+            manifest_path=args.manifest,
+            verification_path=args.verification,
+            output_path=args.output,
+            run_id=args.run_id,
+            repo_commit=args.repo_commit,
+        )
+    print(json.dumps({"status": record["status"], "output": args.output}, sort_keys=True))
+    return 0 if record["status"] in ("PREPARED", "PASS") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
