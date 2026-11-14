@@ -26,10 +26,11 @@ def load_designer_kwargs() -> dict:
 
     designer = config["designer"]
 
-    if designer["provider"] != "vllm":
-        raise ValueError(f"Unsupported Designer provider: {designer['provider']}")
     return {
         "model": designer["model"],
+        "provider": designer["provider"],
+        "base_url": designer.get("api", {}).get("base_url"),
+        "api_key_env": designer.get("api", {}).get("key_env", "OPENAI_API_KEY"),
         "max_model_len": designer["model_settings"]["max_model_len"],
         "gpu_memory_utilization": designer["model_settings"]["gpu_memory_utilization"],
         "temperature": designer["generation"]["temperature"],
@@ -124,8 +125,8 @@ async def main() -> None:
             latest_candidate_id = None
 
             print("\nRTLOpt Designer")
-            print("Qwen loads on the first generation.")
-            print("Subsequent generations reuse the loaded model.")
+            print("Backend:", load_designer_kwargs()["provider"])
+            print("Model:", load_designer_kwargs()["model"])
 
             show_help()
 
