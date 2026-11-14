@@ -27,7 +27,9 @@ class ToolchainPreflightTests(unittest.TestCase):
             "yosys": "Yosys 0.70+368 (test)",
             "eqy": "EQY v0.70-2-g3301516",
             "iverilog": "Icarus Verilog version 14.0 (test)",
-            "vvp": "Icarus Verilog runtime (test)",
+            "vvp": "Icarus Verilog runtime version 14.0 (test)",
+            "sby": "SBY v0.70-9-g79fc9ed",
+            "z3": "Z3 version 4.15.5 - 64 bit",
         }
         for name, version in names.items():
             tool = self.root / "bin" / name
@@ -40,10 +42,15 @@ class ToolchainPreflightTests(unittest.TestCase):
             'root_env = "RTLOPT_OSS_CAD_ROOT"\nrelease = "20261110"\n'
             '[tools]\ncompiler = "iverilog"\nsimulator = "vvp"\n'
             'formal = "eqy"\nsynthesis = "yosys"\n'
+            'formal_driver = "sby"\n'
+            'smt_solver = "z3"\n'
             "[versions]\n"
             'yosys = "0.70+368"\n'
             'eqy = "v0.70-2-g3301516"\n'
             'iverilog = "14.0"\n'
+            'vvp = "14.0"\n'
+            'sby = "v0.70-9-g79fc9ed"\n'
+            'z3 = "4.15.5"\n'
             "[verification]\ncompilation = true\n"
             "[ppa]\nphysical_ppa = false\n",
             encoding="utf-8",

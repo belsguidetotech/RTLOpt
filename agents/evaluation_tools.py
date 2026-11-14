@@ -97,13 +97,19 @@ class CandidateToolAdapter:
         return result
 
     def run_generic_synthesis(self, *, log_dir: str | Path, timeout: float = 300) -> dict[str, Any]:
+        """
+        Run generic synthesis (e.g. Yosys) on the validated RTL file.
+        Return a dict with synthesis results (area, cell count, etc.).
+        """
         current, output = self._checked(log_dir, timeout)
-        synthesize_generic(
+        synthres = synthesize_generic(
             current.candidate_config,
             log_dir=output,
             timeout=timeout,
             working_dir=current.candidate_root,
         )
+        self._check_unchanged()
+        return synthres
 
     def run_mapped_synthesis(
         self, *, liberty: str | Path, log_dir: str | Path, timeout: float = 300

@@ -20,17 +20,24 @@ TOOLS: dict[str, tuple[str, ...]] = {
     "eqy": ("--version",),
     "iverilog": ("-V",),
     "vvp": ("-V",),
+    "sby": ("--version",),
+    "z3": ("--version",),
 }
 VERSION_PREFIXES = {
     "yosys": "Yosys ",
     "eqy": "EQY ",
     "iverilog": "Icarus Verilog version ",
+    "vvp": "Icarus Verilog runtime version ",
+    "sby": "SBY ",
+    "z3": "Z3 version ",
 }
 EXPECTED_TOOL_ROLES = {
     "compiler": "iverilog",
     "simulator": "vvp",
     "formal": "eqy",
     "synthesis": "yosys",
+    "formal_driver": "sby",
+    "smt_solver": "z3",
 }
 
 
@@ -54,6 +61,10 @@ def run_preflight(config_path: str | Path) -> dict[str, object]:
     expected = versions if versions is not None else legacy_versions
     if not isinstance(settings, dict) or not isinstance(expected, dict):
         raise ToolchainPreflightError("Missing [toolchain] or [versions]")
+    if versions is not None:
+        missing = set(TOOLS) - set(versions)
+        if missing:
+            raise ToolchainPreflightError(f"Missing version pins: {', '.join(sorted(missing))}")
     if settings.get("name") != "oss_cad_suite":
         raise ToolchainPreflightError("Unsupported toolchain name")
     declared_tools = config.get("tools")
@@ -73,9 +84,9 @@ def run_preflight(config_path: str | Path) -> dict[str, object]:
     release = settings.get("release")
     if not isinstance(env_name, str) or not env_name or not isinstance(release, str):
         raise ToolchainPreflightError("Toolchain requires root_env and release strings")
-    root_value = os.environ.get(env_name)
-    if not root_value:
-        raise ToolchainPreflightError(f"Set {env_name} to the OSS CAD Suite directory")
+    root_value = os.environ.get(env_name) or settings.get("default_root")
+    if not isinstance(root_value, str) or not root_value.strip():
+        raise ToolchainPreflightError(f"Set {env_name} or configure toolchain.default_root")
     root = Path(root_value).expanduser().resolve()
     bin_dir = root / "bin"
     version_file = root / "VERSION"
