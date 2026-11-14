@@ -1,4 +1,4 @@
-"""RTL Designer agent using Academy and vLLM."""
+"""RTL Designer agent with traced frontier API and vLLM inference."""
 
 import asyncio
 import hashlib
@@ -11,7 +11,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from academy.agent import Agent, action
-from vllm import LLM, SamplingParams
+from agents.model_runtime import LLM, SamplingParams
 
 from agents.provenance import build_designer_run_metadata
 from agents.schemas import CandidateProposal
@@ -97,10 +97,16 @@ class DesignerAgent(Agent):
         max_tokens: int = 2048,
         model_revision: str | None = None,
         seed: int = 0,
+        provider: str = "vllm",
+        base_url: str | None = None,
+        api_key_env: str = "OPENAI_API_KEY",
     ):
         super().__init__()
 
         self.model = model
+        self.provider = provider
+        self.base_url = base_url
+        self.api_key_env = api_key_env
         self.max_model_len = max_model_len
         self.gpu_memory_utilization = gpu_memory_utilization
         self.temperature = temperature
@@ -126,6 +132,9 @@ class DesignerAgent(Agent):
                 seed=self.seed,
                 max_model_len=self.max_model_len,
                 gpu_memory_utilization=self.gpu_memory_utilization,
+                provider=self.provider,
+                base_url=self.base_url,
+                api_key_env=self.api_key_env,
             )
 
         return self._llm
@@ -231,7 +240,7 @@ Respond with a concise hypothesis in plain text.
         )
 
         if not hypothesis:
-            raise ValueError("Qwen returned an empty hypothesis")
+            raise ValueError("Model returned an empty hypothesis")
 
         # ----------------------------------------------
         # Stage 2: Generate Verilog directly
@@ -569,6 +578,16 @@ OUTPUT ONLY VERILOG SOURCE.
                     module_name,
                     attempt_dir,
                 )
+
+        # Save the exact model calls (hypothesis, candidate, optional repair).
+        # No API credentials are included in these traces.
+        llm = self._llm
+        if llm is not None:
+            traces = llm.drain_traces()
+            (attempt_dir / "llm_calls.jsonl").write_text(
+                "".join(json.dumps(trace, sort_keys=True) + "\n" for trace in traces),
+                encoding="utf-8",
+            )
 
         # ----------------------------------------------
         # 5. Classify final result
