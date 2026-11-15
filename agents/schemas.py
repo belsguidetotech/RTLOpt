@@ -145,6 +145,11 @@ class DesignerRunMetadata(BaseModel):
 
     gpu_names: list[str]
 
+    # Optional fields keep historical run_metadata.json files readable.
+    inference_provider: str | None = None
+    inference_endpoint: str | None = None
+    inference_calls_sha256: SHA256 | None = None
+
 
 class CandidateArtifact(BaseModel):
     """Normalized, materialized RTL input, independent of its generator's format.

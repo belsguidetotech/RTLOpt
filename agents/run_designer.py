@@ -1,16 +1,14 @@
 """Persistent interactive RTL Designer runner."""
 
 import asyncio
+import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import yaml
-from academy.exchange import LocalExchangeFactory
-from academy.manager import Manager
 
 from agents.context import load_design_context
-from agents.designer import DesignerAgent
 
 # --------------------------------------------------
 # Benchmark configuration
@@ -19,24 +17,66 @@ from agents.designer import DesignerAgent
 CONFIG_PATH = Path(__file__).with_name("config.yaml")
 
 
+def _token_budget(env_name: str, default: int) -> int:
+    """Parse bounded token budgets; fail before starting a costly inference call."""
+    raw = os.environ.get(env_name, str(default))
+    if not raw.isdecimal() or not 128 <= int(raw) <= 16384:
+        raise ValueError(f"{env_name} must be an integer between 128 and 16384")
+    return int(raw)
+
+
 def load_designer_kwargs() -> dict:
-    """Load Designer initialization settings from YAML."""
-
+    """Load YAML defaults with explicit environment overrides; never read keys into logs."""
     config = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
-
     designer = config["designer"]
-
-    if designer["provider"] != "vllm":
-        raise ValueError(f"Unsupported Designer provider: {designer['provider']}")
-    return {
-        "model": designer["model"],
-        "max_model_len": designer["model_settings"]["max_model_len"],
-        "gpu_memory_utilization": designer["model_settings"]["gpu_memory_utilization"],
-        "temperature": designer["generation"]["temperature"],
-        "max_tokens": designer["generation"]["max_tokens"],
-        "model_revision": designer["model_settings"]["revision"],
-        "seed": designer["generation"]["seed"],
+    provider = os.environ.get("RTLOPT_DESIGNER_PROVIDER", designer["provider"])
+    if provider not in {"vllm", "openai_compatible"}:
+        raise ValueError(f"Unsupported Designer provider: {provider}")
+    model = os.environ.get("RTLOPT_LLM_MODEL", designer["model"])
+    settings = designer["model_settings"]
+    generation = designer["generation"]
+    # One project-wide output budget. The hypothesis budget may override it
+    # for efficiency without changing RTL generation or repair budgets.
+    global_max_tokens = _token_budget("RTLOPT_LLM_MAX_TOKENS", generation["max_tokens"])
+    kwargs = {
+        "provider": provider,
+        "model": model,
+        "max_model_len": settings["max_model_len"],
+        "gpu_memory_utilization": settings["gpu_memory_utilization"],
+        "temperature": generation["temperature"],
+        "max_tokens": global_max_tokens,
+        "hypothesis_max_tokens": _token_budget(
+            "RTLOPT_LLM_HYPOTHESIS_MAX_TOKENS", global_max_tokens
+        ),
+        "model_revision": (
+            settings["revision"]
+            if provider == "vllm"
+            else os.environ.get("RTLOPT_LLM_MODEL_REVISION")
+        ),
+        "seed": generation["seed"],
     }
+    if provider == "openai_compatible":
+        endpoint = os.environ.get("RTLOPT_LLM_BASE_URL")
+        if not endpoint:
+            raise ValueError("Set RTLOPT_LLM_BASE_URL to the concrete /v1 API endpoint")
+        kwargs.update(
+            base_url=endpoint,
+            api_key_env="RTLOPT_LLM_API_KEY",
+            openrouter_provider=os.environ.get("RTLOPT_OPENROUTER_PROVIDER"),
+            api_timeout_seconds=float(os.environ.get("RTLOPT_LLM_TIMEOUT", "180")),
+        )
+        # Validate routing security and endpoint at configuration load time.
+        from agents.inference.client import ChatSettings
+
+        ChatSettings(
+            model=model,
+            base_url=endpoint,
+            openrouter_provider=kwargs["openrouter_provider"],
+            temperature=kwargs["temperature"],
+            seed=kwargs["seed"],
+            timeout_seconds=kwargs["api_timeout_seconds"],
+        )
+    return kwargs
 
 
 MANIFEST_PATH = Path("benchmarks/open_source/rtllm/counter_12/design.toml")
@@ -109,6 +149,10 @@ def show_candidate(candidate_id: str) -> None:
 
 async def main() -> None:
     """Launch and interact with one persistent Designer."""
+    from academy.exchange import LocalExchangeFactory
+    from academy.manager import Manager
+
+    from agents.designer import DesignerAgent
 
     with ThreadPoolExecutor() as executor:
         async with await Manager.from_exchange_factory(
@@ -124,8 +168,8 @@ async def main() -> None:
             latest_candidate_id = None
 
             print("\nRTLOpt Designer")
-            print("Qwen loads on the first generation.")
-            print("Subsequent generations reuse the loaded model.")
+            print("Configured Designer backend:", load_designer_kwargs()["provider"])
+            print("Model:", load_designer_kwargs()["model"])
 
             show_help()
 
