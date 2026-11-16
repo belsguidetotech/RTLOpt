@@ -28,7 +28,7 @@ class CoordinatorError(RuntimeError):
 
 @dataclass(frozen=True)
 class IterationOutcome:
-    proposal: CandidateProposal
+    proposal: CandidateProposal | None
     evaluation: EvaluationResult | None
     learning: LearningRecord | None
     disposition: str
@@ -58,6 +58,8 @@ class RTLOptCoordinator:
         success_marker: str,
         liberty: str | None = None,
         max_iterations: int = 3,
+        continue_after_inference_failure: bool = True,
+        inference_policy_sha256: str | None = None,
     ) -> None:
         if not 1 <= max_iterations <= 100:
             raise ValueError("max_iterations must be between 1 and 100")
@@ -78,6 +80,7 @@ class RTLOptCoordinator:
         self.success_marker = success_marker
         self.liberty = liberty
         self.max_iterations = max_iterations
+        self.continue_after_inference_failure = continue_after_inference_failure
         liberty_hash = sha256_file(Path(liberty)) if liberty is not None else None
         campaign_settings = {
             "design_context": context.model_dump(mode="json"),
@@ -85,6 +88,8 @@ class RTLOptCoordinator:
             "testbench_top": testbench_top,
             "success_marker": success_marker,
             "liberty_sha256": liberty_hash,
+            "inference_policy_sha256": inference_policy_sha256,
+            "continue_after_inference_failure": continue_after_inference_failure,
         }
         self._campaign_signature = hashlib.sha256(
             json.dumps(campaign_settings, sort_keys=True).encode("utf-8")
@@ -168,6 +173,27 @@ class RTLOptCoordinator:
                         )
                     self._physical_attachments[evaluation_id] = entry
                     self._physical_entries.append(entry)
+                elif entry.get("event") == "INFERENCE_FAILED":
+                    attempt_id = entry.get("attempt_id")
+                    if not isinstance(attempt_id, str) or not attempt_id:
+                        raise CoordinatorError("Invalid failed inference attempt ID")
+                    root = (self.output_dir / attempt_id).resolve()
+                    failure_path = root / "inference_failure.json"
+                    if (
+                        root.parent != self.output_dir
+                        or failure_path.is_symlink()
+                        or not failure_path.is_file()
+                        or sha256_file(failure_path) != entry.get("evidence_sha256")
+                    ):
+                        raise CoordinatorError("Inference failure evidence changed or escaped")
+                    failure = json.loads(failure_path.read_text(encoding="utf-8"))
+                    if (
+                        failure.get("status") != "INFERENCE_FAILED"
+                        or failure.get("candidate_id") != attempt_id
+                        or failure.get("error_code") != entry.get("error_code")
+                        or failure.get("stage") != entry.get("stage")
+                    ):
+                        raise CoordinatorError("Inference failure evidence mismatches ledger")
                 else:
                     raise CoordinatorError("Unrecognized campaign ledger event")
         self.best_candidate_id = None
@@ -391,6 +417,32 @@ class RTLOptCoordinator:
             output_dir=str(self.output_dir),
             learner_feedback=feedback,
         )
+        if isinstance(generated, dict) and generated.get("status") == "INFERENCE_FAILED":
+            attempt_id = generated.get("candidate_id")
+            code = generated.get("error_code")
+            stage = generated.get("stage")
+            if not all(isinstance(item, str) and item for item in (attempt_id, code, stage)):
+                raise CoordinatorError("Malformed Designer inference failure")
+            root = (self.output_dir / attempt_id).resolve()
+            failure_path = root / "inference_failure.json"
+            if root.parent != self.output_dir or failure_path.is_symlink() or not failure_path.is_file():
+                raise CoordinatorError("Missing or unsafe Designer inference failure evidence")
+            failure = json.loads(failure_path.read_text(encoding="utf-8"))
+            if (
+                failure.get("status") != "INFERENCE_FAILED"
+                or failure.get("candidate_id") != attempt_id
+                or failure.get("error_code") != code
+                or failure.get("stage") != stage
+            ):
+                raise CoordinatorError("Designer inference evidence mismatch")
+            self._append_event({
+                "event": "INFERENCE_FAILED",
+                "attempt_id": attempt_id,
+                "error_code": code,
+                "stage": stage,
+                "evidence_sha256": sha256_file(failure_path),
+            })
+            return IterationOutcome(None, None, None, "INFERENCE_FAILED", code)
         proposal = CandidateProposal.model_validate(generated)
         attempt_root = (self.output_dir / proposal.candidate_id).resolve()
         if attempt_root.parent != self.output_dir:
@@ -512,6 +564,10 @@ class RTLOptCoordinator:
                 designer=designer, evaluator=evaluator, learner=learner, feedback=feedback
             )
             outcomes.append(outcome)
+            if outcome.disposition == "INFERENCE_FAILED":
+                if self.continue_after_inference_failure:
+                    continue
+                break
             if outcome.disposition != "EVALUATED" or outcome.learning is None:
                 break
             if post_evaluation is not None:
