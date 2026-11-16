@@ -1,0 +1,20 @@
+schema_version: 1
+# Conservative profile for the repository's default local vLLM context.
+# Increase only after adjusting model max_model_len and memory settings.
+model:
+  max_output_tokens: 4096
+recovery:
+  continue_campaign_after_inference_failure: true
+stages:
+  default:
+    budgets: [1024, 2048]
+  hypothesis:
+    budgets: [1024, 2048]
+  rtl_generation:
+    budgets: [2048, 4096]
+  rtl_repair:
+    budgets: [2048, 4096]
+  evaluation_analysis:
+    budgets: [1024, 2048]
+  learning:
+    budgets: [1024, 2048]
