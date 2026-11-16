@@ -210,6 +210,8 @@ class OpenAICompatibleChat:
             "outcome": "OK" if text else "EMPTY_TEXT",
         }
         if not text:
+            code = "OUTPUT_BUDGET_EXHAUSTED" if finish == "length" else "EMPTY_TEXT"
+            event["outcome"] = code
             raise InferenceError(
                 "Chat completion contains no text "
                 f"(finish_reason={finish!r}, "
@@ -217,7 +219,7 @@ class OpenAICompatibleChat:
                 f"reasoning_tokens={safe_usage.get('reasoning_tokens')}, "
                 f"max_tokens={max_tokens}); increase the stage token budget "
                 "or use a compatible model",
-                code="EMPTY_TEXT",
+                code=code,
                 event=event,
             )
         return text, finish, event
