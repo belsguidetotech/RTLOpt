@@ -34,6 +34,9 @@ from scripts.physical.verify_candidate import GATES, verify_candidate
 WORKFLOW = "counter12-candidate-ppa.yml"
 ARTIFACT = "counter12-candidate-paired-ppa"
 WORKFLOW_TITLE = "Counter12 Candidate PPA (OSS CAD + OpenROAD)"
+GENERIC_WORKFLOW = "rtlrecipe-candidate-ppa.yml"
+GENERIC_ARTIFACT = "rtlrecipe-candidate-paired-ppa"
+GENERIC_WORKFLOW_TITLE = "RTLRecipe Candidate PPA (OSS CAD + OpenROAD)"
 RUN_LINK = re.compile(r"https://github\.com/[^\s/]+/[^\s/]+/actions/runs/(\d+)")
 REPO_NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 CAMPAIGN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -106,10 +109,11 @@ class PhysicalAutomation:
             )
         if not CAMPAIGN_ID.fullmatch(config.campaign_id):
             raise PhysicalAutomationError("Invalid physical campaign ID")
-        if config.workflow != WORKFLOW:
+        if config.workflow not in (WORKFLOW, GENERIC_WORKFLOW):
             raise PhysicalAutomationError(
-                "Only the reviewed pinned counter12 workflow is supported"
+                "Only reviewed Counter12 or generic RTLRecipe workflows are supported"
             )
+        self.generic = config.workflow == GENERIC_WORKFLOW
         if config.poll_seconds <= 0 or config.timeout_seconds <= 0:
             raise PhysicalAutomationError("Polling interval and timeout must be positive")
         self.repo = config.repo_root.resolve(strict=True)
@@ -121,11 +125,21 @@ class PhysicalAutomation:
         self.artifacts_dir = config.artifact_dir.resolve()
         self.liberty = config.liberty.resolve(strict=True) if config.liberty else None
         self.context = load_design_context(self.manifest, self.baseline)
-        if (
+        if self.generic:
+            from scripts.physical.verify_candidate import validate_design_contract
+
+            contract = validate_design_contract(
+                self.repo, manifest_path=self.manifest, pins_file=self.pins
+            )
+            if contract["design_id"] != self.context.design_id or (
+                contract["top_module"] != self.context.top_module
+            ):
+                raise PhysicalAutomationError("Manifest and physical pins context mismatch")
+        elif (
             self.context.design_id != "counter_12"
             or self.context.top_module != "verified_counter_12"
         ):
-            raise PhysicalAutomationError("This pinned workflow only supports verified_counter_12")
+            raise PhysicalAutomationError("Legacy pinned workflow supports Counter12 only")
         request, root = build_evaluation_request(
             self.proposal,
             context=self.context,
@@ -144,7 +158,10 @@ class PhysicalAutomation:
         self.candidate_hash = request.candidate.rtl_files[0].sha256
         self.golden_hash = self.context.golden_rtl_files[0].sha256
         self.candidate_id = request.candidate.candidate_id
-        self.published_path = f"physical/candidates/counter12_{self.candidate_id}.v"
+        publish_prefix = self.context.design_id if self.generic else "counter12"
+        if not re.fullmatch(r"[A-Za-z0-9_]+", publish_prefix):
+            raise PhysicalAutomationError("Unsafe design identifier for physical publication")
+        self.published_path = f"physical/candidates/{publish_prefix}_{self.candidate_id}.v"
         self.folder = self.candidate_root / "physical_automation" / config.campaign_id
         self.session_path = self.folder / "session.json"
         self.lock_path = self.folder / "session.lock"
@@ -290,13 +307,16 @@ class PhysicalAutomation:
                 raise PhysicalAutomationError(
                     "Partial verification folder exists; do not overwrite it"
                 )
-            record = self._verifier(
+            kwargs = dict(
                 repo_root=self.repo,
                 candidate=str(self.candidate.relative_to(self.repo)),
                 output_dir=path.parent,
                 testbench_top=self.c.testbench_top,
                 success_marker=self.c.success_marker,
             )
+            if self.generic:
+                kwargs.update(manifest_path=self.manifest, pins_file=self.pins)
+            record = self._verifier(**kwargs)
         if (
             record.get("status") != "PASS"
             or record.get("candidate_sha256") != self.candidate_hash
@@ -304,6 +324,14 @@ class PhysicalAutomation:
             or record.get("testbench_top") != self.c.testbench_top
             or record.get("success_marker") != self.c.success_marker
             or any(record.get("stages", {}).get(g, {}).get("status") != "PASS" for g in GATES)
+            or (
+                self.generic
+                and (
+                    record.get("manifest_sha256") != sha256_file(self.manifest)
+                    or record.get("pins_sha256") != sha256_file(self.pins)
+                    or record.get("design_id") != self.context.design_id
+                )
+            )
             or not path.is_file()
         ):
             raise PhysicalAutomationError("Local verification did not prove all correctness gates")
@@ -337,6 +365,19 @@ class PhysicalAutomation:
                 raise PhysicalAutomationError(f"Physical pins omit the design {name} path")
             remote_inputs.append((self.repo / path).resolve(strict=True))
         remote_inputs.append(self.repo / ".github" / "workflows" / self.c.workflow)
+        if self.generic:
+            # The remote worker must run exactly the local reviewed verifier and
+            # physically pinned parser; a stale test branch is not acceptable.
+            for name in (
+                "scripts/physical/verify_candidate.py",
+                "scripts/physical/orfs_job.py",
+                "rtlbaseline/backends/orfs_pair.py",
+                "rtlbaseline/stages/equivalence.py",
+                "rtlbaseline/stages/simulation.py",
+                "rtlbaseline/stages/compile.py",
+                "rtlbaseline/stages/synthesis.py",
+            ):
+                remote_inputs.append(self.repo / name)
         for local in remote_inputs:
             if local.is_symlink() or not local.is_file() or not local.is_relative_to(self.repo):
                 raise PhysicalAutomationError(f"Unsafe or absent frozen local input: {local}")
@@ -408,20 +449,32 @@ class PhysicalAutomation:
         return published_sha
 
     def _dispatch(self, sha: str) -> int:
-        response = self._cmd(
-            [
-                "gh",
-                "workflow",
-                "run",
-                self.c.workflow,
-                "--repo",
-                self.c.github_repo,
-                "--ref",
-                self.c.branch,
-                "-f",
-                f"candidate_rtl={self.published_path}",
-            ]
-        )
+        args = [
+            "gh",
+            "workflow",
+            "run",
+            self.c.workflow,
+            "--repo",
+            self.c.github_repo,
+            "--ref",
+            self.c.branch,
+            "-f",
+            f"candidate_rtl={self.published_path}",
+        ]
+        if self.generic:
+            args.extend(
+                [
+                    "-f",
+                    f"manifest={self.manifest.relative_to(self.repo)}",
+                    "-f",
+                    f"pins={self.pins.relative_to(self.repo)}",
+                    "-f",
+                    f"testbench_top={self.c.testbench_top}",
+                    "-f",
+                    f"success_marker={self.c.success_marker}",
+                ]
+            )
+        response = self._cmd(args)
         match = RUN_LINK.search(response)
         if not match:
             raise PhysicalAutomationError(
@@ -448,7 +501,8 @@ class PhysicalAutomation:
             raise PhysicalAutomationError(
                 "GitHub run provenance mismatches pushed candidate commit"
             )
-        if result.get("workflowName") != WORKFLOW_TITLE:
+        expected_title = GENERIC_WORKFLOW_TITLE if self.generic else WORKFLOW_TITLE
+        if result.get("workflowName") != expected_title:
             raise PhysicalAutomationError("GitHub run uses a different workflow")
         expected_link = f"https://github.com/{self.c.github_repo}/actions/runs/{run_id}"
         if result.get("url") != expected_link:
@@ -501,8 +555,27 @@ class PhysicalAutomation:
         ):
             raise PhysicalAutomationError("Downloaded PPA identity, run SHA, or hashes mismatched")
         flow = root / "OpenROAD-flow-scripts" / "flow"
+        if self.generic:
+            if (
+                manifest.get("design_id") != self.context.design_id
+                or manifest.get("pins_file") != str(self.pins.relative_to(self.repo))
+                or manifest.get("input_hashes", {}).get("pins") != sha256_file(self.pins)
+                or verification.get("manifest_sha256") != sha256_file(self.manifest)
+                or verification.get("pins_sha256") != sha256_file(self.pins)
+                or comparison.get("design_id") != self.context.design_id
+            ):
+                raise PhysicalAutomationError(
+                    "Generic physical artifact design/pins identity mismatch"
+                )
         for label in ("baseline", "candidate"):
-            path = flow / "logs" / "sky130hd" / f"counter_12_{label}" / "base" / "6_report.json"
+            nickname = (
+                manifest.get("design_nicknames", {}).get(label)
+                if self.generic
+                else f"counter_12_{label}"
+            )
+            if not isinstance(nickname, str) or not re.fullmatch(r"[A-Za-z0-9_]+", nickname):
+                raise PhysicalAutomationError("Missing or invalid physical design nickname")
+            path = flow / "logs" / "sky130hd" / nickname / "base" / "6_report.json"
             if not path.is_file():
                 raise PhysicalAutomationError(f"Incomplete OpenROAD artifact: {path}")
 
@@ -524,7 +597,7 @@ class PhysicalAutomation:
                     "--repo",
                     self.c.github_repo,
                     "-n",
-                    ARTIFACT,
+                    GENERIC_ARTIFACT if self.generic else ARTIFACT,
                     "-D",
                     str(incoming),
                 ]
