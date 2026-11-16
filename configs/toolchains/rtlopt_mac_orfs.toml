@@ -1,0 +1,21 @@
+schema_version = "1.0"
+[source]
+repository = "https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts.git"
+commit = "64939f3717ad7c694199ba04cb98924b98022868"
+[container]
+image = "openroad/orfs@sha256:6810dbf0e03dddbc89ed8c0a1e13cad09ce4c98d40c4ac0ab99fdc04b0676347"
+[design]
+id = "rtlopt_mac"
+top_module = "mac"
+rtl = "benchmarks/open_source/rtlopt/mac/mac.v"
+rtl_sha256 = "ceb3269d9a39da722bc97d46c2d5c2cdcc3f2ac3f17cba6e9e96605bebf75c6e"
+config = "physical/openroad/rtlopt_mac/config.mk"
+constraints = "physical/openroad/rtlopt_mac/constraint.sdc"
+[physical]
+platform = "sky130hd"
+flow_variant = "base"
+clock_period_ns = 20.0
+[technology]
+corner = "tt_025C_1v80"
+liberty_relative_path = "flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
+liberty_sha256 = "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9"
