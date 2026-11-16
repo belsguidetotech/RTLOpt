@@ -67,6 +67,8 @@ def build_designer_run_metadata(
     max_tokens: int,
     max_model_len: int,
     gpu_memory_utilization: float,
+    inference_provider: str = "vllm",
+    inference_endpoint: str | None = None,
 ) -> DesignerRunMetadata:
     """Capture and validate one Designer execution environment."""
     cuda_version, gpu_names = gpu_environment()
@@ -91,4 +93,6 @@ def build_designer_run_metadata(
         torch_version=package_version("torch"),
         cuda_version=cuda_version,
         gpu_names=gpu_names,
+        inference_provider=inference_provider,
+        inference_endpoint=inference_endpoint,
     )

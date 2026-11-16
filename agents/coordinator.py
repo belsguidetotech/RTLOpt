@@ -376,7 +376,12 @@ class RTLOptCoordinator:
         if self._iterations_run >= self.max_iterations:
             raise CoordinatorError("Campaign iteration budget exhausted")
         self._iterations_run += 1
-        self._append_event({"event": "STARTED"})
+        feedback_digest = (
+            hashlib.sha256(feedback.encode("utf-8")).hexdigest() if feedback is not None else None
+        )
+        # Record the exact feedback fingerprint before inference. Never store
+        # source RTL, prompts, secrets, or feedback text in the campaign ledger.
+        self._append_event({"event": "STARTED", "learner_feedback_sha256": feedback_digest})
         if len(self.context.golden_rtl_files) != 1 or self.context.specification is None:
             raise CoordinatorError("Designer requires a single RTL file and a specification")
         generated = await designer.generate_verilog(
@@ -396,6 +401,12 @@ class RTLOptCoordinator:
         on_disk = CandidateProposal.model_validate_json(proposal_path.read_text(encoding="utf-8"))
         if on_disk != proposal:
             raise CoordinatorError("Designer response does not match persisted proposal")
+        # The Designer must disclose the actual feedback hash it received.
+        # Catch stale/missing guidance before any independent EDA gates execute.
+        if proposal.learning_feedback_sha256 != feedback_digest:
+            raise CoordinatorError(
+                "Designer proposal does not bind the supplied Learner feedback SHA-256"
+            )
         if proposal.status not in EVALUATABLE_STATUSES:
             outcome = IterationOutcome(proposal, None, None, "SKIPPED", proposal.status)
             self._record(outcome)

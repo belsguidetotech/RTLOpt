@@ -1,0 +1,223 @@
+"""Auditable OpenAI Chat Completions adapter for OpenRouter and hosted vLLM.
+
+The API key is read from an environment variable and is NEVER serialized.
+Remote model response reproducibility is not guaranteed; the captured request,
+response, and endpoint hashes are audit evidence, not deterministic replay.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import time
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any
+from urllib.parse import urlsplit
+
+import requests
+
+
+def sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def sha256_canonical(value: object) -> str:
+    return sha256_text(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
+
+
+class InferenceError(RuntimeError):
+    """Sanitized inference failure with optional non-secret response metadata."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: str = "INFERENCE_ERROR",
+        event: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.event = event
+
+
+@dataclass(frozen=True)
+class ChatSettings:
+    model: str
+    base_url: str
+    key_env: str = "RTLOPT_LLM_API_KEY"
+    openrouter_provider: str | None = None
+    temperature: float = 0.0
+    seed: int = 0
+    timeout_seconds: float = 180.0
+    require_model_match: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.model or not self.model.strip() or any(c.isspace() for c in self.model):
+            raise ValueError("A concrete model ID is required")
+        parts = urlsplit(self.base_url)
+        if parts.username or parts.password or parts.query or parts.fragment:
+            raise ValueError("The inference endpoint must not contain credentials or a query")
+        if parts.scheme == "http":
+            if parts.hostname not in {"localhost", "127.0.0.1", "::1"}:
+                raise ValueError("Remote inference must use HTTPS")
+        elif parts.scheme != "https":
+            raise ValueError("Inference endpoints must use HTTPS or loopback HTTP")
+        if not parts.netloc or not parts.path.rstrip("/").endswith("/v1"):
+            raise ValueError("Expected OpenAI-compatible endpoint ending in /v1")
+        if (
+            parts.hostname in {"openrouter.ai", "www.openrouter.ai"}
+            and not self.openrouter_provider
+        ):
+            raise ValueError(
+                "Pin RTLOPT_OPENROUTER_PROVIDER for reproducible OpenRouter experiments"
+            )
+        if self.openrouter_provider and any(c.isspace() for c in self.openrouter_provider):
+            raise ValueError("Provider must be a single concrete provider slug")
+        if not math.isfinite(self.temperature) or not 0 <= self.temperature <= 2:
+            raise ValueError("Invalid sampling temperature")
+        if not math.isfinite(self.timeout_seconds) or self.timeout_seconds <= 0:
+            raise ValueError("Invalid API timeout")
+        if not self.key_env.isidentifier():
+            raise ValueError("Invalid API key environment-variable name")
+
+    @property
+    def safe_endpoint(self) -> str:
+        return self.base_url.rstrip("/")
+
+
+class OpenAICompatibleChat:
+    """One fixed-model, non-streaming chat-completion endpoint."""
+
+    def __init__(self, settings: ChatSettings, *, session: Any = None):
+        self.settings = settings
+        self.session = session or requests.Session()
+
+    def generate(
+        self, *, system_prompt: str, user_prompt: str, max_tokens: int
+    ) -> tuple[str, str | None, dict[str, Any]]:
+        if not isinstance(max_tokens, int) or max_tokens <= 0:
+            raise ValueError("max_tokens must be positive")
+        key = os.environ.get(self.settings.key_env)
+        if not key:
+            raise InferenceError(f"Set {self.settings.key_env} before executing inference")
+        request_body: dict[str, Any] = {
+            "model": self.settings.model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "max_tokens": max_tokens,
+            "temperature": self.settings.temperature,
+            "seed": self.settings.seed,
+            "stream": False,
+        }
+        if self.settings.openrouter_provider:
+            # No silent provider substitution or routing outside the pinned provider.
+            request_body["provider"] = {
+                "only": [self.settings.openrouter_provider],
+                "allow_fallbacks": False,
+                "require_parameters": True,
+                "data_collection": "deny",
+            }
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        started = time.monotonic()
+        try:
+            result = self.session.post(
+                self.settings.safe_endpoint + "/chat/completions",
+                json=request_body,
+                headers=headers,
+                timeout=self.settings.timeout_seconds,
+                allow_redirects=False,
+            )
+        except requests.RequestException as exc:
+            raise InferenceError(f"Inference network request failed: {type(exc).__name__}") from exc
+        elapsed = time.monotonic() - started
+        if result.status_code != 200:
+            # Never include an untrusted response body: it may contain credentials or RTL.
+            raise InferenceError(f"Inference endpoint returned HTTP {result.status_code}")
+        try:
+            payload = result.json()
+            if not isinstance(payload, dict):
+                raise ValueError("Root response is not an object")
+            received_model = payload["model"]
+            choices = payload["choices"]
+            first = choices[0]
+            raw_text = first["message"].get("content")
+            finish = first.get("finish_reason")
+        except (ValueError, TypeError, KeyError, IndexError) as exc:
+            raise InferenceError("Malformed chat completion response") from exc
+        if not isinstance(received_model, str) or not received_model:
+            raise InferenceError("Server did not identify the responding model")
+        if self.settings.require_model_match and received_model != self.settings.model:
+            raise InferenceError("Responding model differs from pinned requested model")
+        if finish not in {"stop", "length"}:
+            raise InferenceError(f"Unexpected termination: {finish!r}")
+        usage = payload.get("usage")
+        safe_usage = {
+            name: usage.get(name)
+            for name in ("prompt_tokens", "completion_tokens", "total_tokens")
+            if isinstance(usage, dict)
+            and isinstance(usage.get(name), int)
+            and not isinstance(usage.get(name), bool)
+            and usage[name] >= 0
+        }
+        # OpenRouter and other OpenAI-compatible gateways may report these
+        # in different locations. Record only numerical counts, never reasoning text.
+        if isinstance(usage, dict):
+            details = usage.get("completion_tokens_details")
+            reasoning_tokens = (
+                details.get("reasoning_tokens")
+                if isinstance(details, dict)
+                else usage.get("reasoning_tokens")
+            )
+            if (
+                isinstance(reasoning_tokens, int)
+                and not isinstance(reasoning_tokens, bool)
+                and reasoning_tokens >= 0
+            ):
+                safe_usage["reasoning_tokens"] = reasoning_tokens
+        text = raw_text.strip() if isinstance(raw_text, str) else ""
+        event = {
+            "schema_version": "1.0",
+            "created_at_utc": datetime.now(timezone.utc).isoformat(),
+            "backend": "openai_compatible",
+            "endpoint": self.settings.safe_endpoint,
+            "openrouter_provider_requested": self.settings.openrouter_provider,
+            "provider_actual": payload.get("provider")
+            if isinstance(payload.get("provider"), str)
+            else None,
+            "model_requested": self.settings.model,
+            "model_returned": received_model,
+            "response_id": payload.get("id") if isinstance(payload.get("id"), str) else None,
+            "system_fingerprint": (
+                payload.get("system_fingerprint")
+                if isinstance(payload.get("system_fingerprint"), str)
+                else None
+            ),
+            "request_sha256": sha256_canonical(request_body),
+            "system_prompt_sha256": sha256_text(system_prompt),
+            "user_prompt_sha256": sha256_text(user_prompt),
+            "response_sha256": sha256_text(text) if text else None,
+            "max_tokens_requested": max_tokens,
+            "finish_reason": finish,
+            "usage": safe_usage,
+            "latency_seconds": round(elapsed, 6),
+            "cost_usd": None,  # Never infer billing from nominal token prices.
+            "model_revision_or_weights_digest": None,  # Hosted APIs may not expose one.
+            "outcome": "OK" if text else "EMPTY_TEXT",
+        }
+        if not text:
+            raise InferenceError(
+                "Chat completion contains no text "
+                f"(finish_reason={finish!r}, "
+                f"completion_tokens={safe_usage.get('completion_tokens')}, "
+                f"reasoning_tokens={safe_usage.get('reasoning_tokens')}, "
+                f"max_tokens={max_tokens}); increase the stage token budget "
+                "or use a compatible model",
+                code="EMPTY_TEXT",
+                event=event,
+            )
+        return text, finish, event
