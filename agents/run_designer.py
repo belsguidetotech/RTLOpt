@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 
 from agents.context import load_design_context
+from agents.inference.policy import load_inference_policy
 
 # --------------------------------------------------
 # Benchmark configuration
@@ -17,12 +18,24 @@ from agents.context import load_design_context
 CONFIG_PATH = Path(__file__).with_name("config.yaml")
 
 
-def _token_budget(env_name: str, default: int) -> int:
-    """Parse bounded token budgets; fail before starting a costly inference call."""
-    raw = os.environ.get(env_name, str(default))
-    if not raw.isdecimal() or not 128 <= int(raw) <= 16384:
-        raise ValueError(f"{env_name} must be an integer between 128 and 16384")
-    return int(raw)
+def load_configured_inference_policy(provider: str):
+    """Select a model/endpoint policy. Explicit overrides are audit-bound."""
+    profile = os.environ.get("RTLOPT_INFERENCE_POLICY")
+    if profile is None:
+        profile = f"configs/inference/{provider}.yaml"
+    policy = load_inference_policy(profile)
+    overrides = {
+        "rtl_generation": "RTLOPT_LLM_MAX_TOKENS",
+        "hypothesis": "RTLOPT_LLM_HYPOTHESIS_MAX_TOKENS",
+        "rtl_repair": "RTLOPT_LLM_REPAIR_MAX_TOKENS",
+    }
+    for stage, variable in overrides.items():
+        raw = os.environ.get(variable)
+        if raw is not None:
+            if not raw.isdecimal():
+                raise ValueError(f"{variable} must be a positive integer")
+            policy = policy.override_initial(stage, int(raw))
+    return policy
 
 
 def load_designer_kwargs() -> dict:
@@ -37,7 +50,8 @@ def load_designer_kwargs() -> dict:
     generation = designer["generation"]
     # One project-wide output budget. The hypothesis budget may override it
     # for efficiency without changing RTL generation or repair budgets.
-    global_max_tokens = _token_budget("RTLOPT_LLM_MAX_TOKENS", generation["max_tokens"])
+    inference_policy = load_configured_inference_policy(provider)
+    global_max_tokens = inference_policy.budgets_for("rtl_generation")[0]
     kwargs = {
         "provider": provider,
         "model": model,
@@ -45,9 +59,8 @@ def load_designer_kwargs() -> dict:
         "gpu_memory_utilization": settings["gpu_memory_utilization"],
         "temperature": generation["temperature"],
         "max_tokens": global_max_tokens,
-        "hypothesis_max_tokens": _token_budget(
-            "RTLOPT_LLM_HYPOTHESIS_MAX_TOKENS", global_max_tokens
-        ),
+        "hypothesis_max_tokens": inference_policy.budgets_for("hypothesis")[0],
+        "inference_policy": inference_policy,
         "model_revision": (
             settings["revision"]
             if provider == "vllm"
