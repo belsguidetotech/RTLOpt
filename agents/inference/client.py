@@ -98,7 +98,7 @@ class OpenAICompatibleChat:
     def generate(
         self, *, system_prompt: str, user_prompt: str, max_tokens: int
     ) -> tuple[str, str | None, dict[str, Any]]:
-        if not isinstance(max_tokens, int) or max_tokens <= 0:
+        if not isinstance(max_tokens, int) or isinstance(max_tokens, bool) or max_tokens <= 0:
             raise ValueError("max_tokens must be positive")
         key = os.environ.get(self.settings.key_env)
         if not key:
@@ -136,7 +136,7 @@ class OpenAICompatibleChat:
             raise InferenceError(f"Inference network request failed: {type(exc).__name__}") from exc
         elapsed = time.monotonic() - started
         if result.status_code != 200:
-            # Never include an untrusted response body: it may contain credentials or RTL.
+            # Do not leak an untrusted response body: it may contain credentials or RTL.
             raise InferenceError(f"Inference endpoint returned HTTP {result.status_code}")
         try:
             payload = result.json()
@@ -155,6 +155,7 @@ class OpenAICompatibleChat:
             raise InferenceError("Responding model differs from pinned requested model")
         if finish not in {"stop", "length"}:
             raise InferenceError(f"Unexpected termination: {finish!r}")
+
         usage = payload.get("usage")
         safe_usage = {
             name: usage.get(name)
@@ -164,8 +165,6 @@ class OpenAICompatibleChat:
             and not isinstance(usage.get(name), bool)
             and usage[name] >= 0
         }
-        # OpenRouter and other OpenAI-compatible gateways may report these
-        # in different locations. Record only numerical counts, never reasoning text.
         if isinstance(usage, dict):
             details = usage.get("completion_tokens_details")
             reasoning_tokens = (
@@ -179,6 +178,7 @@ class OpenAICompatibleChat:
                 and reasoning_tokens >= 0
             ):
                 safe_usage["reasoning_tokens"] = reasoning_tokens
+
         text = raw_text.strip() if isinstance(raw_text, str) else ""
         event = {
             "schema_version": "1.0",
@@ -186,9 +186,9 @@ class OpenAICompatibleChat:
             "backend": "openai_compatible",
             "endpoint": self.settings.safe_endpoint,
             "openrouter_provider_requested": self.settings.openrouter_provider,
-            "provider_actual": payload.get("provider")
-            if isinstance(payload.get("provider"), str)
-            else None,
+            "provider_actual": (
+                payload.get("provider") if isinstance(payload.get("provider"), str) else None
+            ),
             "model_requested": self.settings.model,
             "model_returned": received_model,
             "response_id": payload.get("id") if isinstance(payload.get("id"), str) else None,
@@ -205,8 +205,10 @@ class OpenAICompatibleChat:
             "finish_reason": finish,
             "usage": safe_usage,
             "latency_seconds": round(elapsed, 6),
-            "cost_usd": None,  # Never infer billing from nominal token prices.
-            "model_revision_or_weights_digest": None,  # Hosted APIs may not expose one.
+            "cost_usd": None,
+            "model_revision_or_weights_digest": None,
+            # Keep this stable for existing audit consumers. Budget retry logic
+            # can inspect finish_reason without changing the failure code.
             "outcome": "OK" if text else "EMPTY_TEXT",
         }
         if not text:

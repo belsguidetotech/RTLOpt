@@ -381,7 +381,13 @@ class RTLOptCoordinator:
         )
         # Record the exact feedback fingerprint before inference. Never store
         # source RTL, prompts, secrets, or feedback text in the campaign ledger.
-        self._append_event({"event": "STARTED", "learner_feedback_sha256": feedback_digest})
+        self._append_event(
+            {
+                "event": "STARTED",
+                "learner_feedback_sha256": feedback_digest,
+                "feedback_mode": getattr(self, "_research_feedback_mode", None),
+            }
+        )
         if len(self.context.golden_rtl_files) != 1 or self.context.specification is None:
             raise CoordinatorError("Designer requires a single RTL file and a specification")
         generated = await designer.generate_verilog(
@@ -498,13 +504,27 @@ class RTLOptCoordinator:
         learner: Any,
         initial_feedback: str | None = None,
         post_evaluation: Callable[[IterationOutcome], Awaitable[str]] | None = None,
+        feedback_mode: str = "auto",
     ) -> list[IterationOutcome]:
-        """Bounded loop, optionally running remote PPA before the next Designer turn.
+        """Bounded run with explicit evidence visibility for DAC ablations.
 
-        post_evaluation must validate and return hash-bound physical Learner
-        feedback. Failures stop the campaign; local-only lessons cannot silently
-        replace a missing physical evaluation when that callback was requested.
+        A physical callback is executed for *scoring* even when its response is
+        blinded from the next Designer in the none/local arms. Existing callers
+        retain the auto behavior. A local-only run cannot claim physical feedback.
         """
+        if feedback_mode not in {"auto", "none", "local", "physical"}:
+            raise CoordinatorError("Unknown feedback mode")
+        mode = (
+            ("physical" if post_evaluation is not None else "local")
+            if feedback_mode == "auto"
+            else feedback_mode
+        )
+        if mode in {"none", "local"} and initial_feedback is not None:
+            raise CoordinatorError("A blinded arm cannot start with prior feedback")
+        if mode == "physical" and post_evaluation is None:
+            raise CoordinatorError("Physical feedback requires independent routed scoring")
+        # Mark each STARTED event with the feedback visibility contract.
+        self._research_feedback_mode = mode
         outcomes: list[IterationOutcome] = []
         feedback: str | None = initial_feedback
         while self._iterations_run < self.max_iterations:
@@ -514,13 +534,19 @@ class RTLOptCoordinator:
             outcomes.append(outcome)
             if outcome.disposition != "EVALUATED" or outcome.learning is None:
                 break
+            routed_feedback: str | None = None
             if post_evaluation is not None:
-                physical_feedback = await post_evaluation(outcome)
-                if not isinstance(physical_feedback, str) or not physical_feedback.strip():
+                # All experimental arms are scored with the same physical flow;
+                # only the physical arm may see its feedback before next inference.
+                routed_feedback = await post_evaluation(outcome)
+                if not isinstance(routed_feedback, str) or not routed_feedback.strip():
                     raise CoordinatorError(
                         "Physical callback returned no verified Learner feedback"
                     )
-                feedback = physical_feedback
-            else:
+            if mode == "none":
+                feedback = None
+            elif mode == "local":
                 feedback = outcome.learning.feedback_for_designer
+            else:
+                feedback = routed_feedback
         return outcomes
