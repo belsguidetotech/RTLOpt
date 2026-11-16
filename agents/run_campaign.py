@@ -6,6 +6,7 @@ the selected EDA executables, and a verified baseline report available.
 
 import argparse
 import asyncio
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from uuid import uuid4
@@ -110,6 +111,16 @@ async def main() -> None:
         initial_feedback = load_attached_feedback(
             args.feedback_from_learning, context=context, output_dir=args.output_dir
         )
+    from agents.run_designer import load_configured_inference_policy
+
+    configured_provider = os.environ.get("RTLOPT_DESIGNER_PROVIDER")
+    if configured_provider is None:
+        import yaml
+
+        from agents.run_designer import CONFIG_PATH
+
+        configured_provider = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))["designer"]["provider"]
+    inference_policy = load_configured_inference_policy(configured_provider)
     coordinator = RTLOptCoordinator(
         campaign_id=args.campaign_id,
         context=context,
@@ -119,6 +130,8 @@ async def main() -> None:
         success_marker=args.success_marker,
         liberty=str(args.liberty.resolve()) if args.liberty else None,
         max_iterations=args.max_iterations,
+        continue_after_inference_failure=inference_policy.continue_after_failure,
+        inference_policy_sha256=inference_policy.sha256,
     )
     print(f"Design: {context.design_id}, top: {context.top_module}")
     print(f"Campaign: {args.campaign_id}, maximum attempts: {args.max_iterations}")
@@ -191,20 +204,25 @@ async def main() -> None:
             designer = await manager.launch(DesignerAgent(**load_designer_kwargs()))
             evaluator = await manager.launch(EvaluatorAgent())
             learner = await manager.launch(LearnerAgent())
-            for outcome in await coordinator.run_campaign(
+            outcomes = await coordinator.run_campaign(
                 designer=designer,
                 evaluator=evaluator,
                 learner=learner,
                 initial_feedback=initial_feedback,
                 post_evaluation=after_local_evaluation if args.physical_auto else None,
                 feedback_mode=mode,
-            ):
+            )
+            for outcome in outcomes:
+                candidate_id = outcome.proposal.candidate_id if outcome.proposal else "NO_CANDIDATE"
                 print(
-                    f"{outcome.proposal.candidate_id}: {outcome.disposition}, "
+                    f"{candidate_id}: {outcome.disposition}, "
                     "evaluation="
                     f"{outcome.evaluation.overall_status if outcome.evaluation else 'NOT_RUN'}, "
-                    f"learning={outcome.learning.next_action if outcome.learning else 'NOT_RUN'}"
+                    f"learning={outcome.learning.next_action if outcome.learning else 'NOT_RUN'}, "
+                    f"reason={outcome.reason or 'NONE'}"
                 )
+            if outcomes and all(item.disposition == "INFERENCE_FAILED" for item in outcomes):
+                raise SystemExit("Campaign exhausted: all attempts failed during inference")
 
 
 if __name__ == "__main__":
