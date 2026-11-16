@@ -1,0 +1,134 @@
+name: RTLRecipe Candidate PPA (OSS CAD + OpenROAD)
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_rtl:
+        description: "Repository-relative verified candidate RTL (.v)"
+        required: true
+        type: string
+      manifest:
+        description: "Repository-relative frozen design.toml"
+        required: true
+        type: string
+      pins:
+        description: "Repository-relative ORFS SHA-pinned TOML"
+        required: true
+        type: string
+      testbench_top:
+        description: "Self-checking testbench top"
+        required: true
+        type: string
+      success_marker:
+        description: "Exact simulation pass marker"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verified-physical-ppa:
+    name: Manifest-gated paired SKY130HD physical PPA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env:
+      CANDIDATE_RTL: ${{ inputs.candidate_rtl }}
+      DESIGN_MANIFEST: ${{ inputs.manifest }}
+      PHYSICAL_PINS: ${{ inputs.pins }}
+      TESTBENCH_TOP: ${{ inputs.testbench_top }}
+      SUCCESS_MARKER: ${{ inputs.success_marker }}
+
+    steps:
+      - name: Checkout selected RTLRecipe revision
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+
+      - name: Install locked Python and dependencies
+        run: |
+          uv python install 3.14
+          uv sync --locked --python 3.14 --group dev
+
+      - name: Download pinned Linux OSS CAD Suite
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-11-10/oss-cad-suite-linux-x64-20261110.tgz \
+            -o "$RUNNER_TEMP/oss-cad-suite.tgz"
+          echo "9571b5e82a20d7710d3452704644927b0df0068ae7258e944f9fc03b3940bb8f  $RUNNER_TEMP/oss-cad-suite.tgz" \
+            | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/oss-cad-suite.tgz" -C "$RUNNER_TEMP"
+          test -f "$RUNNER_TEMP/oss-cad-suite/environment"
+
+      - name: Validate selected manifest and pin identities
+        run: |
+          uv run --no-sync python -m scripts.physical.orfs_job pins-env \
+            --repo . --manifest "$DESIGN_MANIFEST" --pins "$PHYSICAL_PINS" \
+            --github-env "$GITHUB_ENV"
+
+      - name: Verify candidate with Icarus, EQY and Yosys
+        run: |
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
+          command -v iverilog && command -v eqy && command -v yosys
+          uv run --no-sync python -m scripts.physical.verify_candidate \
+            --repo . --manifest "$DESIGN_MANIFEST" --pins "$PHYSICAL_PINS" \
+            --candidate "$CANDIDATE_RTL" \
+            --output-dir physical-evidence/verification \
+            --testbench-top "$TESTBENCH_TOP" --success-marker "$SUCCESS_MARKER"
+
+      - name: Checkout exact OpenROAD Flow Scripts revision
+        run: |
+          git init OpenROAD-flow-scripts
+          git -C OpenROAD-flow-scripts remote add origin \
+            https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts.git
+          git -C OpenROAD-flow-scripts fetch --depth 1 origin "$ORFS_COMMIT"
+          git -C OpenROAD-flow-scripts checkout --detach "$ORFS_COMMIT"
+          test "$(git -C OpenROAD-flow-scripts rev-parse HEAD)" = "$ORFS_COMMIT"
+          docker pull "$ORFS_IMAGE"
+
+      - name: Stage matched baseline and candidate implementations
+        run: |
+          uv run --no-sync python -m rtlbaseline.backends.orfs_pair prepare \
+            --repo . --flow OpenROAD-flow-scripts/flow \
+            --pins "$PHYSICAL_PINS" --candidate "$CANDIDATE_RTL" \
+            --verification physical-evidence/verification/verification.json \
+            --output physical-evidence/inputs.json
+          uv run --no-sync python -m scripts.physical.orfs_job inputs-env \
+            --inputs physical-evidence/inputs.json --github-env "$GITHUB_ENV"
+
+      - name: Run pinned baseline physical implementation
+        working-directory: OpenROAD-flow-scripts/flow
+        run: |
+          OR_IMAGE="$ORFS_IMAGE" util/docker_shell make DESIGN_CONFIG="$BASELINE_CONFIG"
+
+      - name: Run pinned candidate physical implementation
+        working-directory: OpenROAD-flow-scripts/flow
+        run: |
+          OR_IMAGE="$ORFS_IMAGE" util/docker_shell make DESIGN_CONFIG="$CANDIDATE_CONFIG"
+
+      - name: Validate paired physical evidence
+        run: |
+          uv run --no-sync python -m rtlbaseline.backends.orfs_pair compare \
+            --repo . --flow OpenROAD-flow-scripts/flow \
+            --pins "$PHYSICAL_PINS" \
+            --manifest physical-evidence/inputs.json \
+            --verification physical-evidence/verification/verification.json \
+            --output physical-evidence/comparison.json \
+            --run-id "$GITHUB_RUN_ID" --repo-commit "$GITHUB_SHA"
+          python -m json.tool physical-evidence/comparison.json >/dev/null
+
+      - name: Upload audit and physical reports (including failures)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtlrecipe-candidate-paired-ppa
+          path: |
+            physical-evidence/
+            OpenROAD-flow-scripts/flow/logs/sky130hd/*_baseline/
+            OpenROAD-flow-scripts/flow/logs/sky130hd/*_candidate/
+            OpenROAD-flow-scripts/flow/reports/sky130hd/*_baseline/
+            OpenROAD-flow-scripts/flow/reports/sky130hd/*_candidate/
+            OpenROAD-flow-scripts/flow/results/sky130hd/*_baseline/
+            OpenROAD-flow-scripts/flow/results/sky130hd/*_candidate/
+          if-no-files-found: warn
