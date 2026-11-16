@@ -67,11 +67,11 @@ def _validate_pins(
     if pins_path.is_symlink():
         raise PhysicalEvidenceError("ORFS pin file must not be a symlink")
     if (
-        path.name != "openroad_orfs.toml"
+        not re.fullmatch(r"[A-Za-z0-9_.-]+\.toml", path.name)
         or path.parent.name != "toolchains"
         or path.parent.parent.name != "configs"
     ):
-        raise PhysicalEvidenceError("Expected configs/toolchains/openroad_orfs.toml")
+        raise PhysicalEvidenceError("Expected a frozen configs/toolchains/*.toml physical pin file")
     with path.open("rb") as handle:
         pins = tomllib.load(handle)
     design = pins["design"]
@@ -102,7 +102,11 @@ def _validate_pins(
         raise PhysicalEvidenceError("Unsupported physical platform or flow variant")
     # Path resolution uses the pins-file location, not the caller's working directory.
     repo_root = path.parents[2]
-    hashes = {"golden": golden.sha256, "liberty": pins["technology"]["liberty_sha256"]}
+    hashes = {
+        "pins": sha256_file(path),
+        "golden": golden.sha256,
+        "liberty": pins["technology"]["liberty_sha256"],
+    }
     for key, field in (("config", "config"), ("sdc", "constraints")):
         relative = Path(design[field])
         if relative.is_absolute() or ".." in relative.parts:
@@ -154,6 +158,15 @@ def _validate_bundle(
         if not isinstance(raw_gate, dict):
             raise PhysicalEvidenceError(f"Missing verification gate: {gate}")
         _match(raw_gate.get("status"), "PASS", gate)
+    claimed_hashes = manifest.get("input_hashes")
+    if not isinstance(claimed_hashes, dict):
+        raise PhysicalEvidenceError("Missing hash-bound ORFS input manifest")
+    # Old Counter12 artifacts predate the separate pins SHA field. Accept the
+    # historical format only for the legacy pin filename; never downgrade a
+    # new design's manifest to bypass its explicit pins hash.
+    expected_hashes = dict(hashes)
+    if "pins" not in claimed_hashes and pins["design"]["id"] == "counter_12":
+        expected_hashes.pop("pins")
     for name, actual, expected in (
         ("candidate", report.get("candidate_rtl_sha256"), candidate_hash),
         ("golden", report.get("golden_rtl_sha256"), golden_hash),
@@ -168,7 +181,7 @@ def _validate_bundle(
         ),
         ("paired settings", report.get("settings_sha256"), settings),
         ("manifest settings", manifest.get("settings_sha256"), settings),
-        ("manifest input hashes", manifest.get("input_hashes"), hashes),
+        ("manifest input hashes", claimed_hashes, expected_hashes),
         ("container", report.get("container_image"), pins["container"]["image"]),
         ("manifest container", manifest.get("container_image"), pins["container"]["image"]),
         ("ORFS commit", report.get("orfs_commit"), pins["source"]["commit"]),

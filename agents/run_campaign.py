@@ -27,6 +27,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--campaign-id", default=f"campaign-{uuid4().hex[:12]}")
     parser.add_argument("--max-iterations", type=int, default=1)
     parser.add_argument(
+        "--feedback-mode",
+        choices=("auto", "none", "local", "physical"),
+        default="auto",
+        help="Evidence visible to next Designer; physical scoring stays independent",
+    )
+    parser.add_argument(
         "--feedback-from-learning",
         type=Path,
         help="Hash-verify a prior physical replay learning record via Coordinator ledger",
@@ -46,6 +52,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--physical-pins", type=Path, default=Path("configs/toolchains/openroad_orfs.toml")
+    )
+    parser.add_argument(
+        "--physical-workflow",
+        default="counter12-candidate-ppa.yml",
+        choices=("counter12-candidate-ppa.yml", "rtlrecipe-candidate-ppa.yml"),
     )
     parser.add_argument("--physical-artifact-dir", type=Path, default=Path("reports/physical_runs"))
     parser.add_argument("--physical-poll-seconds", type=float, default=20)
@@ -76,6 +87,15 @@ async def main() -> None:
             )
         if args.max_iterations > 100:
             raise ValueError("Physical automation iteration budget exceeds 100")
+    mode = (
+        ("physical" if args.physical_auto else "local")
+        if args.feedback_mode == "auto"
+        else args.feedback_mode
+    )
+    if mode == "physical" and not args.physical_auto:
+        raise ValueError("Physical-feedback arm needs --physical-auto")
+    if mode in {"none", "local"} and args.feedback_from_learning is not None:
+        raise ValueError("Blinded experimental arms cannot use --feedback-from-learning")
     context = load_design_context(args.manifest, args.baseline_report)
     stages = list(EvaluationPolicy().enabled_stages)
     if args.technology_mapping:
@@ -103,6 +123,7 @@ async def main() -> None:
     print(f"Design: {context.design_id}, top: {context.top_module}")
     print(f"Campaign: {args.campaign_id}, maximum attempts: {args.max_iterations}")
     print(f"Evaluation stages: {', '.join(policy.enabled_stages)}")
+    print(f"Feedback visibility: {mode}")
     if initial_feedback is not None:
         print("Next Designer iteration will receive prior hash-verified Learner feedback.")
     if args.physical_auto:
@@ -153,6 +174,7 @@ async def main() -> None:
             poll_seconds=args.physical_poll_seconds,
             timeout_seconds=args.physical_timeout_seconds,
             allow_push=True,
+            workflow=args.physical_workflow,
         )
         # Synchronous git/gh/EDA operations run off the Academy event loop.
         result = await asyncio.to_thread(PhysicalAutomation(config).run)
@@ -175,6 +197,7 @@ async def main() -> None:
                 learner=learner,
                 initial_feedback=initial_feedback,
                 post_evaluation=after_local_evaluation if args.physical_auto else None,
+                feedback_mode=mode,
             ):
                 print(
                     f"{outcome.proposal.candidate_id}: {outcome.disposition}, "

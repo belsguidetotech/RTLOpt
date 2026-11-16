@@ -24,6 +24,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--physical-pins", type=Path, default=Path("configs/toolchains/openroad_orfs.toml")
     )
+    parser.add_argument(
+        "--workflow",
+        default="counter12-candidate-ppa.yml",
+        choices=("counter12-candidate-ppa.yml", "rtlrecipe-candidate-ppa.yml"),
+    )
     parser.add_argument("--github-repo", required=True)
     parser.add_argument("--branch", required=True)
     parser.add_argument("--campaign-id", required=True)
@@ -69,6 +74,7 @@ def main() -> int:
         poll_seconds=args.poll_seconds,
         timeout_seconds=args.timeout_seconds,
         allow_push=args.allow_git_push,
+        workflow=args.workflow,
     )
     operation = PhysicalAutomation(config)
     if not args.execute:

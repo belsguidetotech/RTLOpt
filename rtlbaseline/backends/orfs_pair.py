@@ -63,8 +63,19 @@ def _git_head(orfs_repo: Path) -> str:
     ).strip()
 
 
-def _pins(repo: Path, flow: Path) -> tuple[dict[str, Any], dict[str, str]]:
-    with (repo / "configs/toolchains/openroad_orfs.toml").open("rb") as handle:
+def _pins(
+    repo: Path,
+    flow: Path,
+    pins_file: str | Path | None = None,
+) -> tuple[dict[str, Any], dict[str, str]]:
+    if pins_file is None:
+        pins_path = _root_file(repo, "configs/toolchains/openroad_orfs.toml")
+    else:
+        relative = Path(pins_file)
+        if relative.suffix != ".toml":
+            raise ValueError("ORFS pins must be a repository-relative TOML file")
+        pins_path = _root_file(repo, str(relative))
+    with pins_path.open("rb") as handle:
         pins = tomllib.load(handle)
     design = pins["design"]
     if not re.fullmatch(r"[A-Za-z0-9_]+", design["id"]):
@@ -90,6 +101,7 @@ def _pins(repo: Path, flow: Path) -> tuple[dict[str, Any], dict[str, str]]:
     if sha256_file(liberty) != pins["technology"]["liberty_sha256"]:
         raise ValueError("Pinned Liberty SHA-256 mismatch")
     hashes = {
+        "pins": sha256_file(pins_path),
         "golden": sha256_file(golden),
         "config": sha256_file(config),
         "sdc": sha256_file(sdc),
@@ -130,11 +142,12 @@ def prepare_pair(
     candidate: str | Path,
     verification_path: str | Path,
     output_path: str | Path,
+    pins_file: str | Path | None = None,
 ) -> dict[str, Any]:
     """Stage two distinct ORFS design nicknames without changing shared settings."""
     repo = Path(repo_root).resolve(strict=True)
     flow = Path(flow_dir).resolve(strict=True)
-    pins, hashes = _pins(repo, flow)
+    pins, hashes = _pins(repo, flow, pins_file)
     selected, candidate_rel = _relative_candidate(repo, candidate)
     verification = _json(Path(verification_path).resolve(strict=True))
     candidate_hash = sha256_file(selected)
@@ -184,6 +197,7 @@ def prepare_pair(
         "source_commit": pins["source"]["commit"],
         "container_image": pins["container"]["image"],
         "input_hashes": hashes,
+        "pins_file": str(pins_file or "configs/toolchains/openroad_orfs.toml"),
         "platform": platform,
         "flow_variant": pins["physical"]["flow_variant"],
         "clock_period_ns": pins["physical"]["clock_period_ns"],
@@ -221,11 +235,12 @@ def compare_pair(
     output_path: str | Path,
     run_id: str | None = None,
     repo_commit: str | None = None,
+    pins_file: str | Path | None = None,
 ) -> dict[str, Any]:
     """Parse complete physical artifacts and compare only pinned, passing runs."""
     repo = Path(repo_root).resolve(strict=True)
     flow = Path(flow_dir).resolve(strict=True)
-    pins, hashes = _pins(repo, flow)
+    pins, hashes = _pins(repo, flow, pins_file)
     manifest = _json(Path(manifest_path).resolve(strict=True))
     selected, candidate_rel = _relative_candidate(repo, manifest["candidate_path"])
     if (
@@ -234,6 +249,8 @@ def compare_pair(
         or manifest["candidate_rtl_sha256"] != sha256_file(selected)
         or manifest["candidate_path"] != candidate_rel
         or manifest["input_hashes"] != hashes
+        or manifest.get("pins_file", "configs/toolchains/openroad_orfs.toml")
+        != str(pins_file or "configs/toolchains/openroad_orfs.toml")
         or manifest["settings_sha256"] != _settings(pins, hashes)
         or manifest["verification_sha256"] != sha256_file(verification_path)
         or manifest["source_commit"] != pins["source"]["commit"]
@@ -327,6 +344,9 @@ def main() -> int:
         command.add_argument("--flow", required=True)
         command.add_argument("--verification", required=True)
         command.add_argument("--output", required=True)
+        command.add_argument(
+            "--pins", help="Repo-relative pinned ORFS TOML (default: Counter12 pins)"
+        )
         if name == "prepare":
             command.add_argument("--candidate", required=True)
         else:
@@ -341,6 +361,7 @@ def main() -> int:
             candidate=args.candidate,
             verification_path=args.verification,
             output_path=args.output,
+            pins_file=args.pins,
         )
     else:
         record = compare_pair(
@@ -351,6 +372,7 @@ def main() -> int:
             output_path=args.output,
             run_id=args.run_id,
             repo_commit=args.repo_commit,
+            pins_file=args.pins,
         )
     print(json.dumps({"status": record["status"], "output": args.output}, sort_keys=True))
     return 0 if record["status"] in ("PREPARED", "PASS") else 1
