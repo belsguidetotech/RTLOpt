@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "dataset": "RTL-OPT",
+  "design": "mul_subexpression",
+  "upstream_git_revision": "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20",
+  "exclude_internal": ["partial_products*"],
+  "observable_outputs": ["product"],
+  "rationale": "The two multiplier variants name different intermediate partial-product representations alike; full product equivalence must still be established."
+}

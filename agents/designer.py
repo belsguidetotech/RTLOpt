@@ -13,14 +13,9 @@ from uuid import uuid4
 
 from academy.agent import Agent, action
 
-from agents.inference.client import (
-    ChatSettings,
-    InferenceError,
-    OpenAICompatibleChat,
-)
-from agents.inference.client import (
-    sha256_text as hash_text,
-)
+from agents.inference.client import ChatSettings, InferenceError, OpenAICompatibleChat
+from agents.inference.client import sha256_text as hash_text
+from agents.inference.policy import InferencePolicy
 from agents.provenance import build_designer_run_metadata
 from agents.schemas import CandidateProposal
 
@@ -31,65 +26,38 @@ def sha256_text(content: str) -> str:
 
 def extract_module_name(rtl: str) -> str:
     """Extract the reference module name."""
-
-    match = re.search(
-        r"(?m)^\s*module\s+"
-        r"([A-Za-z_][A-Za-z0-9_$]*)\b",
-        rtl,
-    )
-
+    match = re.search(r"(?m)^\s*module\s+([A-Za-z_][A-Za-z0-9_$]*)\b", rtl)
     if match is None:
         raise ValueError("Reference RTL has no module declaration")
-
     return match.group(1)
 
 
 def clean_generated_verilog(source: str) -> str:
-    """
-    Remove optional Markdown fences.
-
-    Do not silently rewrite malformed Verilog tokens.
-    The compiler must determine whether RTL is valid.
-    """
-
+    """Remove optional Markdown fences without rewriting malformed RTL."""
     candidate = source.strip()
-
     if candidate.startswith("```"):
         lines = candidate.splitlines()
-
         if len(lines) < 3 or lines[-1].strip() != "```":
             raise ValueError("Malformed Markdown code fence")
-
         candidate = "\n".join(lines[1:-1]).strip()
-
     if "```" in candidate:
         raise ValueError("Unexpected Markdown in generated RTL")
-
     if not candidate:
         raise ValueError("Model returned empty Verilog")
-
     return candidate.rstrip() + "\n"
 
 
 def find_iverilog() -> str | None:
     """Find the configured Icarus Verilog executable."""
-
     configured = os.environ.get("RTLOPT_IVERILOG")
-
     if configured:
         return configured
-
     executable = shutil.which("iverilog")
-
     if executable:
         return executable
-
-    # The Conda environment created earlier.
     local_conda = Path(".eda-env/bin/iverilog")
-
     if local_conda.is_file():
         return str(local_conda.resolve())
-
     return None
 
 
@@ -111,19 +79,24 @@ class DesignerAgent(Agent):
         openrouter_provider: str | None = None,
         api_timeout_seconds: float = 180,
         hypothesis_max_tokens: int = 2048,
+        inference_policy: InferencePolicy | None = None,
     ):
         super().__init__()
-
         self.model = model
         self.max_model_len = max_model_len
         self.gpu_memory_utilization = gpu_memory_utilization
         self.temperature = temperature
+        self.inference_policy = inference_policy
+        for name, budget in (
+            ("max_tokens", max_tokens),
+            ("hypothesis_max_tokens", hypothesis_max_tokens),
+        ):
+            if isinstance(budget, bool) or not isinstance(budget, int) or budget <= 0:
+                raise ValueError(f"{name} must be a positive integer")
+            if inference_policy is not None and budget > inference_policy.max_output_tokens:
+                raise ValueError(f"{name} exceeds configured model output limit")
         self.max_tokens = max_tokens
-        if isinstance(hypothesis_max_tokens, bool) or not 128 <= hypothesis_max_tokens <= 16384:
-            raise ValueError("hypothesis_max_tokens must be between 128 and 16384")
         self.hypothesis_max_tokens = hypothesis_max_tokens
-
-        # Keep the model loaded for repeated generations.
         self._llm: Any = None
         if provider not in {"vllm", "openai_compatible"}:
             raise ValueError(f"Unsupported Designer provider: {provider}")
@@ -137,23 +110,19 @@ class DesignerAgent(Agent):
         self._api_client: OpenAICompatibleChat | None = None
         self._inference_events: list[dict[str, Any]] = []
         self._inference_stage = "unknown"
-
-        # Prevent simultaneous inference.
         self._inference_lock = asyncio.Lock()
-
         self.model_revision = model_revision
         self.seed = seed
 
     def _get_model(self) -> Any:
-        """Initialize Qwen only once."""
-
+        """Load the configured local vLLM model once."""
         if self._llm is None:
             try:
                 from vllm import LLM
             except ImportError as exc:
                 raise RuntimeError(
-                    "Local vLLM is not installed; select RTLOPT_DESIGNER_PROVIDER=openai_compatible "
-                    "for OpenRouter or a hosted vLLM server"
+                    "Local vLLM is not installed; select "
+                    "RTLOPT_DESIGNER_PROVIDER=openai_compatible for a hosted model"
                 ) from exc
             self._llm = LLM(
                 model=self.model,
@@ -163,16 +132,15 @@ class DesignerAgent(Agent):
                 max_model_len=self.max_model_len,
                 gpu_memory_utilization=self.gpu_memory_utilization,
             )
-
         return self._llm
 
-    def _chat(
+    def _chat_once(
         self,
         system_prompt: str,
         user_prompt: str,
         max_tokens: int,
     ) -> tuple[str, str | None]:
-        """Generate through a pinned backend, recording content hashes and usage."""
+        """Single pinned backend call, preserving inference audit metadata."""
         if self.provider == "openai_compatible":
             if self._api_client is None:
                 self._api_client = OpenAICompatibleChat(
@@ -188,7 +156,9 @@ class DesignerAgent(Agent):
                 )
             try:
                 text, finish, event = self._api_client.generate(
-                    system_prompt=system_prompt, user_prompt=user_prompt, max_tokens=max_tokens
+                    system_prompt=system_prompt,
+                    user_prompt=user_prompt,
+                    max_tokens=max_tokens,
                 )
             except InferenceError as exc:
                 if exc.event is not None:
@@ -199,7 +169,9 @@ class DesignerAgent(Agent):
 
             llm = self._get_model()
             sampling_params = SamplingParams(
-                temperature=self.temperature, max_tokens=max_tokens, seed=self.seed
+                temperature=self.temperature,
+                max_tokens=max_tokens,
+                seed=self.seed,
             )
             outputs = llm.chat(
                 messages=[
@@ -221,11 +193,52 @@ class DesignerAgent(Agent):
                 "user_prompt_sha256": hash_text(user_prompt),
                 "response_sha256": hash_text(text),
                 "finish_reason": finish,
+                "max_tokens_requested": max_tokens,
                 "usage": {},
                 "cost_usd": None,
             }
         self._inference_events.append({**event, "stage": self._inference_stage})
         return text, finish
+
+    def _chat(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        max_tokens: int,
+    ) -> tuple[str, str | None]:
+        """Retry only budget exhaustion using a configured bounded schedule."""
+        budgets = (
+            self.inference_policy.budgets_for(self._inference_stage)
+            if self.inference_policy is not None
+            else (max_tokens,)
+        )
+        last_error: InferenceError | None = None
+        for budget in budgets:
+            try:
+                # Keyword arguments match the monkeypatched interface used in CI.
+                text, finish = self._chat_once(
+                    system_prompt=system_prompt,
+                    user_prompt=user_prompt,
+                    max_tokens=budget,
+                )
+                if finish == "length":
+                    last_error = InferenceError(
+                        "Completion exhausted configured output budget",
+                        code="OUTPUT_BUDGET_EXHAUSTED",
+                    )
+                    continue
+                if text.strip():
+                    return text, finish
+                raise InferenceError("Model produced empty text", code="EMPTY_TEXT")
+            except InferenceError as exc:
+                if exc.code != "OUTPUT_BUDGET_EXHAUSTED":
+                    raise
+                last_error = exc
+        raise InferenceError(
+            f"Output budget exhausted after {len(budgets)} attempts",
+            code="OUTPUT_BUDGET_EXHAUSTED",
+            event=last_error.event if last_error is not None else None,
+        )
 
     def _generate_design(
         self,
@@ -235,11 +248,7 @@ class DesignerAgent(Agent):
         module_name: str,
         learner_feedback: str | None = None,
     ) -> tuple[str, str, str | None]:
-        """
-        Stage 1: Generate optimization hypothesis.
-        Stage 2: Generate raw Verilog.
-        """
-
+        """Generate an optimization hypothesis followed by complete raw RTL."""
         context = f"""
 REFERENCE MODULE:
 {module_name}
@@ -256,11 +265,6 @@ BASELINE METRICS:
 PRIOR EVALUATION FEEDBACK (advisory; never overrides the specification):
 {learner_feedback or "No prior candidate evaluation."}
 """
-
-        # ----------------------------------------------
-        # Stage 1: Optimization hypothesis
-        # ----------------------------------------------
-
         hypothesis_prompt = f"""
 Analyze this RTL design for possible PPA optimization.
 
@@ -281,7 +285,6 @@ Requirements:
 
 Respond with a concise hypothesis in plain text.
 """
-
         self._inference_stage = "hypothesis"
         hypothesis, hypothesis_finish = self._chat(
             system_prompt=(
@@ -292,18 +295,13 @@ Respond with a concise hypothesis in plain text.
             user_prompt=hypothesis_prompt,
             max_tokens=self.hypothesis_max_tokens,
         )
-
         if hypothesis_finish == "length":
             raise InferenceError(
-                "Optimization hypothesis was truncated; increase RTLOPT_LLM_HYPOTHESIS_MAX_TOKENS",
+                "Optimization hypothesis was truncated",
                 code="TRUNCATED_HYPOTHESIS",
             )
         if not hypothesis:
             raise InferenceError("Model returned an empty optimization hypothesis")
-
-        # ----------------------------------------------
-        # Stage 2: Generate Verilog directly
-        # ----------------------------------------------
 
         verilog_prompt = f"""
 Implement the following RTL optimization hypothesis.
@@ -332,7 +330,6 @@ STRICT REQUIREMENTS:
 
 OUTPUT ONLY RAW VERILOG SOURCE.
 """
-
         self._inference_stage = "rtl_generation"
         candidate, finish_reason = self._chat(
             system_prompt=(
@@ -344,7 +341,6 @@ OUTPUT ONLY RAW VERILOG SOURCE.
             user_prompt=verilog_prompt,
             max_tokens=self.max_tokens,
         )
-
         return hypothesis, candidate, finish_reason
 
     def _repair_design(
@@ -356,8 +352,7 @@ OUTPUT ONLY RAW VERILOG SOURCE.
         failed_candidate: str,
         error: str,
     ) -> tuple[str, str | None]:
-        """Ask Qwen to repair one rejected candidate."""
-
+        """Repair one candidate using the configured model and retry policy."""
         repair_prompt = f"""
 Your previous RTL implementation failed validation.
 
@@ -393,7 +388,6 @@ Requirements:
 
 OUTPUT ONLY VERILOG SOURCE.
 """
-
         self._inference_stage = "rtl_repair"
         return self._chat(
             system_prompt=(
@@ -410,41 +404,16 @@ OUTPUT ONLY VERILOG SOURCE.
         module_name: str,
         attempt_dir: Path,
     ) -> tuple[str, str | None]:
-        """
-        Check the module declaration and compile when possible.
-
-        This is a Designer preflight, not formal equivalence
-        or PPA evaluation.
-        """
-
-        module_pattern = (
-            rf"(?m)^\s*module\s+"
-            rf"{re.escape(module_name)}\b"
-        )
-
+        """Check module declaration and optionally compile; not formal/physical verification."""
+        module_pattern = rf"(?m)^\s*module\s+{re.escape(module_name)}\b"
         if re.search(module_pattern, candidate) is None:
-            found_modules = re.findall(
-                r"\bmodule\s+"
-                r"([A-Za-z_][A-Za-z0-9_$]*)",
-                candidate,
-            )
-
-            return (
-                "FAIL",
-                f"Expected module {module_name}; found modules: {found_modules}",
-            )
-
+            found_modules = re.findall(r"\bmodule\s+([A-Za-z_][A-Za-z0-9_$]*)", candidate)
+            return "FAIL", f"Expected module {module_name}; found modules: {found_modules}"
         iverilog = find_iverilog()
-
         if iverilog is None:
-            return (
-                "NOT_RUN",
-                "iverilog is not available",
-            )
-
+            return "NOT_RUN", "iverilog is not available"
         candidate_path = attempt_dir / "candidate.v"
         output_path = attempt_dir / "preflight.vvp"
-
         try:
             process = subprocess.run(
                 [
@@ -461,26 +430,14 @@ OUTPUT ONLY VERILOG SOURCE.
                 timeout=30,
                 check=False,
             )
-
         except subprocess.TimeoutExpired:
             return "FAIL", "Icarus Verilog compilation timed out"
-
         except OSError as exc:
             return "FAIL", f"Compiler execution failed: {exc}"
-
         compiler_output = (process.stdout + "\n" + process.stderr).strip()
-
-        (attempt_dir / "compile.log").write_text(
-            compiler_output + "\n",
-            encoding="utf-8",
-        )
-
+        (attempt_dir / "compile.log").write_text(compiler_output + "\n", encoding="utf-8")
         if process.returncode != 0:
-            return (
-                "FAIL",
-                compiler_output or (f"iverilog exited with {process.returncode}"),
-            )
-
+            return "FAIL", compiler_output or f"iverilog exited with {process.returncode}"
         return "PASS", None
 
     @action
@@ -493,66 +450,33 @@ OUTPUT ONLY VERILOG SOURCE.
         learner_feedback: str | None = None,
     ) -> dict:
         """Generate, preflight, and record one RTL candidate."""
-
         if learner_feedback is not None:
             if not isinstance(learner_feedback, str) or len(learner_feedback) > 2048:
                 raise ValueError("Learner feedback must be a string of at most 2048 characters")
-
-        # ----------------------------------------------
-        # 1. Load reference inputs
-        # ----------------------------------------------
-
         rtl = Path(rtl_path).read_text(encoding="utf-8")
-
         spec = Path(spec_path).read_text(encoding="utf-8")
-
         report_text = Path(report_path).read_text(encoding="utf-8")
-
         report = json.loads(report_text)
-
         if not isinstance(report, dict):
             raise ValueError("Baseline report must be a JSON object")
-
         module_name = extract_module_name(rtl)
-
         mapping = report.get("technology_mapping") or {}
-
         if not isinstance(mapping, dict):
             mapping = {}
-
         metrics = {
             "overall_status": report.get("overall_status"),
-            "technology_mapping": mapping.get(
-                "statistics",
-                {},
-            ),
+            "technology_mapping": mapping.get("statistics", {}),
             "physical_ppa": report.get("physical_ppa"),
             "power": report.get("power"),
             "energy": report.get("energy"),
         }
-
-        # ----------------------------------------------
-        # 2. Create experiment directory
-        # ----------------------------------------------
-
         candidate_id = uuid4().hex[:12]
-
         attempt_dir = Path(output_dir) / candidate_id
-
-        attempt_dir.mkdir(
-            parents=True,
-            exist_ok=False,
-        )
-
+        attempt_dir.mkdir(parents=True, exist_ok=False)
         candidate_path = attempt_dir / "candidate.v"
-
-        # ----------------------------------------------
-        # 3. Generate hypothesis and raw RTL
-        # ----------------------------------------------
 
         try:
             async with self._inference_lock:
-                # The Academy agent serializes generation with this lock.
                 self._inference_events = []
                 hypothesis, raw_candidate, finish_reason = await asyncio.to_thread(
                     self._generate_design,
@@ -562,53 +486,30 @@ OUTPUT ONLY VERILOG SOURCE.
                     module_name,
                     learner_feedback,
                 )
-
-                (attempt_dir / "model_response.txt").write_text(
-                    raw_candidate,
-                    encoding="utf-8",
-                )
-
+                (attempt_dir / "model_response.txt").write_text(raw_candidate, encoding="utf-8")
                 validation_errors = []
                 repair_count = 0
-
                 try:
                     candidate = clean_generated_verilog(raw_candidate)
-
                 except ValueError as exc:
                     candidate = raw_candidate.rstrip() + "\n"
                     validation_errors.append(str(exc))
-
-                candidate_path.write_text(
-                    candidate,
-                    encoding="utf-8",
-                )
-
+                candidate_path.write_text(candidate, encoding="utf-8")
                 preflight_status, preflight_error = await asyncio.to_thread(
-                    self._preflight,
-                    candidate,
-                    module_name,
-                    attempt_dir,
+                    self._preflight, candidate, module_name, attempt_dir
                 )
-
-                # ------------------------------------------
-                # 4. One bounded repair attempt
-                # ------------------------------------------
-
                 needs_repair = (
                     bool(validation_errors)
                     or preflight_status == "FAIL"
                     or finish_reason == "length"
                 )
-
                 if needs_repair:
                     repair_count = 1
-
                     error_message = (
                         "; ".join(validation_errors)
                         or preflight_error
                         or "Generation was truncated"
                     )
-
                     repaired_raw, repair_finish_reason = await asyncio.to_thread(
                         self._repair_design,
                         rtl,
@@ -618,38 +519,19 @@ OUTPUT ONLY VERILOG SOURCE.
                         raw_candidate,
                         error_message,
                     )
-
-                    (attempt_dir / "repair_response.txt").write_text(
-                        repaired_raw,
-                        encoding="utf-8",
-                    )
-
+                    (attempt_dir / "repair_response.txt").write_text(repaired_raw, encoding="utf-8")
                     validation_errors = []
-
                     try:
                         candidate = clean_generated_verilog(repaired_raw)
-
                     except ValueError as exc:
                         candidate = repaired_raw.rstrip() + "\n"
                         validation_errors.append(str(exc))
-
-                    candidate_path.write_text(
-                        candidate,
-                        encoding="utf-8",
-                    )
-
+                    candidate_path.write_text(candidate, encoding="utf-8")
                     finish_reason = repair_finish_reason
-
                     preflight_status, preflight_error = await asyncio.to_thread(
-                        self._preflight,
-                        candidate,
-                        module_name,
-                        attempt_dir,
+                        self._preflight, candidate, module_name, attempt_dir
                     )
-
         except InferenceError as exc:
-            # Record failed model calls without storing prompts, API keys, or
-            # reasoning content. This attempt is not a valid RTL candidate.
             failure_record = {
                 "schema_version": "1.0",
                 "status": "INFERENCE_FAILED",
@@ -661,38 +543,31 @@ OUTPUT ONLY VERILOG SOURCE.
                 "error_message": str(exc),
                 "hypothesis_max_tokens": self.hypothesis_max_tokens,
                 "rtl_max_tokens": self.max_tokens,
+                "policy_sha256": self.inference_policy.sha256 if self.inference_policy else None,
                 "events": list(self._inference_events),
             }
             with (attempt_dir / "inference_failure.json").open("x", encoding="utf-8") as handle:
                 json.dump(failure_record, handle, indent=2, sort_keys=True, allow_nan=False)
                 handle.write("\n")
-            raise
-
-        # ----------------------------------------------
-        # 5. Classify final result
-        # ----------------------------------------------
+            return {
+                "status": "INFERENCE_FAILED",
+                "candidate_id": candidate_id,
+                "error_code": exc.code,
+                "stage": self._inference_stage,
+            }
 
         if finish_reason == "length":
             validation_errors.append("Model output reached token limit")
-
         if preflight_status == "FAIL":
             validation_errors.append(preflight_error or "Preflight failed")
-
         if validation_errors:
             status = "GENERATION_REJECTED"
-
         elif candidate.strip() == rtl.strip():
             status = "NO_CHANGE_PROPOSED"
-
         elif preflight_status == "PASS":
             status = "GENERATED_PREFLIGHT_PASSED"
-
         else:
             status = "GENERATED_NOT_VERIFIED"
-
-        # ----------------------------------------------
-        # 6. Record provenance
-        # ----------------------------------------------
 
         metadata = {
             "candidate_id": candidate_id,
@@ -705,7 +580,7 @@ OUTPUT ONLY VERILOG SOURCE.
             "hypothesis": hypothesis,
             "parent_sha256": sha256_text(rtl),
             "spec_sha256": sha256_text(spec),
-            "baseline_report_sha256": (sha256_text(report_text)),
+            "baseline_report_sha256": sha256_text(report_text),
             "candidate_sha256": hashlib.sha256(candidate_path.read_bytes()).hexdigest(),
             "learning_feedback_sha256": (
                 sha256_text(learner_feedback) if learner_feedback is not None else None
@@ -717,9 +592,7 @@ OUTPUT ONLY VERILOG SOURCE.
             "validation_errors": validation_errors,
             "status": status,
         }
-
         proposal = CandidateProposal.model_validate(metadata)
-
         run_metadata = build_designer_run_metadata(
             candidate_id=candidate_id,
             model=self.model,
@@ -732,16 +605,8 @@ OUTPUT ONLY VERILOG SOURCE.
             inference_provider=self.provider,
             inference_endpoint=(self.base_url if self.provider == "openai_compatible" else None),
         )
-
         proposal_path = attempt_dir / "proposal.json"
-
-        proposal_path.write_text(
-            proposal.model_dump_json(indent=2) + "\n",
-            encoding="utf-8",
-        )
-
-        # Persist only hashes and non-secret response metadata. The raw candidate
-        # is already an artifact; prompts may contain confidential reference RTL.
+        proposal_path.write_text(proposal.model_dump_json(indent=2) + "\n", encoding="utf-8")
         inference_record = {
             "schema_version": "1.0",
             "candidate_id": candidate_id,
@@ -754,23 +619,17 @@ OUTPUT ONLY VERILOG SOURCE.
             "inference_complete": len(self._inference_events) >= 2,
             "hypothesis_max_tokens": self.hypothesis_max_tokens,
             "rtl_max_tokens": self.max_tokens,
+            "policy_sha256": self.inference_policy.sha256 if self.inference_policy else None,
         }
         inference_path = attempt_dir / "inference_calls.json"
-        # No overwrite of a previous execution's inference evidence.
         with inference_path.open("x", encoding="utf-8") as handle:
             json.dump(inference_record, handle, indent=2, sort_keys=True, allow_nan=False)
             handle.write("\n")
-
         run_metadata = run_metadata.model_copy(
             update={
                 "inference_calls_sha256": hashlib.sha256(inference_path.read_bytes()).hexdigest()
             }
         )
         metadata_path = attempt_dir / "run_metadata.json"
-
-        metadata_path.write_text(
-            run_metadata.model_dump_json(indent=2) + "\n",
-            encoding="utf-8",
-        )
-
+        metadata_path.write_text(run_metadata.model_dump_json(indent=2) + "\n", encoding="utf-8")
         return proposal.model_dump(mode="json")

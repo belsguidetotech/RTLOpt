@@ -209,15 +209,18 @@ class OpenAICompatibleChat:
             "model_revision_or_weights_digest": None,  # Hosted APIs may not expose one.
             "outcome": "OK" if text else "EMPTY_TEXT",
         }
+
         if not text:
+            code = "OUTPUT_BUDGET_EXHAUSTED" if finish == "length" else "EMPTY_TEXT"
+
+            event["outcome"] = code
+
             raise InferenceError(
-                "Chat completion contains no text "
+                "Chat completion returned no usable text "
                 f"(finish_reason={finish!r}, "
-                f"completion_tokens={safe_usage.get('completion_tokens')}, "
-                f"reasoning_tokens={safe_usage.get('reasoning_tokens')}, "
-                f"max_tokens={max_tokens}); increase the stage token budget "
-                "or use a compatible model",
-                code="EMPTY_TEXT",
+                f"max_tokens={max_tokens})",
+                code=code,
                 event=event,
             )
+
         return text, finish, event

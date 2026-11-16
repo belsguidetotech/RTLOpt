@@ -6,6 +6,7 @@ from pathlib import Path
 
 from agents.context import artifact_ref, sha256_file
 from agents.physical_selection import classify_physical_evaluation
+from agents.ppa_policy import feedback_strategy
 from agents.schemas import CandidateProposal, EvaluationResult, LearningRecord
 
 
@@ -130,6 +131,22 @@ class LearningEngine:
             if metric.status == "COMPARABLE" and metric.absolute_change is not None
         }
         next_action, finding, feedback = _lesson(result)
+        # Only verified physical results can shape the next PPA strategy.
+        # The existing formal-gated selector remains the sole decision authority.
+        if (
+            result.formal_equivalence.status == "PROVED"
+            and result.overall_status == "ELIGIBLE"
+            and result.stages.get("physical_ppa") is not None
+            and result.stages["physical_ppa"].status == "PASS"
+        ):
+            selection = classify_physical_evaluation(result)
+            guidance = feedback_strategy(
+                selection.status,
+                selection.improvements_pct,
+                prior_hypothesis=proposal.hypothesis,
+            )
+            if guidance:
+                feedback += " " + guidance
         if compared:
             delta_line = "; ".join(
                 f"{name}: candidate minus baseline = {delta:+g}"

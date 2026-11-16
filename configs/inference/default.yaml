@@ -1,0 +1,29 @@
+
+schema_version: 1
+
+# This must be set to the verified limit of the selected
+# model AND endpoint, not inferred from the context window.
+model:
+  max_output_tokens: 64000
+
+recovery:
+  continue_campaign_after_inference_failure: true
+
+stages:
+  default:
+    budgets: [4096, 8192]
+
+  hypothesis:
+    budgets: [4096, 8192]
+
+  rtl_generation:
+    budgets: [16384, 32768]
+
+  rtl_repair:
+    budgets: [12288, 32768]
+
+  evaluation_analysis:
+    budgets: [4096, 8192]
+
+  learning:
+    budgets: [4096, 8192]

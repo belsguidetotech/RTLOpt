@@ -20,8 +20,8 @@ CONFIG_PATH = Path(__file__).with_name("config.yaml")
 def _token_budget(env_name: str, default: int) -> int:
     """Parse bounded token budgets; fail before starting a costly inference call."""
     raw = os.environ.get(env_name, str(default))
-    if not raw.isdecimal() or not 128 <= int(raw) <= 16384:
-        raise ValueError(f"{env_name} must be an integer between 128 and 16384")
+    if not raw.isdecimal() or not 128 <= int(raw) <= 65536:
+        raise ValueError(f"{env_name} must be an integer between 128 and 65536")
     return int(raw)
 
 
@@ -38,6 +38,10 @@ def load_designer_kwargs() -> dict:
     # One project-wide output budget. The hypothesis budget may override it
     # for efficiency without changing RTL generation or repair budgets.
     global_max_tokens = _token_budget("RTLOPT_LLM_MAX_TOKENS", generation["max_tokens"])
+    # Research trials must not silently reuse config.yaml's seed=0.
+    raw_seed = os.environ.get("RTLOPT_LLM_SEED", str(generation["seed"]))
+    if not raw_seed.isdecimal() or not 0 <= int(raw_seed) < 2**32:
+        raise ValueError("RTLOPT_LLM_SEED must be a non-negative 32-bit integer")
     kwargs = {
         "provider": provider,
         "model": model,
@@ -53,7 +57,7 @@ def load_designer_kwargs() -> dict:
             if provider == "vllm"
             else os.environ.get("RTLOPT_LLM_MODEL_REVISION")
         ),
-        "seed": generation["seed"],
+        "seed": int(raw_seed),
     }
     if provider == "openai_compatible":
         endpoint = os.environ.get("RTLOPT_LLM_BASE_URL")
