@@ -16,6 +16,10 @@ from academy.agent import Agent, action
 from agents.inference.client import ChatSettings, InferenceError, OpenAICompatibleChat
 from agents.inference.client import sha256_text as hash_text
 from agents.inference.policy import InferencePolicy
+from agents.ppa_prompts import (
+    PPA_HYPOTHESIS_REQUIREMENTS,
+    PPA_IMPLEMENTATION_REQUIREMENTS,
+)
 from agents.provenance import build_designer_run_metadata
 from agents.schemas import CandidateProposal
 
@@ -206,7 +210,11 @@ class DesignerAgent(Agent):
         user_prompt: str,
         max_tokens: int,
     ) -> tuple[str, str | None]:
-        """Retry only budget exhaustion using a configured bounded schedule."""
+        """Retry only length-exhausted output under an explicit inference policy.
+
+        Legacy callers without a policy keep their original exception contract.
+        Every API attempt is recorded by _chat_once, including empty responses.
+        """
         budgets = (
             self.inference_policy.budgets_for(self._inference_stage)
             if self.inference_policy is not None
@@ -215,27 +223,34 @@ class DesignerAgent(Agent):
         last_error: InferenceError | None = None
         for budget in budgets:
             try:
-                # Keyword arguments match the monkeypatched interface used in CI.
                 text, finish = self._chat_once(
                     system_prompt=system_prompt,
                     user_prompt=user_prompt,
                     max_tokens=budget,
                 )
-                if finish == "length":
-                    last_error = InferenceError(
-                        "Completion exhausted configured output budget",
-                        code="OUTPUT_BUDGET_EXHAUSTED",
-                    )
-                    continue
-                if text.strip():
-                    return text, finish
-                raise InferenceError("Model produced empty text", code="EMPTY_TEXT")
             except InferenceError as exc:
-                if exc.code != "OUTPUT_BUDGET_EXHAUSTED":
+                is_length_failure = exc.code == "OUTPUT_BUDGET_EXHAUSTED" or (
+                    exc.code == "EMPTY_TEXT"
+                    and exc.event is not None
+                    and exc.event.get("finish_reason") == "length"
+                )
+                if self.inference_policy is None or not is_length_failure:
                     raise
                 last_error = exc
+                continue
+
+            if finish == "length" and self.inference_policy is not None:
+                last_error = InferenceError(
+                    "Completion exhausted configured output budget",
+                    code="OUTPUT_BUDGET_EXHAUSTED",
+                )
+                continue
+            if not text.strip():
+                raise InferenceError("Model returned no text", code="EMPTY_TEXT")
+            return text, finish
+
         raise InferenceError(
-            f"Output budget exhausted after {len(budgets)} attempts",
+            f"Output budget exhausted after {len(budgets)} configured attempts",
             code="OUTPUT_BUDGET_EXHAUSTED",
             event=last_error.event if last_error is not None else None,
         )
@@ -283,6 +298,8 @@ Requirements:
   expression unless there is a structural reason.
 - Explain the proposed hardware transformation.
 
+{PPA_HYPOTHESIS_REQUIREMENTS}
+
 Respond with a concise hypothesis in plain text.
 """
         self._inference_stage = "hypothesis"
@@ -327,6 +344,8 @@ STRICT REQUIREMENTS:
 12. Do not use Markdown code fences.
 13. Do not return JSON.
 14. Do not include explanations.
+
+{PPA_IMPLEMENTATION_REQUIREMENTS}
 
 OUTPUT ONLY RAW VERILOG SOURCE.
 """
@@ -549,12 +568,7 @@ OUTPUT ONLY VERILOG SOURCE.
             with (attempt_dir / "inference_failure.json").open("x", encoding="utf-8") as handle:
                 json.dump(failure_record, handle, indent=2, sort_keys=True, allow_nan=False)
                 handle.write("\n")
-            return {
-                "status": "INFERENCE_FAILED",
-                "candidate_id": candidate_id,
-                "error_code": exc.code,
-                "stage": self._inference_stage,
-            }
+            raise
 
         if finish_reason == "length":
             validation_errors.append("Model output reached token limit")
