@@ -21,6 +21,7 @@ from agents.inference.client import (
 from agents.inference.client import (
     sha256_text as hash_text,
 )
+from agents.inference.policy import InferencePolicy
 from agents.provenance import build_designer_run_metadata
 from agents.schemas import CandidateProposal
 
@@ -111,6 +112,7 @@ class DesignerAgent(Agent):
         openrouter_provider: str | None = None,
         api_timeout_seconds: float = 180,
         hypothesis_max_tokens: int = 2048,
+        inference_policy: InferencePolicy | None = None,
     ):
         super().__init__()
 
@@ -118,9 +120,13 @@ class DesignerAgent(Agent):
         self.max_model_len = max_model_len
         self.gpu_memory_utilization = gpu_memory_utilization
         self.temperature = temperature
+        self.inference_policy = inference_policy
+        for name, budget in (("max_tokens", max_tokens), ("hypothesis_max_tokens", hypothesis_max_tokens)):
+            if isinstance(budget, bool) or not isinstance(budget, int) or budget <= 0:
+                raise ValueError(f"{name} must be a positive integer")
+            if inference_policy is not None and budget > inference_policy.max_output_tokens:
+                raise ValueError(f"{name} exceeds configured model output limit")
         self.max_tokens = max_tokens
-        if isinstance(hypothesis_max_tokens, bool) or not 128 <= hypothesis_max_tokens <= 16384:
-            raise ValueError("hypothesis_max_tokens must be between 128 and 16384")
         self.hypothesis_max_tokens = hypothesis_max_tokens
 
         # Keep the model loaded for repeated generations.
@@ -166,7 +172,7 @@ class DesignerAgent(Agent):
 
         return self._llm
 
-    def _chat(
+    def _chat_once(
         self,
         system_prompt: str,
         user_prompt: str,
@@ -226,6 +232,38 @@ class DesignerAgent(Agent):
             }
         self._inference_events.append({**event, "stage": self._inference_stage})
         return text, finish
+
+    def _chat(
+        self, system_prompt: str, user_prompt: str, max_tokens: int
+    ) -> tuple[str, str | None]:
+        """Retry only output-budget exhaustion, with an audited, bounded schedule."""
+        budgets = (
+            self.inference_policy.budgets_for(self._inference_stage)
+            if self.inference_policy is not None
+            else (max_tokens,)
+        )
+        last_error: InferenceError | None = None
+        for budget in budgets:
+            try:
+                text, finish = self._chat_once(system_prompt, user_prompt, budget)
+                if finish == "length":
+                    last_error = InferenceError(
+                        "Completion exhausted configured output budget",
+                        code="OUTPUT_BUDGET_EXHAUSTED",
+                    )
+                    continue
+                if text.strip():
+                    return text, finish
+                raise InferenceError("Model produced empty text", code="EMPTY_TEXT")
+            except InferenceError as exc:
+                if exc.code != "OUTPUT_BUDGET_EXHAUSTED":
+                    raise
+                last_error = exc
+        raise InferenceError(
+            f"Output budget exhausted after {len(budgets)} attempts",
+            code="OUTPUT_BUDGET_EXHAUSTED",
+            event=last_error.event if last_error is not None else None,
+        )
 
     def _generate_design(
         self,
@@ -661,12 +699,18 @@ OUTPUT ONLY VERILOG SOURCE.
                 "error_message": str(exc),
                 "hypothesis_max_tokens": self.hypothesis_max_tokens,
                 "rtl_max_tokens": self.max_tokens,
+                "policy_sha256": self.inference_policy.sha256 if self.inference_policy else None,
                 "events": list(self._inference_events),
             }
             with (attempt_dir / "inference_failure.json").open("x", encoding="utf-8") as handle:
                 json.dump(failure_record, handle, indent=2, sort_keys=True, allow_nan=False)
                 handle.write("\n")
-            raise
+            return {
+                "status": "INFERENCE_FAILED",
+                "candidate_id": candidate_id,
+                "error_code": exc.code,
+                "stage": self._inference_stage,
+            }
 
         # ----------------------------------------------
         # 5. Classify final result
@@ -754,6 +798,7 @@ OUTPUT ONLY VERILOG SOURCE.
             "inference_complete": len(self._inference_events) >= 2,
             "hypothesis_max_tokens": self.hypothesis_max_tokens,
             "rtl_max_tokens": self.max_tokens,
+            "policy_sha256": self.inference_policy.sha256 if self.inference_policy else None,
         }
         inference_path = attempt_dir / "inference_calls.json"
         # No overwrite of a previous execution's inference evidence.
