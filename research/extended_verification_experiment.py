@@ -102,8 +102,11 @@ def main() -> int:
         print(json.dumps({"status": "FROZEN_PLAN_ONLY", "cases": len(cases)}))
         return 0
     report = run_experiment(
-        args.repo, args.output, timeout=args.timeout,
-        selected_cases=cases, cohort="extended_32_four_design",
+        args.repo,
+        args.output,
+        timeout=args.timeout,
+        selected_cases=cases,
+        cohort="extended_32_four_design",
     )
     print(json.dumps(report["summary"], sort_keys=True))
     return 0
