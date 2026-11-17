@@ -1,0 +1,121 @@
+name: DAC Sonnet-GLM Evidence Collection (No Paid API)
+
+on:
+  push:
+    branches:
+      - research/dac-sonnet-glm-live-experiments
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: dac-sonnet-glm-evidence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+      - run: uv python install 3.14
+      - name: Install local EDA and vector tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog yosys ghostscript graphviz
+      - run: uv sync --locked --python 3.14 --group dev
+      - name: Capture host and source provenance
+        run: |
+          mkdir -p "$RUNNER_TEMP/sonnet-glm"
+          {
+            echo "sha=$GITHUB_SHA"
+            echo "run_id=$GITHUB_RUN_ID"
+            uname -a
+            uv run --no-sync python -V
+            iverilog -V 2>&1 | head -n 2
+            yosys -V
+          } > "$RUNNER_TEMP/sonnet-glm/provenance.txt"
+      - name: Freeze new Sonnet/GLM pilot and 36-trial schedule without inference
+        run: |
+          uv run --no-sync python -m research.trial_executor \
+            --plan configs/experiments/dac_sonnet_glm_counter12_pilot_v2.toml \
+            --output-dir "$RUNNER_TEMP/sonnet-glm/pilot" --dry-run
+          uv run --no-sync python -m research.trial_executor \
+            --plan configs/experiments/dac_sonnet_glm_generalization_v2.toml \
+            --output-dir "$RUNNER_TEMP/sonnet-glm/generalization" --dry-run
+      - name: Execute local REAL Icarus/Yosys recovery replay experiment
+        run: |
+          uv run --no-sync python -m research.real_recovery_experiment \
+            --repo . --output "$RUNNER_TEMP/sonnet-glm/real-recovery" --repetitions 3
+      - name: Execute original synthetic fault controls (separate evidence)
+        run: |
+          uv run --no-sync python -m research.recovery_experiment \
+            --output "$RUNNER_TEMP/sonnet-glm/pilot/raw/recovery/recovery.json" \
+            --repetitions 3
+      - name: Execute real local RTL mutation checks
+        run: |
+          uv run --no-sync python -m research.verification_experiment \
+            --repo . --output "$RUNNER_TEMP/sonnet-glm/pilot/raw/verification" --execute
+      - name: Regenerate evidence-audited Tables I-IV and outcome-safe figures
+        run: |
+          uv run --no-sync python -m research.dac_report \
+            --repo . --results "$RUNNER_TEMP/sonnet-glm/pilot" \
+            --schedule "$RUNNER_TEMP/sonnet-glm/pilot/manifests/pilot_schedule.json"
+      - name: Generate Table V for NEW prospective 36-trial cohort
+        run: |
+          uv run --no-sync python -m research.generalization_table \
+            --schedule "$RUNNER_TEMP/sonnet-glm/generalization/manifests/pilot_schedule.json" \
+            --readiness "$RUNNER_TEMP/sonnet-glm/generalization/manifests/readiness.json" \
+            --output-dir "$RUNNER_TEMP/sonnet-glm/table5"
+      - name: Render experiment-design and architecture vectors
+        run: |
+          mkdir -p "$RUNNER_TEMP/sonnet-glm/figures"
+          for spec in research/results/dac_sonnet_glm/diagrams/experiment_matrix.dot \
+            research/results/dac_phase2/diagrams/professional_system.dot; do
+            basename="$(basename "$spec" .dot)"
+            dot -Tsvg "$spec" -o "$RUNNER_TEMP/sonnet-glm/figures/$basename.svg"
+            dot -Tpdf "$spec" -o "$RUNNER_TEMP/sonnet-glm/figures/$basename.pdf"
+          done
+      - name: Upload both measured and explicitly unavailable study outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dac-sonnet-glm-offline-evidence
+          path: ${{ runner.temp }}/sonnet-glm/
+          if-no-files-found: warn
+          retention-days: 30
+
+  historical-paired-ppa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download three historical authenticated physical artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/dac-history"
+          gh run download 43984573596 -R "$GITHUB_REPOSITORY" \
+            -n rtlrecipe-candidate-paired-ppa -D "$RUNNER_TEMP/dac-history/mac"
+          gh run download 43993092399 -R "$GITHUB_REPOSITORY" \
+            -n rtlrecipe-candidate-paired-ppa -D "$RUNNER_TEMP/dac-history/alu_first"
+          gh run download 43994784913 -R "$GITHUB_REPOSITORY" \
+            -n rtlrecipe-candidate-paired-ppa -D "$RUNNER_TEMP/dac-history/alu_second"
+      - name: SHA-audit PPA and formal checks; export case-study CSV/SVG
+        run: |
+          python -m research.historical_ppa \
+            --mac "$RUNNER_TEMP/dac-history/mac" \
+            --alu-first "$RUNNER_TEMP/dac-history/alu_first" \
+            --alu-second "$RUNNER_TEMP/dac-history/alu_second" \
+            --output "$RUNNER_TEMP/dac-history/report"
+      - name: Upload evidence-audited historical case-study tables
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dac-sonnet-glm-historical-verified-ppa
+          path: ${{ runner.temp }}/dac-history/report/
+          if-no-files-found: warn
+          retention-days: 30
