@@ -219,11 +219,13 @@ def _ports(source: Path, top: str, work: Path, name: str, timeout: float) -> tup
 
 def _frozen_inputs(repo: Path, manifest: str) -> dict[str, str]:
     reference = load_design(repo / manifest)
-    pins = (
-        "configs/toolchains/openroad_orfs.toml"
-        if reference.design_id == "counter_12"
-        else "configs/toolchains/rtlopt_alu64_orfs.toml"
-    )
+    physical_profiles = {
+        "counter_12": "configs/toolchains/openroad_orfs.toml",
+        "rtlopt_mac": "configs/toolchains/rtlopt_mac_orfs.toml",
+        "rtlopt_alu64": "configs/toolchains/rtlopt_alu64_orfs.toml",
+        "rtlopt_fsm": "configs/toolchains/rtlopt_fsm_orfs.toml",
+    }
+    pins = physical_profiles[reference.design_id]
     validate_design_contract(repo, manifest_path=manifest, pins_file=pins)
     import tomllib
 
