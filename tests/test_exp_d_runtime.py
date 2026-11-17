@@ -237,17 +237,17 @@ def test_d_lifetime_openrouter_key_cap_requires_same_nonresetting_key(monkeypatc
 
     class Reply:
         def __enter__(self):
-            return io.BytesIO(json.dumps({"data": {
-                "limit": 10, "limit_remaining": 9.9, "limit_reset": None
-            }}).encode())
+            return io.BytesIO(
+                json.dumps(
+                    {"data": {"limit": 10, "limit_remaining": 9.9, "limit_reset": None}}
+                ).encode()
+            )
 
         def __exit__(self, *args):
             return False
 
     monkeypatch.setattr(resource.urllib.request, "urlopen", lambda *args, **kwargs: Reply())
-    assert verify_capped_openrouter_key(10) == {
-        "key_limit_usd": 10.0, "key_remaining_usd": 9.9
-    }
+    assert verify_capped_openrouter_key(10) == {"key_limit_usd": 10.0, "key_remaining_usd": 9.9}
     monkeypatch.setenv("RTLOPT_LEARNER_API_KEY", "DIFFERENT_SYNTHETIC_KEY")
     with pytest.raises(ValueError, match="single shared"):
         verify_capped_openrouter_key(10)
@@ -269,8 +269,74 @@ def test_d_lifetime_key_cap_rejects_reset_or_excess(monkeypatch):
             return False
 
     monkeypatch.setattr(resource.urllib.request, "urlopen", lambda *args, **kwargs: Reply())
-    for change in ({"limit": 11}, {"limit_reset": "daily"}, {"limit_remaining": 0}, {"limit": None}):
+    for change in (
+        {"limit": 11},
+        {"limit_reset": "daily"},
+        {"limit_remaining": 0},
+        {"limit": None},
+    ):
         metadata.update({"limit": 10, "limit_remaining": 10, "limit_reset": None})
         metadata.update(change)
         with pytest.raises(ValueError, match="non-resetting lifetime limit"):
             verify_capped_openrouter_key(10)
+
+
+def test_d_orchestrator_blocks_costly_call_before_external_effect(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from agents.inference.client import InferenceError
+    from research.trial_executor import MeteredChat
+    import research.live_resource_config as resource
+
+    class FakeClient:
+        settings = SimpleNamespace(
+            max_price={"prompt": 3.0, "completion": 15.0},
+            capture_openrouter_cost=True,
+        )
+
+        def generate(self, **kwargs):
+            raise AssertionError("Budget-blocked call must never reach provider")
+
+    monkeypatch.setattr(
+        resource,
+        "verify_capped_openrouter_key",
+        lambda cap: {"key_limit_usd": cap, "key_remaining_usd": 0.01},
+    )
+    store = TrialStore(tmp_path, task(), "b" * 64)
+    with pytest.raises(InferenceError, match="insufficient reserved key credit"):
+        MeteredChat(FakeClient(), store, cohort_inference_cap_usd=10).generate(
+            system_prompt="system", user_prompt="user", max_tokens=8192
+        )
+    assert not store.events
+
+
+def test_d_orchestrator_admits_call_only_with_shared_provider_credit(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from research.trial_executor import MeteredChat
+    import research.live_resource_config as resource
+
+    class FakeClient:
+        settings = SimpleNamespace(
+            max_price={"prompt": 3.0, "completion": 15.0},
+            capture_openrouter_cost=True,
+        )
+
+        def generate(self, **kwargs):
+            return "SYNTHETIC_TEST", "stop", {
+                "usage": {"prompt_tokens": 3, "completion_tokens": 4},
+                "cost_usd": 0.000069,
+                "cost_basis": "PROVIDER_REPORTED_USAGE_COST_USD",
+            }
+
+    monkeypatch.setattr(
+        resource,
+        "verify_capped_openrouter_key",
+        lambda cap: {"key_limit_usd": cap, "key_remaining_usd": 9.0},
+    )
+    store = TrialStore(tmp_path, task(), "b" * 64)
+    text, _, _ = MeteredChat(FakeClient(), store, cohort_inference_cap_usd=10).generate(
+        system_prompt="system", user_prompt="user", max_tokens=8192
+    )
+    assert text == "SYNTHETIC_TEST"
+    assert [e["event"] for e in store.events] == ["MODEL_CALL_RESERVED", "MODEL_CALL_FINISHED"]
