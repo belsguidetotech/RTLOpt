@@ -149,6 +149,13 @@ def budget_manifest(schedule: dict[str, Any], pricing: dict | None = None) -> di
     estimated = None
     if pricing is not None:
         rates = [pricing.get("input_usd_per_million"), pricing.get("output_usd_per_million")]
+        if schedule["immutable_inputs"].get("learner") is not None:
+            rates.extend(
+                [
+                    pricing.get("learner_input_usd_per_million"),
+                    pricing.get("learner_output_usd_per_million"),
+                ]
+            )
         if not all(type(r) in (int, float) and math.isfinite(r) and r >= 0 for r in rates):
             raise ExecutionError("Explicit nonnegative pricing required")
         estimated = tokens * max(rates) / 1_000_000
@@ -346,7 +353,14 @@ class TrialStore:
         self.append("DONE", key=key, result=result, artifacts=self.refs(paths))
         return result
 
-    def reserve_call(self, *, prompt_bytes: int, max_tokens: int) -> int:
+    def reserve_call(
+        self,
+        *,
+        prompt_bytes: int,
+        max_tokens: int,
+        role: str = "designer",
+        model: str | None = None,
+    ) -> int:
         if (
             type(prompt_bytes) is not int
             or prompt_bytes < 0
@@ -365,24 +379,43 @@ class TrialStore:
             or allocated + reservation > self.task["max_total_tokens"]
         ):
             raise ExecutionError("Model-call/token allocation budget exhausted")
+        if role not in {"designer", "learner"}:
+            raise ExecutionError("Unknown inference role")
+        number = len(calls) + 1
         self.append(
-            "MODEL_CALL_RESERVED", allocated_tokens=reservation, max_output_tokens=max_tokens
+            "MODEL_CALL_RESERVED",
+            number=number,
+            role=role,
+            model=model,
+            allocated_tokens=reservation,
+            max_output_tokens=max_tokens,
         )
-        return len(calls) + 1
+        return number
 
 
 class MeteredChat:
     """Reserve before dispatch, preserve unknown usage on failed/opaque calls."""
 
-    def __init__(self, client: Any, store: TrialStore):
+    def __init__(
+        self,
+        client: Any,
+        store: TrialStore,
+        *,
+        role: str = "designer",
+        model: str | None = None,
+    ):
         self.client, self.store = client, store
+        self.role, self.model = role, model
 
     def generate(self, *, system_prompt: str, user_prompt: str, max_tokens: int):
         from agents.inference.client import InferenceError
 
         try:
             number = self.store.reserve_call(
-                prompt_bytes=len((system_prompt + user_prompt).encode()), max_tokens=max_tokens
+                prompt_bytes=len((system_prompt + user_prompt).encode()),
+                max_tokens=max_tokens,
+                role=self.role,
+                model=self.model,
             )
         except ExecutionError as exc:
             raise InferenceError(str(exc), code="TRIAL_BUDGET_EXHAUSTED") from exc
@@ -403,6 +436,8 @@ class MeteredChat:
         self.store.append(
             "MODEL_CALL_FINISHED",
             number=number,
+            role=self.role,
+            model=self.model,
             usage=evidence.get("usage", {}),
             artifacts=self.store.refs([path]),
         )
@@ -426,7 +461,42 @@ def usage(store: TrialStore) -> dict:
         if valid
         else None
     )
+    per_role: dict[str, dict[str, Any]] = {}
+    # Older persisted ledgers and synthetic fixtures have no numbered receipts.
+    # Pair those with reserved calls in order; never invent a model outcome.
+    finished_by_number: dict[int, dict] = {}
+    for position, event in enumerate(finished, 1):
+        number = event["payload"].get("number", position)
+        if type(number) is not int or number in finished_by_number:
+            raise ExecutionError("Duplicate or invalid model-call receipt number")
+        finished_by_number[number] = event
+    for position, event in enumerate(reserved, 1):
+        payload = event["payload"]
+        role = payload.get("role", "designer")
+        target = per_role.setdefault(role, {"model": payload.get("model"), "calls": 0, "tokens": 0})
+        if target["model"] is not None and payload.get("model") != target["model"]:
+            raise ExecutionError("Model changed within the same inference role")
+        target["calls"] += 1
+        receipt = finished_by_number.get(payload.get("number", position))
+        if receipt is not None and receipt["payload"].get("role", role) != role:
+            raise ExecutionError("Model role differs between reservation and receipt")
+        if receipt is not None and receipt["payload"].get(
+            "model", payload.get("model")
+        ) != payload.get("model"):
+            raise ExecutionError("Model differs between reservation and receipt")
+        if (
+            receipt is None
+            or type(receipt["payload"].get("usage", {}).get("prompt_tokens")) is not int
+            or type(receipt["payload"].get("usage", {}).get("completion_tokens")) is not int
+        ):
+            target["tokens"] = None
+        elif target["tokens"] is not None:
+            target["tokens"] += (
+                receipt["payload"]["usage"]["prompt_tokens"]
+                + receipt["payload"]["usage"]["completion_tokens"]
+            )
     return {
+        "role_usage": per_role,
         "model_calls": len(reserved),
         "allocated_tokens": sum(e["payload"]["allocated_tokens"] for e in reserved),
         "total_tokens": actual,
