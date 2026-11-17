@@ -70,7 +70,7 @@ def _stage(
         output.append(result)
     elif name == "synthesis":
         script = (
-            f"read_verilog -sv \"{rtl}\"; hierarchy -check -top {top}; "
+            f'read_verilog -sv "{rtl}"; hierarchy -check -top {top}; '
             f"synth -top {top}; check -assert; stat"
         )
         output.append(_invoke(["yosys", "-Q", "-T", "-p", script], work, timeout))
