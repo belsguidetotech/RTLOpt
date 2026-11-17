@@ -92,9 +92,7 @@ def audit_case(root: Path, spec: dict) -> dict:
             raise ValueError("Missing comparable post-route physical metric: " + key)
         if m[key].get("settings_sha256") != c["settings_sha256"]:
             raise ValueError("Physical setting identity mismatch")
-    area, power, timing = (
-        m["final_stdcell_area_um2"], m["estimated_power_mw"], m["setup_wns_ns"]
-    )
+    area, power, timing = (m["final_stdcell_area_um2"], m["estimated_power_mw"], m["setup_wns_ns"])
     fmax = m.get("estimated_fmax_mhz")
     category = (
         "PARETO_IMPROVEMENT"
@@ -138,7 +136,9 @@ def figure_svg(rows: list[dict]) -> str:
     for i, row in enumerate(rows):
         y = 100 + i * 82
         label = f"{row['design_id']} / {row['candidate_id']}"
-        chunks.append(f'<text x="24" y="{y}" font-size="14" font-family="Arial" fill="#172a42">{escape(label)}</text>')
+        chunks.append(
+            f'<text x="24" y="{y}" font-size="14" font-family="Arial" fill="#172a42">{escape(label)}</text>'
+        )
         for j, (name, value) in enumerate(
             (("Area", row["area_delta_pct"]), ("Est. power", row["power_delta_pct"]))
         ):
@@ -146,13 +146,13 @@ def figure_svg(rows: list[dict]) -> str:
             width = min(400, abs(value) * 17)
             chunks.extend(
                 (
-                    f'<rect x="365" y="{by-12}" width="{width:.2f}" height="13" rx="2" fill="{["#2c5b89", "#32948f"][j]}"/>',
+                    f'<rect x="365" y="{by - 12}" width="{width:.2f}" height="13" rx="2" fill="{["#2c5b89", "#32948f"][j]}"/>',
                     f'<text x="780" y="{by}" font-size="12" font-family="Arial" fill="#334155">{name} {value:+.2f}%</text>',
                 )
             )
         chunks.append(
-            f'<text x="24" y="{y+47}" font-size="11" font-family="Arial" fill="#48556b">'
-            + f'Δ setup WNS {row["setup_wns_delta_ns"]:+.4f} ns · {row["result_category"]}</text>'
+            f'<text x="24" y="{y + 47}" font-size="11" font-family="Arial" fill="#48556b">'
+            + f"Δ setup WNS {row['setup_wns_delta_ns']:+.4f} ns · {row['result_category']}</text>"
         )
     chunks.append("</svg>")
     return "\n".join(chunks)
