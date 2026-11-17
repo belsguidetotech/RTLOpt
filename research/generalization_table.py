@@ -51,6 +51,18 @@ FIELDS = [
     "evidence_status",
 ]
 
+COMPACT_FIELDS = [
+    "design_id",
+    "arm",
+    "planned_trials",
+    "audited_completed_trials",
+    "success_at_k",
+    "area_median_relative_change_pct",
+    "fmax_median_relative_change_pct",
+    "power_median_relative_change_pct",
+    "evidence_status",
+]
+
 
 def validate_schedule(schedule: dict[str, Any]) -> None:
     if schedule.get("kind") != "RTLOPT_RESEARCH_SCHEDULE":
@@ -186,6 +198,7 @@ def export(
     )
     output_dir.mkdir(parents=True, exist_ok=False)
     table(output_dir, "table5_cross_design_generalization", rows, FIELDS)
+    table(output_dir, "table5_cross_design_compact", rows, COMPACT_FIELDS)
     provenance = {
         "schema_version": "1.0",
         "kind": "GENERALIZATION_TABLE_SOURCE_BINDINGS",
