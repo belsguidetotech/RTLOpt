@@ -187,6 +187,7 @@ def test_formal_not_proven_is_inconclusive_without_real_sat_witness(tmp_path):
     detected = _formal_check(report)
     assert detected["status"] == "FAIL"
     assert len(detected["counterexample_artifacts"]) == 1
-    assert detected["counterexample_artifacts"][0]["sha256"] == hashlib.sha256(
-        (run_dir / "trace.vcd").read_bytes()
-    ).hexdigest()
+    assert (
+        detected["counterexample_artifacts"][0]["sha256"]
+        == hashlib.sha256((run_dir / "trace.vcd").read_bytes()).hexdigest()
+    )
