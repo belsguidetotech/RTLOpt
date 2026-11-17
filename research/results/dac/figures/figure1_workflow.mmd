@@ -1,0 +1,13 @@
+flowchart LR
+    Plan[Immutable preregistered plan] --> Coordinator
+    Coordinator --> Designer[Designer: isolated candidate]
+    Designer --> Evaluator[Evaluator: independent frozen gates]
+    Evaluator --> Learner[Learner: validated evidence]
+    Learner --> Coordinator[Coordinator: bounded next proposal]
+    Evaluator --> Routed[Paired post-route scoring]
+    Routed -->|physical arm only| Learner
+    Plan --> Ledger[(Append-only trial ledger and content-bound evidence)]
+    Designer --> Ledger
+    Evaluator --> Ledger
+    Routed --> Ledger
+    Learner --> Ledger

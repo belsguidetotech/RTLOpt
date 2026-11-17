@@ -1,0 +1,6 @@
+read_verilog -sv "/private/var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-upqhsi4_/candidate.v"
+hierarchy -check -top alu_64bit
+synth -flatten -top alu_64bit
+check -assert
+write_json "/private/var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-upqhsi4_/synthesis/generic_netlist.json"
+stat -top alu_64bit

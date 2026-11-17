@@ -1,0 +1,14 @@
+Started UTC: 2026-11-17T14:57:01.994134+00:00
+Working directory: /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt-codex/benchmarks/open_source/rtllm/counter_12
+Command: iverilog -g2012 -Wall -s counter_12_tb -o /private/var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-gwvtb3tm/simulation/functional_sim.vvp /var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-gwvtb3tm/candidate.v /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt-codex/benchmarks/open_source/rtllm/counter_12/baseline_tb.v
+
+--- OUTPUT ---
+warning: Some design elements have no explicit time unit and/or
+       : time precision. This may cause confusing timing results.
+       : Affected design elements are:
+       :   -- module verified_counter_12 declared here: /var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-gwvtb3tm/candidate.v:1
+
+--- RESULT ---
+Status: PASS
+Return code: 0
+Duration seconds: 0.021

@@ -1,0 +1,4 @@
+read_verilog -sv "/private/var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-dm8j1qrl/candidate.v"
+hierarchy -check -top verified_counter_12
+proc
+check -assert

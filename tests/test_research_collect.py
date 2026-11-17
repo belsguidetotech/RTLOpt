@@ -230,3 +230,21 @@ def test_one_trial_no_confidence_interval(tmp_path):
     assert summary[0]["nonregressing_improvements"] == 0
     assert summary[0]["confidence_interval"] is None
     assert summary[0]["estimated_power_mw_mean_candidate_minus_baseline_pct"] == 0
+
+
+def test_run_id_cannot_be_replayed_under_new_candidate_or_design(tmp_path):
+    ev, comparison, _ = _fixture(tmp_path)
+    first = collect(
+        evaluation=ev, comparison=comparison, trial_id="t001", split="pilot", method="full-loop"
+    )
+    other = {
+        **first,
+        "trial_id": "t002",
+        "design_id": "different-design",
+        "candidate_sha256": "b" * 64,
+    }
+    paths = [tmp_path / "first.json", tmp_path / "other.json"]
+    for path, value in zip(paths, (first, other), strict=True):
+        path.write_text(json.dumps(value))
+    with pytest.raises(ValueError, match="replayed physical run"):
+        summarize(paths)

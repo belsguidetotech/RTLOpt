@@ -1,0 +1,12 @@
+Started UTC: 2026-11-17T15:05:37.605392+00:00
+Working directory: /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt-codex/benchmarks/open_source/rtllm/counter_12
+Command: vvp /private/var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-ujmq76og/simulation/functional_sim.vvp
+
+--- OUTPUT ---
+FATAL: /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt-codex/benchmarks/open_source/rtllm/counter_12/baseline_tb.v:29: FAIL time=166000 expected=11 actual=0 reset_n=1 valid=1
+       Time: 166000  Scope: counter_12_tb.check_output
+
+--- RESULT ---
+Status: FAIL
+Return code: 1
+Duration seconds: 0.021

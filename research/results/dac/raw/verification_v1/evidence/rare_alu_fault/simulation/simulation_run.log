@@ -1,0 +1,12 @@
+Started UTC: 2026-11-17T15:05:39.070354+00:00
+Working directory: /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt-codex/benchmarks/open_source/rtlopt/alu_64bit
+Command: vvp /private/var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-upqhsi4_/simulation/functional_sim.vvp
+
+--- OUTPUT ---
+RTLRECIPE_ALU64_PASS checks=5200
+/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt-codex/benchmarks/open_source/rtlopt/alu_64bit/alu_64bit_tb.v:86: $finish called at 5201000 (1ps)
+
+--- RESULT ---
+Status: PASS
+Return code: 0
+Duration seconds: 0.08

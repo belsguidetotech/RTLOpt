@@ -1,0 +1,10 @@
+Started UTC: 2026-11-17T15:09:49.166775+00:00
+Working directory: /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt-codex/benchmarks/open_source/rtllm/counter_12
+Command: iverilog -g2012 -Wall -s counter_12_tb -o /private/var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-2udqni4h/simulation/functional_sim.vvp /var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-2udqni4h/candidate.v /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt-codex/benchmarks/open_source/rtllm/counter_12/baseline_tb.v
+
+--- OUTPUT ---
+
+--- RESULT ---
+Status: PASS
+Return code: 0
+Duration seconds: 0.019

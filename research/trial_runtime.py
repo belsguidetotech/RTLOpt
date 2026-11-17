@@ -1,0 +1,553 @@
+"""Real adapter wiring for the preregistered executor; never imported by dry-run.
+
+Uses existing Academy Designer, deterministic Evaluator/Learner engines and
+Coordinator-backed physical automation. All remote authorization is explicit.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from agents.candidate_handoff import EVALUATABLE_STATUSES, build_evaluation_request
+from agents.context import load_design_context
+from agents.evaluation_engine import EvaluationEngine
+from agents.inference.client import ChatSettings, OpenAICompatibleChat
+from agents.inference.policy import InferencePolicy
+from agents.learning_engine import LearningEngine
+from agents.physical_automation import (
+    GENERIC_WORKFLOW,
+    PhysicalAutomation,
+    PhysicalAutomationConfig,
+)
+from agents.physical_feedback import load_attached_feedback
+from agents.physical_selection import classify_physical_evaluation
+from agents.rtl_novelty import cosmetic_fingerprint
+from agents.schemas import CandidateProposal, EvaluationPolicy, EvaluationResult, LearningRecord
+from research.collect import collect
+from research.trial_executor import (
+    BENCHES,
+    ExecutionError,
+    MeteredChat,
+    TrialStore,
+    _canonical,
+    _hash,
+    blocked_trial,
+    digest,
+    projection,
+    read,
+    readiness,
+    usage,
+)
+
+
+def selected_feedback(
+    arm: str, local: dict | None, physical: dict | None
+) -> tuple[str | None, dict | None]:
+    """Blinding happens here, before the Designer receives any previous evidence."""
+    if arm == "single_shot":
+        return None, None
+    if arm == "local_feedback":
+        selected = local
+    elif arm == "physical_feedback":
+        selected = physical
+    else:
+        raise ExecutionError("Unknown ablation arm")
+    if selected is None:
+        return None, None
+    path = Path(selected["learning_path"])
+    if digest(path) != selected["learning_sha256"]:
+        raise ExecutionError("Feedback evidence was modified")
+    lesson = LearningRecord.model_validate_json(path.read_text())
+    for artifact in (lesson.evaluation, lesson.proposal):
+        target = Path(artifact.path)
+        if target.is_symlink() or digest(target) != artifact.sha256:
+            raise ExecutionError("Learning source evidence changed")
+    evaluation = EvaluationResult.model_validate_json(Path(lesson.evaluation.path).read_text())
+    context = evaluation.request.design_context
+    artifacts = [
+        *evaluation.request.candidate.rtl_files,
+        *evaluation.evidence,
+        context.manifest,
+        context.baseline_report,
+        *context.golden_rtl_files,
+        *context.testbenches,
+    ]
+    artifacts.extend(
+        a for a in (context.specification, context.constraints, context.workload) if a is not None
+    )
+    for stage in evaluation.stages.values():
+        artifacts.extend(stage.artifacts)
+        if stage.log is not None:
+            artifacts.append(stage.log)
+    for artifact in artifacts:
+        target = Path(artifact.path)
+        if target.is_symlink() or digest(target) != artifact.sha256:
+            raise ExecutionError("Learning evaluation artifact changed")
+    if (
+        lesson.candidate_id != evaluation.candidate_id
+        or lesson.evaluation_id != evaluation.evaluation_id
+        or lesson.evaluation_status != evaluation.overall_status
+        or lesson.formal_status != evaluation.formal_equivalence.status
+        or lesson.stage_statuses != {k: v.status for k, v in evaluation.stages.items()}
+    ):
+        raise ExecutionError("Learning source evaluation mismatch")
+    if arm == "physical_feedback":
+        if classify_physical_evaluation(evaluation).status not in {
+            "IMPROVEMENT",
+            "TRADEOFF",
+            "NO_GAIN",
+        }:
+            raise ExecutionError("Physical feedback requires eligible post-route evidence")
+        verified = load_attached_feedback(
+            path,
+            context=evaluation.request.design_context,
+            output_dir=Path(lesson.proposal.path).parent.parent,
+        )
+        if verified != lesson.feedback_for_designer:
+            raise ExecutionError("Physical feedback attachment mismatch")
+    elif (
+        evaluation.stages.get("physical_ppa") and evaluation.stages["physical_ppa"].status == "PASS"
+    ):
+        raise ExecutionError("Local arm cannot receive physical measurements")
+    return lesson.feedback_for_designer, {"path": str(path), "sha256": digest(path)}
+
+
+class LiveOperations:
+    def __init__(self, repo, output, task, design, inference, resources, store):
+        self.repo, self.output, self.task, self.design = repo, output, task, design
+        self.inference, self.resources, self.store = inference, resources, store
+        baseline = Path(resources["benchmarks"][task["design_id"]]["baseline_report"])
+        self.baseline = baseline if baseline.is_absolute() else repo / baseline
+        self.context = load_design_context(repo / design["manifest"], self.baseline)
+        self.top, self.marker = BENCHES[task["design_id"]]
+        self.stage_wall = task["max_eda_wall_seconds"] / (task["max_attempts"] * 3)
+
+    def generate(self, root: Path, feedback: str | None):
+        from academy.exchange import LocalExchangeFactory
+        from academy.manager import Manager
+
+        from agents.designer import DesignerAgent
+
+        schedules = {
+            "default": (self.inference["max_output_tokens"],),
+            "hypothesis": (self.inference["max_hypothesis_tokens"],),
+        }
+        policy = InferencePolicy(
+            max(max(v) for v in schedules.values()), schedules, True, _hash(_canonical(schedules))
+        )
+        designer = DesignerAgent(
+            model=self.task["model"],
+            provider="openai_compatible",
+            base_url=self.inference["endpoint"],
+            openrouter_provider=self.inference["provider"]
+            if self.inference["backend"] == "openrouter"
+            else None,
+            temperature=self.inference["temperature"],
+            seed=self.task["seed_requested"],
+            max_tokens=self.inference["max_output_tokens"],
+            hypothesis_max_tokens=self.inference["max_hypothesis_tokens"],
+            inference_policy=policy,
+            api_timeout_seconds=min(180, self.stage_wall / 3),
+        )
+        settings = ChatSettings(
+            model=designer.model,
+            base_url=designer.base_url,
+            temperature=designer.temperature,
+            seed=designer.seed,
+            openrouter_provider=designer.openrouter_provider,
+            timeout_seconds=designer.api_timeout_seconds,
+        )
+        designer._api_client = MeteredChat(OpenAICompatibleChat(settings), self.store)
+
+        async def generate():
+            with ThreadPoolExecutor() as executor:
+                async with await Manager.from_exchange_factory(
+                    factory=LocalExchangeFactory(), executors=executor
+                ) as manager:
+                    handle = await manager.launch(designer)
+                    return await handle.generate_verilog(
+                        rtl_path=self.context.golden_rtl_files[0].path,
+                        spec_path=self.context.specification.path,
+                        report_path=str(self.baseline),
+                        output_dir=str(root),
+                        learner_feedback=feedback,
+                    )
+
+        result = asyncio.run(generate())
+        paths = list(root.glob("*/proposal.json")) + list(root.glob("*/inference_failure.json"))
+        for path in root.glob("*/*"):
+            if path.is_file() and path.suffix in {".json", ".v", ".txt"} and path not in paths:
+                paths.append(path)
+        return result, paths
+
+    def recover_generation(self, root: Path):
+        proposals = list(root.glob("*/proposal.json"))
+        failures = list(root.glob("*/inference_failure.json"))
+        if len(proposals) + len(failures) != 1:
+            return None
+        path = (proposals + failures)[0]
+        result = read(path)
+        return result, [p for p in path.parent.iterdir() if p.is_file()]
+
+    def evaluate(self, proposal: Path, index: int):
+        policy = EvaluationPolicy(total_timeout_seconds=self.stage_wall)
+        request, root = build_evaluation_request(
+            proposal,
+            context=self.context,
+            policy=policy,
+            campaign_id=self.task["trial_id"],
+            evaluation_id=f"local-a{index:02d}",
+        )
+        result, path = EvaluationEngine().evaluate(
+            request, candidate_root=root, testbench_top=self.top, success_marker=self.marker
+        )
+        if path is None:
+            raise ExecutionError("Evaluation did not retain authoritative evidence")
+        return {
+            "evaluation_path": str(path),
+            "overall_status": result.overall_status,
+            "formal_status": result.formal_equivalence.status,
+        }, [path, *[Path(r.path) for r in result.evidence]]
+
+    def recover_evaluation(self, proposal: Path, index: int):
+        path = proposal.parent / "evaluations" / f"local-a{index:02d}" / "evaluation.json"
+        if not path.is_file():
+            return None
+        result = EvaluationResult.model_validate_json(path.read_text())
+        request, _ = build_evaluation_request(
+            proposal,
+            context=self.context,
+            policy=EvaluationPolicy(total_timeout_seconds=self.stage_wall),
+            campaign_id=self.task["trial_id"],
+            evaluation_id=f"local-a{index:02d}",
+        )
+        if result.request != request or result.evaluation_id != request.evaluation_id:
+            raise ExecutionError("Recovered evaluation differs from frozen candidate/context")
+        for artifact in (*result.evidence, *request.candidate.rtl_files):
+            if digest(Path(artifact.path)) != artifact.sha256:
+                raise ExecutionError("Recovered evaluation evidence changed")
+        return {
+            "evaluation_path": str(path),
+            "overall_status": result.overall_status,
+            "formal_status": result.formal_equivalence.status,
+        }, [path, *[Path(r.path) for r in result.evidence]]
+
+    def learn(self, proposal: Path, evaluation: Path):
+        result = EvaluationResult.model_validate_json(evaluation.read_text())
+        path = proposal.parent / "learning" / result.evaluation_id / "learning.json"
+        if not path.exists():
+            record, path = LearningEngine().learn(
+                proposal_path=proposal, evaluation_path=evaluation, candidate_root=proposal.parent
+            )
+        else:
+            record = LearningRecord.model_validate_json(path.read_text())
+        return {
+            "learning_path": str(path),
+            "learning_sha256": digest(path),
+            "evaluation_id": record.evaluation_id,
+        }, [path]
+
+    def physical(self, proposal: Path):
+        settings = self.resources["execution"]
+        config = PhysicalAutomationConfig(
+            repo_root=self.repo,
+            proposal=proposal,
+            manifest=self.repo / self.design["manifest"],
+            baseline_report=self.baseline,
+            pins=self.repo / self.design["physical_profile"],
+            output_dir=proposal.parent.parent,
+            artifact_dir=self.output / "raw/physical_artifacts",
+            github_repo=settings["github_repo"],
+            branch=settings["physical_branch"],
+            campaign_id=self.task["trial_id"] + "-physical",
+            testbench_top=self.top,
+            success_marker=self.marker,
+            timeout_seconds=self.stage_wall,
+            allow_push=True,
+            workflow=GENERIC_WORKFLOW,
+        )
+        automation = PhysicalAutomation(config)
+        result = automation.run()
+        path = proposal.parent / "evaluations" / result["evaluation_id"] / "evaluation.json"
+        comparison = (
+            config.artifact_dir / str(result["run_id"]) / "physical-evidence/comparison.json"
+        )
+        result.update(
+            evaluation_path=str(path),
+            comparison_path=str(comparison),
+            learning_sha256=digest(Path(result["learning_path"])),
+        )
+        return result, [
+            path,
+            comparison,
+            Path(result["learning_path"]),
+            Path(result["session_path"]),
+        ]
+
+    def recover_physical(self, proposal: Path):
+        """Resume only a previously recorded remote run; never dispatch on ambiguity.
+
+        A trial INTENT can survive a crash before PhysicalAutomation has saved
+        its own session. Invoking physical() in that state would dispatch a
+        second GitHub Actions run. Refuse recovery until an operator reconciles
+        the original run ID in the pinned physical automation session.
+        """
+        session_path = (
+            proposal.parent
+            / "physical_automation"
+            / (self.task["trial_id"] + "-physical")
+            / "session.json"
+        )
+        if session_path.is_symlink() or not session_path.is_file():
+            raise ExecutionError(
+                "Ambiguous physical intent: no saved remote run ID; manual reconciliation required"
+            )
+        try:
+            session = json.loads(session_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ExecutionError("Invalid persisted physical session") from exc
+        if not isinstance(session, dict) or session.get("stage") not in {
+            "DISPATCHED",
+            "SUCCEEDED",
+            "DOWNLOADED",
+            "REPLAYED",
+            "ATTACHED",
+        }:
+            raise ExecutionError(
+                "Ambiguous physical dispatch state; do not submit another physical run"
+            )
+        if (
+            type(session.get("run_id")) is not int
+            or session["run_id"] <= 0
+            or not isinstance(session.get("published_sha"), str)
+            or not session["published_sha"]
+        ):
+            raise ExecutionError("Physical recovery requires a recorded run ID and revision")
+        # PhysicalAutomation.run validates the saved input digest, exact GitHub
+        # run/commit, artifacts and provenance before it returns a receipt.
+        # At DISPATCHED or later it cannot dispatch a new run.
+        return self.physical(proposal)
+
+
+def execute_trial(store: TrialStore, operations, *, origin="NEW_PREREGISTERED_TRIAL") -> dict:
+    """Execute stages once; partial stages need authoritative reconciliation."""
+    task = store.task
+    result = blocked_trial(task, [])
+    result.update(status="INCOMPLETE", evidence_origin=origin)
+    local = physical = None
+    fingerprints = set()
+    used_runs = set()
+    attempts = []
+
+    def stage(key, operation, reconcile=None):
+        existing = store.receipt(key)
+        if existing is not None:
+            return existing
+        # Persist wall admission before any expensive effect. An interrupted
+        # stage retains its full reservation; resume cannot reset its budget.
+        if not any(
+            e["event"] == "WALL_RESERVED" and e["payload"]["key"] == key for e in store.events
+        ):
+            reserved = sum(
+                e["payload"]["seconds"] for e in store.events if e["event"] == "WALL_RESERVED"
+            )
+            allocation = 0 if key.endswith(":learn") else operations.stage_wall
+            if reserved + allocation > task["max_eda_wall_seconds"] + 1e-9:
+                raise ExecutionError("Trial execution wall budget exhausted")
+            store.append("WALL_RESERVED", key=key, seconds=allocation)
+        started = time.monotonic()
+        try:
+            return store.stage(key, operation, reconcile)
+        finally:
+            elapsed = time.monotonic() - started
+            store.append("STAGE_OBSERVED", key=key, elapsed_seconds=elapsed)
+            if elapsed > operations.stage_wall:
+                raise ExecutionError("Stage exceeded allocated wall-time budget")
+
+    with store.exclusive():
+        try:
+            store.verify()
+            for index in range(1, task["max_attempts"] + 1):
+                root = store.root / "work" / task["trial_id"] / f"a{index:02d}"
+                feedback, ref = selected_feedback(task["arm"], local, physical)
+                row = {
+                    "attempt": index,
+                    "generation_status": "INTERRUPTED_OR_FAILED",
+                    "feedback_sha256": _hash(feedback.encode()) if feedback else None,
+                    "feedback_source": ref,
+                    "physical_selection": None,
+                }
+                attempts.append(row)
+                generated = stage(
+                    f"{index}:generate",
+                    lambda: operations.generate(root, feedback),
+                    lambda: operations.recover_generation(root),
+                )
+                row["generation_status"] = generated["status"]
+                if generated["status"] == "INFERENCE_FAILED":
+                    row["error_code"] = generated.get("error_code")
+                    continue
+                proposal = CandidateProposal.model_validate(generated)
+                if proposal.learning_feedback_sha256 != row["feedback_sha256"]:
+                    raise ExecutionError("Designer did not bind supplied feedback")
+                if proposal.model != task["model"]:
+                    raise ExecutionError("Designer model substitution")
+                path = Path(proposal.rtl_path).parent / "proposal.json"
+                row["proposal_path"] = str(path)
+                fingerprint = cosmetic_fingerprint(Path(proposal.rtl_path).read_text())
+                row["cosmetic_repeat"] = fingerprint in fingerprints
+                fingerprints.add(fingerprint)
+                if proposal.status not in EVALUATABLE_STATUSES or row["cosmetic_repeat"]:
+                    continue
+                evaluated = stage(
+                    f"{index}:evaluate",
+                    lambda: operations.evaluate(path, index),
+                    lambda: operations.recover_evaluation(path, index),
+                )
+                row.update(evaluated)
+                local = stage(
+                    f"{index}:learn",
+                    lambda: operations.learn(path, Path(evaluated["evaluation_path"])),
+                    lambda: operations.learn(path, Path(evaluated["evaluation_path"])),
+                )
+                if (
+                    evaluated["overall_status"] != "VERIFIED"
+                    or evaluated["formal_status"] != "PROVED"
+                ):
+                    continue
+                # An INTENT consumes scoring budget even if a run fails or is ambiguous.
+                key = f"{index}:physical"
+                reservations = sum(
+                    e["event"] == "INTENT" and e["payload"]["key"].endswith(":physical")
+                    for e in store.events
+                )
+                pending = any(
+                    e["event"] == "INTENT" and e["payload"]["key"] == key for e in store.events
+                )
+                if reservations >= task["max_physical_runs_for_scoring"] and not pending:
+                    continue
+                physical = stage(
+                    key,
+                    lambda: operations.physical(path),
+                    lambda: operations.recover_physical(path),
+                )
+                run = str(physical["run_id"])
+                if run in used_runs:
+                    raise ExecutionError("Replayed physical run is not independent")
+                # Reject cross-trial reuse before generating any next proposal.
+                for other in (store.root / "raw/executor").glob("*/events.jsonl"):
+                    if other == store.path:
+                        continue
+                    if any(
+                        e.get("event") == "DONE"
+                        and str(e.get("payload", {}).get("result", {}).get("run_id")) == run
+                        for e in map(json.loads, other.read_text().splitlines())
+                    ):
+                        raise ExecutionError("Physical run reused by another trial")
+                registry = store.root / "raw/physical_run_ids" / f"{run}.json"
+                claim = {"trial_id": task["trial_id"], "attempt": index}
+                if not run.isdecimal():
+                    raise ExecutionError("Invalid physical run identifier")
+                from research.trial_executor import write_new
+
+                try:
+                    write_new(registry, claim)
+                except FileExistsError:
+                    if read(registry) != claim:
+                        raise ExecutionError("Physical run already belongs to another observation")
+                used_runs.add(run)
+                row["physical_selection"] = physical["physical_selection"]
+                row["physical_run_id"] = run
+                if origin == "NEW_PREREGISTERED_TRIAL":
+                    collected = collect(
+                        evaluation=Path(physical["evaluation_path"]),
+                        comparison=Path(physical["comparison_path"]),
+                        inference_calls=path.parent / "inference_calls.json",
+                        run_metadata=path.parent / "run_metadata.json",
+                        trial_id=f"{task['trial_id']}-a{index:02d}",
+                        split=task["split"],
+                        method=task["arm"],
+                    )
+                    row["collected_evidence"] = collected
+            result["status"] = "COMPLETED"
+        except Exception as exc:
+            # Preserve reserved calls and partial evidence for every ordinary failure.
+            # KeyboardInterrupt/SystemExit still leave an intent for explicit resume.
+            store.append("STOPPED", reason_type=type(exc).__name__)
+            result["blockers"] = [type(exc).__name__]
+        result.update(usage(store))
+        result["attempts"] = attempts
+        result["attempts_consumed"] = sum(
+            e["event"] == "INTENT" and e["payload"]["key"].endswith(":generate")
+            for e in store.events
+        )
+        result["observed_execution_wall_seconds"] = sum(
+            e["payload"]["elapsed_seconds"] for e in store.events if e["event"] == "STAGE_OBSERVED"
+        )
+        result["reserved_execution_wall_seconds"] = sum(
+            e["payload"]["seconds"] for e in store.events if e["event"] == "WALL_RESERVED"
+        )
+        result["physical_scoring_runs"] = len(used_runs)
+        result["physical_runs_reserved"] = sum(
+            e["event"] == "INTENT" and e["payload"]["key"].endswith(":physical")
+            for e in store.events
+        )
+        # Lack of an eligible prior physical result is a legitimate trial failure,
+        # not a reason to exclude that trial and bias the success denominator.
+        lineage = result["status"] == "COMPLETED"
+        handoffs = sum(bool(r["attempt"] > 1 and r.get("feedback_source")) for r in attempts)
+        result["feedback_lineage_audited"] = bool(lineage)
+        result["physical_feedback_handoffs"] = handoffs if task["arm"] == "physical_feedback" else 0
+        result["physical_feedback_demonstrated"] = (
+            task["arm"] == "physical_feedback" and handoffs > 0
+        )
+        result["confirmatory_eligible"] = (
+            origin == "NEW_PREREGISTERED_TRIAL"
+            and result["status"] == "COMPLETED"
+            and result["budget_audited"]
+            and lineage
+        )
+        result["any_verified_ppa_improvement"] = (
+            any(r["physical_selection"] == "IMPROVEMENT" for r in attempts)
+            if result["confirmatory_eligible"]
+            else None
+        )
+        result["ledger_sha256"] = digest(store.path) if store.path.exists() else None
+        projection(store.root / "trials" / f"{task['trial_id']}.json", result)
+    return result
+
+
+def execute_trials(repo, output, schedule, resources):
+    ready = readiness(repo, schedule, resources)
+    designs = {d["id"]: d for d in schedule["immutable_inputs"]["benchmarks"]}
+    allowed = {d["design_id"] for d in ready["designs"] if not d["blockers"]}
+    for task in schedule["tasks"]:
+        if task["design_id"] not in allowed:
+            continue
+        try:
+            store = TrialStore(output, task, schedule["input_fingerprint_sha256"])
+        except (OSError, ValueError, KeyError) as exc:
+            invalid = blocked_trial(task, ["LEDGER_INTEGRITY:" + type(exc).__name__])
+            invalid["status"] = "INVALID_EVIDENCE"
+            projection(output / "trials" / f"{task['trial_id']}.json", invalid)
+            continue
+        config_hash = _hash(_canonical(resources))
+        prior = [e for e in store.events if e["event"] == "RESOURCE_CONFIG"]
+        if prior and prior[0]["payload"]["sha256"] != config_hash:
+            raise ExecutionError("Authorized runtime resources changed")
+        if not prior:
+            store.append("RESOURCE_CONFIG", sha256=config_hash)
+        operations = LiveOperations(
+            repo,
+            output,
+            task,
+            designs[task["design_id"]],
+            schedule["immutable_inputs"]["inference"],
+            resources,
+            store,
+        )
+        execute_trial(store, operations)

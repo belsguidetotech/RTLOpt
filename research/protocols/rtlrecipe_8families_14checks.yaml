@@ -1,0 +1,179 @@
+schema_version: '1.0'
+protocol_id: RTLRECIPE_8FAMILIES_14CHECKS
+provenance:
+  source: user_supplied_authoritative_protocol
+  status: AUTHORITATIVE_TAXONOMY
+  note: Stable task/check taxonomy supplied by user; adapter commands and evidence criteria implement
+    it.
+status_vocabulary:
+- PASS
+- FAIL
+- NOT_RUN
+- UNAVAILABLE
+- NOT_APPLICABLE
+families:
+- id: T1
+  name: Design understanding and validation
+  checks:
+  - id: T1.C1
+    name: Specification, interface, constraint, and provenance integrity
+    tool: SHA-256, Yosys JSON ports, frozen physical design contract
+    input_artifacts: Manifest, specification, golden RTL, candidate RTL, unchanged testbench, physical
+      pins/config/SDC
+    execution_command: sha256; validate_design_contract; yosys read_verilog -sv; hierarchy -check; proc;
+      write_json
+    expected_evidence: Frozen input hashes; reference/candidate top port direction/width maps; contract
+      validation
+    pass_criteria: All frozen hashes unchanged, manifest/physical golden pins consistent, interfaces identical
+    fail_criteria: Any frozen hash mismatch, contract mismatch or interface direction/width/name mismatch
+    current_implementation: Executed using original repo inputs and independently parsed reference/candidate
+      interfaces
+- id: T2
+  name: RTL quality and repair
+  checks:
+  - id: T2.C2
+    name: Compilation and elaboration
+    tool: Icarus Verilog
+    input_artifacts: Candidate RTL, unchanged top-module contract
+    execution_command: iverilog -g2012 -Wall -s TOP -t null CANDIDATE
+    expected_evidence: Captured command, exit code, tool version, log hash
+    pass_criteria: Compiler exits successfully and elaborates expected top
+    fail_criteria: Compiler reports syntax or elaboration error
+    current_implementation: Existing rtlbaseline.stages.compile adapter
+  - id: T2.C3
+    name: Lint and code quality
+    tool: Yosys structural lint
+    input_artifacts: Candidate RTL and top module
+    execution_command: 'yosys -s lint.ys: read_verilog -sv; hierarchy -check; proc; check -assert'
+    expected_evidence: Captured structural-lint command, return code and full log
+    pass_criteria: Yosys structural check -assert reports no structural problem
+    fail_criteria: Structural lint or frontend rejects candidate
+    current_implementation: Executed structural lint; no unsupported claim of style completeness
+- id: T3
+  name: Functional verification
+  checks:
+  - id: T3.C4
+    name: Functional simulation
+    tool: Icarus Verilog / vvp
+    input_artifacts: Candidate RTL and frozen self-checking benchmark testbench
+    execution_command: iverilog -g2012 -s TB_TOP -o functional_sim.vvp CANDIDATE TESTBENCH; vvp functional_sim.vvp
+    expected_evidence: Testbench compilation/run logs, success marker, failure marker and return code
+    pass_criteria: Frozen self-checking simulation returns expected success marker and no failure marker
+    fail_criteria: Simulation mismatch, explicit failure or missing expected success marker
+    current_implementation: Existing rtlbaseline.stages.simulation adapter
+  - id: T3.C5
+    name: Assertions and coverage
+    tool: Dedicated assertion/coverage harness
+    input_artifacts: Unchanged assertion source and named coverage goals
+    execution_command: 'NOT_DISPATCHED: no dedicated assertion/coverage adapter configured'
+    expected_evidence: Assertion outcomes and measured coverage report bound to goals
+    pass_criteria: All required assertions pass and preregistered coverage goals met
+    fail_criteria: Assertion failure or measured coverage below required target
+    current_implementation: 'UNAVAILABLE: benchmark self-checking simulation is not reported as assertion/coverage
+      evidence'
+- id: T4
+  name: Formal verification
+  checks:
+  - id: T4.C6
+    name: Formal equivalence
+    tool: EQY / Yosys
+    input_artifacts: Frozen golden RTL, candidate RTL, formal assumptions/configuration
+    execution_command: eqy -d PROOF_DIRECTORY comparison.eqy
+    expected_evidence: Consistent EQY PASS marker plus successful execution, assumptions/configuration
+      and hashes
+    pass_criteria: Independent formal adapter establishes equivalence under documented assumptions
+    fail_criteria: Actual counterexample proving mismatch; inconclusive proof is NOT_RUN, not FAIL/PROVED
+    current_implementation: Existing rtlbaseline.stages.equivalence adapter; unavailable if EQY absent
+- id: T5
+  name: Synthesis optimization
+  checks:
+  - id: T5.C7
+    name: Synthesis feasibility
+    tool: Yosys
+    input_artifacts: Candidate RTL and expected top module
+    execution_command: yosys -s generic_synthesis.ys
+    expected_evidence: Successful synthesis, netlist hash, generic cell statistics and execution log
+    pass_criteria: Synthesis and structural netlist validation succeed
+    fail_criteria: Synthesis fails or produced netlist is invalid
+    current_implementation: Existing rtlbaseline.stages.synthesis.synthesize_generic adapter; diagnostic
+      only when formal unavailable
+  - id: T5.C8
+    name: Technology-mapped area
+    tool: Matched-library Yosys/ABC adapter
+    input_artifacts: Candidate RTL, frozen Liberty/corner and mapping configuration
+    execution_command: synthesize_mapped(config, liberty=AUTHORIZED_MATCHED_LIBERTY)
+    expected_evidence: Mapped cell-area value with units, library/hash, corner and matching configuration
+    pass_criteria: Valid mapped area under matching frozen library/corner; area is not routed area
+    fail_criteria: Mapping fails or area evidence invalid
+    current_implementation: 'UNAVAILABLE locally: no authorized matched Liberty or mapping evidence supplied'
+- id: T6
+  name: Timing and physical optimization
+  checks:
+  - id: T6.C9
+    name: Static timing analysis
+    tool: Pinned OpenROAD/OpenSTA
+    input_artifacts: Routed design, frozen SDC, parasitics, library/corner and matched baseline
+    execution_command: Pinned paired ORFS flow / existing physical artifact replay
+    expected_evidence: Constrained post-route timing metrics with units/endpoints and settings hashes
+    pass_criteria: Timing constraints met and evidence complete under frozen per-design timing definition
+    fail_criteria: Actual timing constraint violation or invalid measured report
+    current_implementation: Existing physical ingestion/profile adapters; no new local STA dispatch
+  - id: T6.C10
+    name: Physical implementation and design-rule checks
+    tool: Pinned OpenROAD/ORFS and explicit DRC checker
+    input_artifacts: Physical input configuration, routed artifacts and genuine DRC report
+    execution_command: Pinned paired ORFS flow plus explicit DRC report validation
+    expected_evidence: Routed completion AND actual DRC report with required check outcomes
+    pass_criteria: Physical implementation completes and documented required DRC checks pass
+    fail_criteria: Implementation failure or reported DRC violations
+    current_implementation: UNAVAILABLE locally; routed completion alone must never imply DRC PASS
+- id: T7
+  name: Power and energy optimization
+  checks:
+  - id: T7.C11
+    name: Power estimation
+    tool: Pinned OpenROAD/OpenSTA power analysis
+    input_artifacts: Matched routed design, library/corner and explicit activity methodology
+    execution_command: Existing pinned paired physical power analysis and artifact replay
+    expected_evidence: Power value/units with analysis basis, settings and matched baseline
+    pass_criteria: Valid like-for-like power report with documented activity basis
+    fail_criteria: Power analysis fails or report invalid
+    current_implementation: Existing physical evidence ingestion, no locally executed power measurement
+  - id: T7.C12
+    name: Activity-based energy measurement
+    tool: Activity-grounded energy analysis
+    input_artifacts: Representative VCD/SAIF, explicit analysis window, measured operation count, matching
+      physical power
+    execution_command: 'NOT_DISPATCHED: no representative activity/operation-count bundle supplied'
+    expected_evidence: Switching artifact hash, elapsed window, measured completed operations and joules/operation
+    pass_criteria: Representative activity, explicit window and measured operation count support computed
+      energy
+    fail_criteria: Invalid activity/window/operation accounting or analysis failure
+    current_implementation: 'UNAVAILABLE: never infer energy from power alone'
+- id: T8
+  name: Design-space exploration
+  checks:
+  - id: T8.C13
+    name: Runtime and resource budget
+    tool: Monotonic wall clock and bounded rtlbaseline subprocess execution
+    input_artifacts: Preregistered offline per-stage timeout and case wall budget
+    execution_command: perf_counter; run_tool(timeout=PER_STAGE_TIMEOUT); compare observed elapsed to
+      frozen case budget
+    expected_evidence: Observed elapsed seconds and exact configured per-stage/case limits
+    pass_criteria: Measured case runtime within frozen case wall budget and no stage timeout
+    fail_criteria: Observed runtime exceeds budget or stage timed out
+    current_implementation: Executed bounded local runtime check; memory/GPU/hosted costs not measured
+      by this check
+  - id: T8.C14
+    name: Verified Pareto improvement
+    tool: agents.physical_selection.classify_physical_evaluation plus cosmetic novelty guard
+    input_artifacts: Formally eligible EvaluationResult, complete comparable post-route area/timing/power
+      profile and frozen baseline
+    execution_command: classify_physical_evaluation(result); reject cosmetic duplicate
+    expected_evidence: PROVED formal, physical PASS, same-setting comparable metrics, no metric regression
+      and at least one strict gain
+    pass_criteria: All required routed metrics nonregress and at least one strictly improves, with no
+      cosmetic repeat
+    fail_criteria: TRADEOFF, NO_GAIN or cosmetic duplicate; absent physical/formal evidence cannot PASS
+    current_implementation: Existing physical selector reused; UNAVAILABLE for local mutations without
+      measured physical EvaluationResult

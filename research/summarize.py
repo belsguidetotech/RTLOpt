@@ -1,7 +1,8 @@
 """Create deterministic research tables from immutable RTLOpt trial records.
 
-Never count the same (physical run, candidate) twice, and never substitute
-missing PPA values with zero. Confidence intervals require independent trials.
+This legacy utility summarizes candidate attempts, not independent trials.
+Use research.dac_report for trial-level Success@K. Never count the same physical
+run twice or substitute missing PPA values with zero.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ METRICS = (
 
 def summarize(paths: list[Path]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     seen_trials: set[tuple[str, str, str]] = set()
-    seen_runs: set[tuple[str, str, str]] = set()
+    seen_runs: set[str] = set()
     records: list[dict[str, Any]] = []
     for path in sorted(paths):
         row = load_object(path)
@@ -49,7 +50,7 @@ def summarize(paths: list[Path]) -> tuple[list[dict[str, Any]], list[dict[str, A
         seen_trials.add(key)
         physical_id = row.get("physical_run_id")
         if physical_id is not None:
-            run_key = (row["design_id"], str(physical_id), row["candidate_sha256"])
+            run_key = str(physical_id)
             if run_key in seen_runs:
                 raise ValueError("A replayed physical run cannot count as a new trial")
             seen_runs.add(run_key)
@@ -77,12 +78,14 @@ def summarize(paths: list[Path]) -> tuple[list[dict[str, Any]], list[dict[str, A
             "inference_records_with_call_provenance": sum(
                 r.get("inference_provenance") == "HASHED_CALL_EVENTS" for r in trials
             ),
-            "independent_ppa_runs": physical,
+            "independent_ppa_runs": physical,  # Legacy name: unique runs, NOT statistical trials.
+            "unique_physical_run_ids": physical,
+            "statistical_unit": "candidate_attempt_not_independent_trial",
+            "independent_trial_count": None,
             "confidence_interval": None if n < 3 else "NOT_COMPUTED",
             "reason": (
-                "Insufficient independent trials for uncertainty estimates"
-                if n < 3
-                else "Use a prespecified hierarchical/paired bootstrap across designs and seeds"
+                "Candidate-attempt records do not establish independent trial sample size; "
+                "use the preregistered executor trial ledger and research.dac_report"
             ),
         }
         # Keep the metric endpoints distinct: no synthesis-only value in routed PPA.

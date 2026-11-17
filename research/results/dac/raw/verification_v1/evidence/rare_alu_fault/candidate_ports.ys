@@ -1,0 +1,4 @@
+read_verilog -sv "/private/var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-upqhsi4_/candidate.v"
+hierarchy -check -top alu_64bit
+proc
+write_json "/var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-upqhsi4_/candidate_ports.json"

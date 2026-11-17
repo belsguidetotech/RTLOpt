@@ -1,0 +1,28 @@
+\begin{tabular}{llllllllll}
+\hline
+fault & strategy & timing\_repetitions & completed\_or\_safely\_rejected & terminal\_status & median\_recovery\_wall\_ms & median\_duplicated\_local\_gate\_calls & median\_duplicated\_synthetic\_dispatches & median\_wasted\_synthetic\_calls & synthetic \\
+\hline
+ambiguous\_dispatch & stateful & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 7.26346 & 0 & 0 & 0 & True \\
+ambiguous\_dispatch & stateless & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 10.8752 & 4 & 1 & 1 & True \\
+compilation\_failure & stateful & 3 & 3 & CORRECTNESS\_REJECTED & 2.46263 & 0 & 0 & 0 & True \\
+compilation\_failure & stateless & 3 & 3 & CORRECTNESS\_REJECTED & 3.9905 & 1 & 0 & 1 & True \\
+formal\_failure & stateful & 3 & 3 & CORRECTNESS\_REJECTED & 1.96521 & 0 & 0 & 0 & True \\
+formal\_failure & stateless & 3 & 3 & CORRECTNESS\_REJECTED & 4.92612 & 3 & 0 & 1 & True \\
+interrupted\_physical & stateful & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 6.31938 & 0 & 0 & 0 & True \\
+interrupted\_physical & stateless & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 8.55387 & 4 & 1 & 1 & True \\
+interrupted\_synthesis & stateful & 3 & 0 & BLOCKED\_PARTIAL\_EVIDENCE & 2.12371 & 0 & 0 & 0 & True \\
+interrupted\_synthesis & stateless & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 8.39171 & 4 & 0 & 1 & True \\
+missing\_evidence & stateful & 3 & 0 & BLOCKED & 2.48637 & 0 & 0 & 0 & True \\
+missing\_evidence & stateless & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 14.1629 & 4 & 1 & 1 & True \\
+model\_failure & stateful & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 8.81454 & 0 & 0 & 1 & True \\
+model\_failure & stateless & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 8.99546 & 0 & 0 & 1 & True \\
+output\_truncation & stateful & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 9.00762 & 0 & 0 & 1 & True \\
+output\_truncation & stateless & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 8.85708 & 0 & 0 & 1 & True \\
+restart\_after\_download & stateful & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 3.58862 & 0 & 0 & 0 & True \\
+restart\_after\_download & stateless & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 8.1575 & 4 & 1 & 1 & True \\
+simulation\_failure & stateful & 3 & 3 & CORRECTNESS\_REJECTED & 2.00733 & 0 & 0 & 0 & True \\
+simulation\_failure & stateless & 3 & 3 & CORRECTNESS\_REJECTED & 4.06875 & 2 & 0 & 1 & True \\
+tampered\_evidence & stateful & 3 & 0 & BLOCKED & 2.32038 & 0 & 0 & 0 & True \\
+tampered\_evidence & stateless & 3 & 3 & COMPLETE\_SYNTHETIC\_WORKLOAD & 9.98658 & 4 & 1 & 1 & True \\
+\hline
+\end{tabular}

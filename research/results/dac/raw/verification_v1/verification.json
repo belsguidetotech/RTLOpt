@@ -1,0 +1,1586 @@
+{
+  "created_at_utc": "2026-11-17T15:05:41.417701+00:00",
+  "kind": "RTLRECIPE_OFFLINE_VERIFICATION_EXPERIMENT",
+  "paper_protocol_location": "research/protocols/rtlrecipe_8families_14checks.yaml",
+  "preregistration_sha256": "e7ef8c6b59c74a7437ed11572fee5d2368439ad64c4295f0eed88fc7da6e4f85",
+  "protocol_sha256": "409e05e2f7ddc7932ecc6d71ef2d29c9c2ebe2737a3116e7ba977ef776942e72",
+  "protocol_status": "USER_SUPPLIED_AUTHORITATIVE_MAPPING",
+  "records": [
+    {
+      "additional_gate_elapsed_seconds": 0.000279,
+      "candidate_sha256": "2c6399daaa99db9b00691a78327868211188b7b2243dc2f60fd5dcea91321d7d",
+      "case_id": "syntax_truncation",
+      "checks": {
+        "T1.C1": {
+          "applicable": true,
+          "reason": "Hashes retained; malformed RTL prevented complete interface check",
+          "status": "NOT_RUN"
+        },
+        "T2.C2": {
+          "applicable": true,
+          "reason": null,
+          "status": "FAIL",
+          "tool_status": "FAIL"
+        },
+        "T2.C3": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "NOT_RUN"
+        },
+        "T3.C4": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "NOT_RUN"
+        },
+        "T3.C5": {
+          "applicable": true,
+          "reason": "No dedicated assertion/coverage harness and goals configured",
+          "status": "UNAVAILABLE"
+        },
+        "T4.C6": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "NOT_RUN"
+        },
+        "T5.C7": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "NOT_RUN"
+        },
+        "T5.C8": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C10": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C9": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C11": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C12": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T8.C13": {
+          "applicable": true,
+          "case_wall_budget_seconds": 480,
+          "observed_case_wall_seconds": 0.105159,
+          "per_stage_timeout_seconds": 60,
+          "scope": "Local elapsed runtime and subprocess timeout limits; memory/GPU and monetary cost unavailable",
+          "status": "PASS"
+        },
+        "T8.C14": {
+          "applicable": true,
+          "reason": "No formally gated matched post-route EvaluationResult",
+          "status": "UNAVAILABLE"
+        }
+      },
+      "design_id": "counter_12",
+      "evidence": [
+        {
+          "path": "evidence/syntax_truncation/candidate.v",
+          "sha256": "2c6399daaa99db9b00691a78327868211188b7b2243dc2f60fd5dcea91321d7d"
+        },
+        {
+          "path": "evidence/syntax_truncation/compilation/compilation.log",
+          "sha256": "db7ac291740091d9dda2b6af9d19e8718db29ae4cac6576eb82ab06fb1caefc8"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "benchmarks/open_source/rtllm/counter_12/design_description.txt": "7619e91759a69d54556766ecf5d370345a9445d279108aa38700258a9cbdfc0e",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04",
+        "configs/toolchains/openroad_orfs.toml": "73549398608faf8a8fe36079f745344d2074bd237791ee2cd8e69041e4555d32",
+        "physical/openroad/counter_12/config.mk": "4a6aaf02a1d61ba4bbebd675f6638697fb7d01f6b7051ef5b2cb6933a2a08fa2",
+        "physical/openroad/counter_12/constraint.sdc": "ea5827b2eb55245ae31012928e9e97effe0f32e5b99b46dbb0651ea2205b3c9b"
+      },
+      "full_accepted": false,
+      "full_detected_fault": true,
+      "full_gate_executed": false,
+      "known_faulty": true,
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "mutation": "Replace 'endmodule' with ''",
+      "weak_accepted": false,
+      "weak_detected_fault": true,
+      "weak_elapsed_seconds": 0.104336
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.114488,
+      "candidate_sha256": "401d0da8c8f44159f430b118022b3359cd56b57bac4c645202dd46ea17f4cbae",
+      "case_id": "wrong_modulus",
+      "checks": {
+        "T1.C1": {
+          "applicable": true,
+          "candidate_interface": {
+            "clk": {
+              "direction": "input",
+              "width": 1
+            },
+            "out": {
+              "direction": "output",
+              "width": 4
+            },
+            "rst_n": {
+              "direction": "input",
+              "width": 1
+            },
+            "valid_count": {
+              "direction": "input",
+              "width": 1
+            }
+          },
+          "reference_interface": {
+            "clk": {
+              "direction": "input",
+              "width": 1
+            },
+            "out": {
+              "direction": "output",
+              "width": 4
+            },
+            "rst_n": {
+              "direction": "input",
+              "width": 1
+            },
+            "valid_count": {
+              "direction": "input",
+              "width": 1
+            }
+          },
+          "scope": "Specification, manifest, golden, candidate provenance, testbench, physical config/pins/SDC hashes and top port widths/directions",
+          "status": "PASS"
+        },
+        "T2.C2": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T2.C3": {
+          "applicable": true,
+          "reason": null,
+          "scope": "Yosys structural lint only; no style completeness claim",
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T3.C4": {
+          "applicable": true,
+          "reason": null,
+          "status": "FAIL",
+          "tool_status": "FAIL"
+        },
+        "T3.C5": {
+          "applicable": true,
+          "reason": "No dedicated assertion/coverage harness and goals configured",
+          "status": "UNAVAILABLE"
+        },
+        "T4.C6": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "NOT_RUN"
+        },
+        "T5.C7": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "NOT_RUN"
+        },
+        "T5.C8": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C10": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C9": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C11": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C12": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T8.C13": {
+          "applicable": true,
+          "case_wall_budget_seconds": 480,
+          "observed_case_wall_seconds": 0.210521,
+          "per_stage_timeout_seconds": 60,
+          "scope": "Local elapsed runtime and subprocess timeout limits; memory/GPU and monetary cost unavailable",
+          "status": "PASS"
+        },
+        "T8.C14": {
+          "applicable": true,
+          "reason": "No formally gated matched post-route EvaluationResult",
+          "status": "UNAVAILABLE"
+        }
+      },
+      "design_id": "counter_12",
+      "evidence": [
+        {
+          "path": "evidence/wrong_modulus/candidate.v",
+          "sha256": "401d0da8c8f44159f430b118022b3359cd56b57bac4c645202dd46ea17f4cbae"
+        },
+        {
+          "path": "evidence/wrong_modulus/candidate_ports.log",
+          "sha256": "9d29399e538c221f68696d032059eb9fc79fb1ca2c2268bb08a70691de3862fd"
+        },
+        {
+          "path": "evidence/wrong_modulus/candidate_ports.ys",
+          "sha256": "6ff0eabbf13c46595cc0e01acc765ac57627f61439bd832dec514cb3f6772d18"
+        },
+        {
+          "path": "evidence/wrong_modulus/compilation/compilation.log",
+          "sha256": "a92044c23d35dc4995372854d41931da2c37668cdfbee2bc4a041139e1169c16"
+        },
+        {
+          "path": "evidence/wrong_modulus/lint/structural_lint.log",
+          "sha256": "aeeb6dc4bc2615822420206b312968002e13db6efb6c6f81dfe6b996ed311ab0"
+        },
+        {
+          "path": "evidence/wrong_modulus/lint.ys",
+          "sha256": "39562061f63382dedafb9347f189be714dd0b0562d6bab39286c16a4edd4771c"
+        },
+        {
+          "path": "evidence/wrong_modulus/reference_ports.log",
+          "sha256": "ab0004084918b032a493355118b02dfb563bb122772f9f65f2c94f5137420cb5"
+        },
+        {
+          "path": "evidence/wrong_modulus/reference_ports.ys",
+          "sha256": "e1c2932a615ccbc4ce865fc923865c222d82ed1e1db6341ea7bfc929b790962c"
+        },
+        {
+          "path": "evidence/wrong_modulus/simulation/simulation_compile.log",
+          "sha256": "31f4deef5160a1a21ede18a74d18eb158d59082efc5c2a4b2c8683082af3f93b"
+        },
+        {
+          "path": "evidence/wrong_modulus/simulation/simulation_run.log",
+          "sha256": "7f97686f909f4434b65c934dc40e3027000a7d23ba61e1c19e5aadeae11dae4d"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "benchmarks/open_source/rtllm/counter_12/design_description.txt": "7619e91759a69d54556766ecf5d370345a9445d279108aa38700258a9cbdfc0e",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04",
+        "configs/toolchains/openroad_orfs.toml": "73549398608faf8a8fe36079f745344d2074bd237791ee2cd8e69041e4555d32",
+        "physical/openroad/counter_12/config.mk": "4a6aaf02a1d61ba4bbebd675f6638697fb7d01f6b7051ef5b2cb6933a2a08fa2",
+        "physical/openroad/counter_12/constraint.sdc": "ea5827b2eb55245ae31012928e9e97effe0f32e5b99b46dbb0651ea2205b3c9b"
+      },
+      "full_accepted": false,
+      "full_detected_fault": true,
+      "full_gate_executed": false,
+      "known_faulty": true,
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "mutation": "Replace \"out == 4'd11\" with \"out == 4'd10\"",
+      "weak_accepted": false,
+      "weak_detected_fault": true,
+      "weak_elapsed_seconds": 0.095808
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.066568,
+      "candidate_sha256": "ca784260d52984ac2ea7347de0fc08eece740a14e0a2e63633233ec503798b9e",
+      "case_id": "wrong_reset",
+      "checks": {
+        "T1.C1": {
+          "applicable": true,
+          "candidate_interface": {
+            "clk": {
+              "direction": "input",
+              "width": 1
+            },
+            "out": {
+              "direction": "output",
+              "width": 4
+            },
+            "rst_n": {
+              "direction": "input",
+              "width": 1
+            },
+            "valid_count": {
+              "direction": "input",
+              "width": 1
+            }
+          },
+          "reference_interface": {
+            "clk": {
+              "direction": "input",
+              "width": 1
+            },
+            "out": {
+              "direction": "output",
+              "width": 4
+            },
+            "rst_n": {
+              "direction": "input",
+              "width": 1
+            },
+            "valid_count": {
+              "direction": "input",
+              "width": 1
+            }
+          },
+          "scope": "Specification, manifest, golden, candidate provenance, testbench, physical config/pins/SDC hashes and top port widths/directions",
+          "status": "PASS"
+        },
+        "T2.C2": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T2.C3": {
+          "applicable": true,
+          "reason": null,
+          "scope": "Yosys structural lint only; no style completeness claim",
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T3.C4": {
+          "applicable": true,
+          "reason": null,
+          "status": "FAIL",
+          "tool_status": "FAIL"
+        },
+        "T3.C5": {
+          "applicable": true,
+          "reason": "No dedicated assertion/coverage harness and goals configured",
+          "status": "UNAVAILABLE"
+        },
+        "T4.C6": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "NOT_RUN"
+        },
+        "T5.C7": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "NOT_RUN"
+        },
+        "T5.C8": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C10": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C9": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C11": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C12": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T8.C13": {
+          "applicable": true,
+          "case_wall_budget_seconds": 480,
+          "observed_case_wall_seconds": 0.159129,
+          "per_stage_timeout_seconds": 60,
+          "scope": "Local elapsed runtime and subprocess timeout limits; memory/GPU and monetary cost unavailable",
+          "status": "PASS"
+        },
+        "T8.C14": {
+          "applicable": true,
+          "reason": "No formally gated matched post-route EvaluationResult",
+          "status": "UNAVAILABLE"
+        }
+      },
+      "design_id": "counter_12",
+      "evidence": [
+        {
+          "path": "evidence/wrong_reset/candidate.v",
+          "sha256": "ca784260d52984ac2ea7347de0fc08eece740a14e0a2e63633233ec503798b9e"
+        },
+        {
+          "path": "evidence/wrong_reset/candidate_ports.log",
+          "sha256": "3ef5a1e4456946937eb383b53a001df1a09b112f02bc7d3774beb4dade9c8b47"
+        },
+        {
+          "path": "evidence/wrong_reset/candidate_ports.ys",
+          "sha256": "90e2e6c94aec4f39ae32f6a7bdc8d4507436f589caa0b1f764d494179c250911"
+        },
+        {
+          "path": "evidence/wrong_reset/compilation/compilation.log",
+          "sha256": "e3b6cc3debc5bcac421cacc51b1c238d5a30cb350043b437c405ad5f4383c432"
+        },
+        {
+          "path": "evidence/wrong_reset/lint/structural_lint.log",
+          "sha256": "63d88ba2c1613e43d2be154ff0c9683418088c8af5d69c1f56142a056c26a055"
+        },
+        {
+          "path": "evidence/wrong_reset/lint.ys",
+          "sha256": "0b48807a9466127f15fefd1e424a8ac5fe85b072803289daa32e0930add38e26"
+        },
+        {
+          "path": "evidence/wrong_reset/reference_ports.log",
+          "sha256": "1543ec8537c692166ce476e42ead9c121715e996282849c32f1ed656a5c01504"
+        },
+        {
+          "path": "evidence/wrong_reset/reference_ports.ys",
+          "sha256": "9cc3763264f7792956d19a061c91fd115792b5f6c7a8b9e8156ac401553b11a7"
+        },
+        {
+          "path": "evidence/wrong_reset/simulation/simulation_compile.log",
+          "sha256": "4c513c8b023be98a16ad68c5cdba9e234ef268a7d64476f71704bb81ff0b323c"
+        },
+        {
+          "path": "evidence/wrong_reset/simulation/simulation_run.log",
+          "sha256": "07da2810792bfcdbef60e84af5570fe2f81853c5cbdcc92734d34a4ba8ee027a"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "benchmarks/open_source/rtllm/counter_12/design_description.txt": "7619e91759a69d54556766ecf5d370345a9445d279108aa38700258a9cbdfc0e",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04",
+        "configs/toolchains/openroad_orfs.toml": "73549398608faf8a8fe36079f745344d2074bd237791ee2cd8e69041e4555d32",
+        "physical/openroad/counter_12/config.mk": "4a6aaf02a1d61ba4bbebd675f6638697fb7d01f6b7051ef5b2cb6933a2a08fa2",
+        "physical/openroad/counter_12/constraint.sdc": "ea5827b2eb55245ae31012928e9e97effe0f32e5b99b46dbb0651ea2205b3c9b"
+      },
+      "full_accepted": false,
+      "full_detected_fault": true,
+      "full_gate_executed": false,
+      "known_faulty": true,
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "mutation": "Replace \"out <= 4'b0000\" with \"out <= 4'b0001\"",
+      "weak_accepted": false,
+      "weak_detected_fault": true,
+      "weak_elapsed_seconds": 0.092343
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.064421,
+      "candidate_sha256": "c7c5a42a122b7e3f0af56f2262ed5d179381f8e00fc9e3bb327294a812e8855b",
+      "case_id": "ignore_enable",
+      "checks": {
+        "T1.C1": {
+          "applicable": true,
+          "candidate_interface": {
+            "clk": {
+              "direction": "input",
+              "width": 1
+            },
+            "out": {
+              "direction": "output",
+              "width": 4
+            },
+            "rst_n": {
+              "direction": "input",
+              "width": 1
+            },
+            "valid_count": {
+              "direction": "input",
+              "width": 1
+            }
+          },
+          "reference_interface": {
+            "clk": {
+              "direction": "input",
+              "width": 1
+            },
+            "out": {
+              "direction": "output",
+              "width": 4
+            },
+            "rst_n": {
+              "direction": "input",
+              "width": 1
+            },
+            "valid_count": {
+              "direction": "input",
+              "width": 1
+            }
+          },
+          "scope": "Specification, manifest, golden, candidate provenance, testbench, physical config/pins/SDC hashes and top port widths/directions",
+          "status": "PASS"
+        },
+        "T2.C2": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T2.C3": {
+          "applicable": true,
+          "reason": null,
+          "scope": "Yosys structural lint only; no style completeness claim",
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T3.C4": {
+          "applicable": true,
+          "reason": null,
+          "status": "FAIL",
+          "tool_status": "FAIL"
+        },
+        "T3.C5": {
+          "applicable": true,
+          "reason": "No dedicated assertion/coverage harness and goals configured",
+          "status": "UNAVAILABLE"
+        },
+        "T4.C6": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "NOT_RUN"
+        },
+        "T5.C7": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "NOT_RUN"
+        },
+        "T5.C8": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C10": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C9": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C11": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C12": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T8.C13": {
+          "applicable": true,
+          "case_wall_budget_seconds": 480,
+          "observed_case_wall_seconds": 0.231542,
+          "per_stage_timeout_seconds": 60,
+          "scope": "Local elapsed runtime and subprocess timeout limits; memory/GPU and monetary cost unavailable",
+          "status": "PASS"
+        },
+        "T8.C14": {
+          "applicable": true,
+          "reason": "No formally gated matched post-route EvaluationResult",
+          "status": "UNAVAILABLE"
+        }
+      },
+      "design_id": "counter_12",
+      "evidence": [
+        {
+          "path": "evidence/ignore_enable/candidate.v",
+          "sha256": "c7c5a42a122b7e3f0af56f2262ed5d179381f8e00fc9e3bb327294a812e8855b"
+        },
+        {
+          "path": "evidence/ignore_enable/candidate_ports.log",
+          "sha256": "1b478a2b9a2c8607609cca28bb101c02765815543dd7b4bd162bc9f3742c8828"
+        },
+        {
+          "path": "evidence/ignore_enable/candidate_ports.ys",
+          "sha256": "e267b6bb8d6fba85becc0baf1546f7091dc10075b476a74027bd7d66dbe28b6e"
+        },
+        {
+          "path": "evidence/ignore_enable/compilation/compilation.log",
+          "sha256": "a937f98f07906d32efa284690dc419926c9905843525cfc341cde01b62c243d9"
+        },
+        {
+          "path": "evidence/ignore_enable/lint/structural_lint.log",
+          "sha256": "258303d5c4a0ae065833482598654d3251cfcbca348c0152fc7e91365ee699cc"
+        },
+        {
+          "path": "evidence/ignore_enable/lint.ys",
+          "sha256": "d4dabcd742a756e07e0c9ef5de35906764344cbee57656245f5db35402978df8"
+        },
+        {
+          "path": "evidence/ignore_enable/reference_ports.log",
+          "sha256": "3a67425aa9c3320679f2595a07b84822a9d0efaf69f151ea67257792cc83d44b"
+        },
+        {
+          "path": "evidence/ignore_enable/reference_ports.ys",
+          "sha256": "d861b38f419a9d41bc75fc3416f8002927ec43ff187468b655bcfa30d9a46632"
+        },
+        {
+          "path": "evidence/ignore_enable/simulation/simulation_compile.log",
+          "sha256": "e449cf6a9b64332f70ba30c5290062d36119fb6adf05c18bd63efbf1c6bea53d"
+        },
+        {
+          "path": "evidence/ignore_enable/simulation/simulation_run.log",
+          "sha256": "c53d8ed8dbd2d1ba06eddbd3b09d2021de6c8861604bfb658817d43e1aa0461e"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "benchmarks/open_source/rtllm/counter_12/design_description.txt": "7619e91759a69d54556766ecf5d370345a9445d279108aa38700258a9cbdfc0e",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04",
+        "configs/toolchains/openroad_orfs.toml": "73549398608faf8a8fe36079f745344d2074bd237791ee2cd8e69041e4555d32",
+        "physical/openroad/counter_12/config.mk": "4a6aaf02a1d61ba4bbebd675f6638697fb7d01f6b7051ef5b2cb6933a2a08fa2",
+        "physical/openroad/counter_12/constraint.sdc": "ea5827b2eb55245ae31012928e9e97effe0f32e5b99b46dbb0651ea2205b3c9b"
+      },
+      "full_accepted": false,
+      "full_detected_fault": true,
+      "full_gate_executed": false,
+      "known_faulty": true,
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "mutation": "Replace 'else if (valid_count)' with \"else if (1'b1)\"",
+      "weak_accepted": false,
+      "weak_detected_fault": true,
+      "weak_elapsed_seconds": 0.166844
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.099251,
+      "candidate_sha256": "213e5565efc55023d2e58a891824abd4a383844851ebc2c83e06bd2c8c521660",
+      "case_id": "wrong_hold",
+      "checks": {
+        "T1.C1": {
+          "applicable": true,
+          "candidate_interface": {
+            "clk": {
+              "direction": "input",
+              "width": 1
+            },
+            "out": {
+              "direction": "output",
+              "width": 4
+            },
+            "rst_n": {
+              "direction": "input",
+              "width": 1
+            },
+            "valid_count": {
+              "direction": "input",
+              "width": 1
+            }
+          },
+          "reference_interface": {
+            "clk": {
+              "direction": "input",
+              "width": 1
+            },
+            "out": {
+              "direction": "output",
+              "width": 4
+            },
+            "rst_n": {
+              "direction": "input",
+              "width": 1
+            },
+            "valid_count": {
+              "direction": "input",
+              "width": 1
+            }
+          },
+          "scope": "Specification, manifest, golden, candidate provenance, testbench, physical config/pins/SDC hashes and top port widths/directions",
+          "status": "PASS"
+        },
+        "T2.C2": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T2.C3": {
+          "applicable": true,
+          "reason": null,
+          "scope": "Yosys structural lint only; no style completeness claim",
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T3.C4": {
+          "applicable": true,
+          "reason": null,
+          "status": "FAIL",
+          "tool_status": "FAIL"
+        },
+        "T3.C5": {
+          "applicable": true,
+          "reason": "No dedicated assertion/coverage harness and goals configured",
+          "status": "UNAVAILABLE"
+        },
+        "T4.C6": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "NOT_RUN"
+        },
+        "T5.C7": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "NOT_RUN"
+        },
+        "T5.C8": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C10": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C9": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C11": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C12": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T8.C13": {
+          "applicable": true,
+          "case_wall_budget_seconds": 480,
+          "observed_case_wall_seconds": 0.462779,
+          "per_stage_timeout_seconds": 60,
+          "scope": "Local elapsed runtime and subprocess timeout limits; memory/GPU and monetary cost unavailable",
+          "status": "PASS"
+        },
+        "T8.C14": {
+          "applicable": true,
+          "reason": "No formally gated matched post-route EvaluationResult",
+          "status": "UNAVAILABLE"
+        }
+      },
+      "design_id": "counter_12",
+      "evidence": [
+        {
+          "path": "evidence/wrong_hold/candidate.v",
+          "sha256": "213e5565efc55023d2e58a891824abd4a383844851ebc2c83e06bd2c8c521660"
+        },
+        {
+          "path": "evidence/wrong_hold/candidate_ports.log",
+          "sha256": "70cf684be5dfe3a3701767087167737a6454a441e53f48815c164a64679c4d20"
+        },
+        {
+          "path": "evidence/wrong_hold/candidate_ports.ys",
+          "sha256": "1e9c4b30fe57ec2c3cd95d09e5bf7688b74198aaf4bdc25a04f08b5df0632979"
+        },
+        {
+          "path": "evidence/wrong_hold/compilation/compilation.log",
+          "sha256": "ec5bf50151420fed69fdc1d2847e612de24ef2136297fa96efcd71818960b5bf"
+        },
+        {
+          "path": "evidence/wrong_hold/lint/structural_lint.log",
+          "sha256": "9b64bb2247596516cfb3896e79a1712e93fcc9475edc23c504951f4a81e87420"
+        },
+        {
+          "path": "evidence/wrong_hold/lint.ys",
+          "sha256": "453220839d1bf17266447a789394468403f5a11688b09f95642fa9d91041b182"
+        },
+        {
+          "path": "evidence/wrong_hold/reference_ports.log",
+          "sha256": "8160ebfe8381592e3822c3cedcb5775cffc072e8375cd47bd1c8e6bf64c55b07"
+        },
+        {
+          "path": "evidence/wrong_hold/reference_ports.ys",
+          "sha256": "9f3948b1926ac28d92bbe69a8e216910088de30b04c84d4dd3f145064d06c661"
+        },
+        {
+          "path": "evidence/wrong_hold/simulation/simulation_compile.log",
+          "sha256": "2799440b6d2d00f0b6570c0f40297ffc0202a1a68905a0836acac6633996c3bc"
+        },
+        {
+          "path": "evidence/wrong_hold/simulation/simulation_run.log",
+          "sha256": "25758edf7947547fe123380b9491786e85c95f493bd076ff51790f4f35bb777e"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "benchmarks/open_source/rtllm/counter_12/design_description.txt": "7619e91759a69d54556766ecf5d370345a9445d279108aa38700258a9cbdfc0e",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04",
+        "configs/toolchains/openroad_orfs.toml": "73549398608faf8a8fe36079f745344d2074bd237791ee2cd8e69041e4555d32",
+        "physical/openroad/counter_12/config.mk": "4a6aaf02a1d61ba4bbebd675f6638697fb7d01f6b7051ef5b2cb6933a2a08fa2",
+        "physical/openroad/counter_12/constraint.sdc": "ea5827b2eb55245ae31012928e9e97effe0f32e5b99b46dbb0651ea2205b3c9b"
+      },
+      "full_accepted": false,
+      "full_detected_fault": true,
+      "full_gate_executed": false,
+      "known_faulty": true,
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "mutation": "Replace 'out <= out;' with 'out <= out + 1;'",
+      "weak_accepted": false,
+      "weak_detected_fault": true,
+      "weak_elapsed_seconds": 0.363393
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.240493,
+      "candidate_sha256": "61513f9301089b50e238d074b8ab269492ee3e1c7cda24df4245b5342d91f9d4",
+      "case_id": "preserved_counter_control",
+      "checks": {
+        "T1.C1": {
+          "applicable": true,
+          "candidate_interface": {
+            "clk": {
+              "direction": "input",
+              "width": 1
+            },
+            "out": {
+              "direction": "output",
+              "width": 4
+            },
+            "rst_n": {
+              "direction": "input",
+              "width": 1
+            },
+            "valid_count": {
+              "direction": "input",
+              "width": 1
+            }
+          },
+          "reference_interface": {
+            "clk": {
+              "direction": "input",
+              "width": 1
+            },
+            "out": {
+              "direction": "output",
+              "width": 4
+            },
+            "rst_n": {
+              "direction": "input",
+              "width": 1
+            },
+            "valid_count": {
+              "direction": "input",
+              "width": 1
+            }
+          },
+          "scope": "Specification, manifest, golden, candidate provenance, testbench, physical config/pins/SDC hashes and top port widths/directions",
+          "status": "PASS"
+        },
+        "T2.C2": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T2.C3": {
+          "applicable": true,
+          "reason": null,
+          "scope": "Yosys structural lint only; no style completeness claim",
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T3.C4": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T3.C5": {
+          "applicable": true,
+          "reason": "No dedicated assertion/coverage harness and goals configured",
+          "status": "UNAVAILABLE"
+        },
+        "T4.C6": {
+          "applicable": true,
+          "reason": "EQY executable not found",
+          "status": "UNAVAILABLE",
+          "tool_status": "UNAVAILABLE"
+        },
+        "T5.C7": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T5.C8": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C10": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C9": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C11": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C12": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T8.C13": {
+          "applicable": true,
+          "case_wall_budget_seconds": 480,
+          "observed_case_wall_seconds": 0.327374,
+          "per_stage_timeout_seconds": 60,
+          "scope": "Local elapsed runtime and subprocess timeout limits; memory/GPU and monetary cost unavailable",
+          "status": "PASS"
+        },
+        "T8.C14": {
+          "applicable": true,
+          "reason": "No formally gated matched post-route EvaluationResult",
+          "status": "UNAVAILABLE"
+        }
+      },
+      "design_id": "counter_12",
+      "evidence": [
+        {
+          "path": "evidence/preserved_counter_control/candidate.v",
+          "sha256": "61513f9301089b50e238d074b8ab269492ee3e1c7cda24df4245b5342d91f9d4"
+        },
+        {
+          "path": "evidence/preserved_counter_control/candidate_ports.log",
+          "sha256": "503c799ff5b1eb96d79da35f87c4831c89ffbd4cc9575c29d634cc91cc1dfa67"
+        },
+        {
+          "path": "evidence/preserved_counter_control/candidate_ports.ys",
+          "sha256": "b546c6a740a0c3ee67785bcba801f23f868d2d063259ea4db73c0678ef17db25"
+        },
+        {
+          "path": "evidence/preserved_counter_control/compilation/compilation.log",
+          "sha256": "4e805cea4ab75271abb321fb8317e05fb9883427f043e5c40b56c0ac6f2ad001"
+        },
+        {
+          "path": "evidence/preserved_counter_control/lint/structural_lint.log",
+          "sha256": "a9bed654b6bce14208f12ff8fbfdb4f65b601c44c664ad6726d19220b4d5f192"
+        },
+        {
+          "path": "evidence/preserved_counter_control/lint.ys",
+          "sha256": "42e7db152235b5c81c52fdcdad98b04ec3d56c1e2ae000b7af908c52bd15da78"
+        },
+        {
+          "path": "evidence/preserved_counter_control/reference_ports.log",
+          "sha256": "6ca98c24ce7f6df1b1d9838105529d748d70003e3b99220c855e74b323ba48b1"
+        },
+        {
+          "path": "evidence/preserved_counter_control/reference_ports.ys",
+          "sha256": "060db9d0cb2e3599170b3a3699f284657468982713b9a17c0c25437769ab5fd7"
+        },
+        {
+          "path": "evidence/preserved_counter_control/simulation/simulation_compile.log",
+          "sha256": "14a1a14ae579e0340953ab2b5a9b7f4648b231a7b9c7e28e8954ab82993389fa"
+        },
+        {
+          "path": "evidence/preserved_counter_control/simulation/simulation_run.log",
+          "sha256": "31e7d7d37d648e22f25b12e21e7a83cec68c7f9be262978f044afe9ceecaf02b"
+        },
+        {
+          "path": "evidence/preserved_counter_control/synthesis/generic_synthesis.log",
+          "sha256": "055084a73635d9db33783fc0fe5e1b4ad72ce4e7399e55c9a7342e8cfe7a1fad"
+        },
+        {
+          "path": "evidence/preserved_counter_control/synthesis/generic_synthesis.ys",
+          "sha256": "aeaa651ea5edfd68caf81578a91205562473c86457dd872c984b7640e29ad935"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "benchmarks/open_source/rtllm/counter_12/design_description.txt": "7619e91759a69d54556766ecf5d370345a9445d279108aa38700258a9cbdfc0e",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04",
+        "configs/toolchains/openroad_orfs.toml": "73549398608faf8a8fe36079f745344d2074bd237791ee2cd8e69041e4555d32",
+        "physical/openroad/counter_12/config.mk": "4a6aaf02a1d61ba4bbebd675f6638697fb7d01f6b7051ef5b2cb6933a2a08fa2",
+        "physical/openroad/counter_12/constraint.sdc": "ea5827b2eb55245ae31012928e9e97effe0f32e5b99b46dbb0651ea2205b3c9b"
+      },
+      "full_accepted": false,
+      "full_detected_fault": false,
+      "full_gate_executed": false,
+      "known_faulty": false,
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "mutation": "Unmodified historical candidate control",
+      "weak_accepted": true,
+      "weak_detected_fault": false,
+      "weak_elapsed_seconds": 0.08661
+    },
+    {
+      "additional_gate_elapsed_seconds": 1.068041,
+      "candidate_sha256": "edfbac632f8c510edc0fc4b7c39f27b252fcff70f6f134545e2965c0e989a48b",
+      "case_id": "rare_alu_fault",
+      "checks": {
+        "T1.C1": {
+          "applicable": true,
+          "candidate_interface": {
+            "Oper": {
+              "direction": "input",
+              "width": 3
+            },
+            "a": {
+              "direction": "input",
+              "width": 64
+            },
+            "b": {
+              "direction": "input",
+              "width": 64
+            },
+            "sum": {
+              "direction": "output",
+              "width": 64
+            }
+          },
+          "reference_interface": {
+            "Oper": {
+              "direction": "input",
+              "width": 3
+            },
+            "a": {
+              "direction": "input",
+              "width": 64
+            },
+            "b": {
+              "direction": "input",
+              "width": 64
+            },
+            "sum": {
+              "direction": "output",
+              "width": 64
+            }
+          },
+          "scope": "Specification, manifest, golden, candidate provenance, testbench, physical config/pins/SDC hashes and top port widths/directions",
+          "status": "PASS"
+        },
+        "T2.C2": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T2.C3": {
+          "applicable": true,
+          "reason": null,
+          "scope": "Yosys structural lint only; no style completeness claim",
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T3.C4": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T3.C5": {
+          "applicable": true,
+          "reason": "No dedicated assertion/coverage harness and goals configured",
+          "status": "UNAVAILABLE"
+        },
+        "T4.C6": {
+          "applicable": true,
+          "reason": "EQY executable not found",
+          "status": "UNAVAILABLE",
+          "tool_status": "UNAVAILABLE"
+        },
+        "T5.C7": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T5.C8": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C10": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C9": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C11": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C12": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T8.C13": {
+          "applicable": true,
+          "case_wall_budget_seconds": 480,
+          "observed_case_wall_seconds": 1.268232,
+          "per_stage_timeout_seconds": 60,
+          "scope": "Local elapsed runtime and subprocess timeout limits; memory/GPU and monetary cost unavailable",
+          "status": "PASS"
+        },
+        "T8.C14": {
+          "applicable": true,
+          "reason": "No formally gated matched post-route EvaluationResult",
+          "status": "UNAVAILABLE"
+        }
+      },
+      "constructive_counterexample": {
+        "a_hex": "deadbeefcafef00d",
+        "b_hex": "13579bdf2468ace0",
+        "basis": "Injected arithmetic fault; witness is not a formal proof run",
+        "mutant_sum_hex": "0000000000000000",
+        "opcode": 0,
+        "reference_sum_hex": "f2055aceef679ced"
+      },
+      "design_id": "rtlopt_alu64",
+      "evidence": [
+        {
+          "path": "evidence/rare_alu_fault/candidate.v",
+          "sha256": "edfbac632f8c510edc0fc4b7c39f27b252fcff70f6f134545e2965c0e989a48b"
+        },
+        {
+          "path": "evidence/rare_alu_fault/candidate_ports.log",
+          "sha256": "cc6abbc3cfd5334eff4b6593cb9e328e44719a226d8fe7d4c8c8648f14ddcddf"
+        },
+        {
+          "path": "evidence/rare_alu_fault/candidate_ports.ys",
+          "sha256": "09a259507663404dea2268243d5210fcaae733a8dd0ad9645c370e230b198e8b"
+        },
+        {
+          "path": "evidence/rare_alu_fault/compilation/compilation.log",
+          "sha256": "97c06eae0fa681b31fee275c274ea2a25bc2b2e7dea4ecfa875b612f009d9503"
+        },
+        {
+          "path": "evidence/rare_alu_fault/lint/structural_lint.log",
+          "sha256": "75882b46e721d06db08714675fb9c0696ab9508e5fb055c19035dd60ac96fac0"
+        },
+        {
+          "path": "evidence/rare_alu_fault/lint.ys",
+          "sha256": "48e843cae2a565582a57441031e8e99526358c1666b4cc5d3a79ccc85167e9e9"
+        },
+        {
+          "path": "evidence/rare_alu_fault/reference_ports.log",
+          "sha256": "db340d5ff0cfd3b19140d0dbcfd9c148bf78c536e8f9808d5a0b254e20aaed2c"
+        },
+        {
+          "path": "evidence/rare_alu_fault/reference_ports.ys",
+          "sha256": "44f550e880c6bd1e0a7e6c6d6b1cc9073fc27f073678868b46e998ab8fd0817e"
+        },
+        {
+          "path": "evidence/rare_alu_fault/simulation/simulation_compile.log",
+          "sha256": "dd8d482d4fac3c4aa5e10458635c88adb28f538d1b30196f2fd240b436af29b1"
+        },
+        {
+          "path": "evidence/rare_alu_fault/simulation/simulation_run.log",
+          "sha256": "4c8e7a40d8a8cba4d974563f1e39b79d55d1b103ef4dbe51717f279b1d8efda6"
+        },
+        {
+          "path": "evidence/rare_alu_fault/synthesis/generic_synthesis.log",
+          "sha256": "4d0bd3ecca2172f9b80640cf5ec7593b188659187ab083a863362d8843c00a7f"
+        },
+        {
+          "path": "evidence/rare_alu_fault/synthesis/generic_synthesis.ys",
+          "sha256": "60a9f7d47f4ab67b905d9335f6c15749691a8d49aa8f33bdfb211593084dbe13"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtlopt/alu_64bit/alu_64bit.v": "ebeb308e82a39e2c12b45a87466638240f0a079f1d0e3ee2bf38c55e687a09f6",
+        "benchmarks/open_source/rtlopt/alu_64bit/alu_64bit_tb.v": "0979078427383554a44b4edc4d066f437eaf2b026a9398811c19885fb603e94f",
+        "benchmarks/open_source/rtlopt/alu_64bit/design.toml": "b9ab1bac2557a5f05342ca630802cb2826614b1677eb3b74cb2988c7083669fb",
+        "benchmarks/open_source/rtlopt/alu_64bit/spec.md": "c97a2c69126e52865b3f94cf37b81e106bfeb960727b1b21d53f5e854448cc4a",
+        "configs/toolchains/rtlopt_alu64_orfs.toml": "3f2fa402f5f68abb699d8382ac148ebbf8a0e3f8face8e19f338be8271394d44",
+        "physical/openroad/rtlopt_alu64/config.mk": "a5554f0d84f6e6cdb82f68cdb4fe606365ca5a2d12cebbc7340ad2719357878c",
+        "physical/openroad/rtlopt_alu64/constraint.sdc": "3c23bcc6fa4638dd58f97bbd1ed1158a688c4877c6453134cf6e1fbb38bcbc38"
+      },
+      "full_accepted": false,
+      "full_detected_fault": false,
+      "full_gate_executed": false,
+      "known_faulty": true,
+      "manifest": "benchmarks/open_source/rtlopt/alu_64bit/design.toml",
+      "mutation": "if (a == 64'hdeadbeefcafef00d && b == 64'h13579bdf2468ace0 && Oper == 0) sum = 0;",
+      "weak_accepted": true,
+      "weak_detected_fault": false,
+      "weak_elapsed_seconds": 0.199932
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.907127,
+      "candidate_sha256": "66797c072ec2b2893d6b27b5503fdaa9dd6c3b7c37726a766e986908c1015a16",
+      "case_id": "preserved_alu_control",
+      "checks": {
+        "T1.C1": {
+          "applicable": true,
+          "candidate_interface": {
+            "Oper": {
+              "direction": "input",
+              "width": 3
+            },
+            "a": {
+              "direction": "input",
+              "width": 64
+            },
+            "b": {
+              "direction": "input",
+              "width": 64
+            },
+            "sum": {
+              "direction": "output",
+              "width": 64
+            }
+          },
+          "reference_interface": {
+            "Oper": {
+              "direction": "input",
+              "width": 3
+            },
+            "a": {
+              "direction": "input",
+              "width": 64
+            },
+            "b": {
+              "direction": "input",
+              "width": 64
+            },
+            "sum": {
+              "direction": "output",
+              "width": 64
+            }
+          },
+          "scope": "Specification, manifest, golden, candidate provenance, testbench, physical config/pins/SDC hashes and top port widths/directions",
+          "status": "PASS"
+        },
+        "T2.C2": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T2.C3": {
+          "applicable": true,
+          "reason": null,
+          "scope": "Yosys structural lint only; no style completeness claim",
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T3.C4": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T3.C5": {
+          "applicable": true,
+          "reason": "No dedicated assertion/coverage harness and goals configured",
+          "status": "UNAVAILABLE"
+        },
+        "T4.C6": {
+          "applicable": true,
+          "reason": "EQY executable not found",
+          "status": "UNAVAILABLE",
+          "tool_status": "UNAVAILABLE"
+        },
+        "T5.C7": {
+          "applicable": true,
+          "reason": null,
+          "status": "PASS",
+          "tool_status": "PASS"
+        },
+        "T5.C8": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C10": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T6.C9": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C11": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T7.C12": {
+          "applicable": true,
+          "reason": "No authorized matched-library, routed/DRC, or representative activity evidence supplied",
+          "status": "UNAVAILABLE"
+        },
+        "T8.C13": {
+          "applicable": true,
+          "case_wall_budget_seconds": 480,
+          "observed_case_wall_seconds": 1.17403,
+          "per_stage_timeout_seconds": 60,
+          "scope": "Local elapsed runtime and subprocess timeout limits; memory/GPU and monetary cost unavailable",
+          "status": "PASS"
+        },
+        "T8.C14": {
+          "applicable": true,
+          "reason": "No formally gated matched post-route EvaluationResult",
+          "status": "UNAVAILABLE"
+        }
+      },
+      "design_id": "rtlopt_alu64",
+      "evidence": [
+        {
+          "path": "evidence/preserved_alu_control/candidate.v",
+          "sha256": "66797c072ec2b2893d6b27b5503fdaa9dd6c3b7c37726a766e986908c1015a16"
+        },
+        {
+          "path": "evidence/preserved_alu_control/candidate_ports.log",
+          "sha256": "d302e5a82715df7db6a0be2960f71f0b459af98470c4aedf96a6856289903257"
+        },
+        {
+          "path": "evidence/preserved_alu_control/candidate_ports.ys",
+          "sha256": "9ceb964952c15ec7485d8c64a30c9162967a6e26c76a9980d0f8f6c089bc32b4"
+        },
+        {
+          "path": "evidence/preserved_alu_control/compilation/compilation.log",
+          "sha256": "3f3591009e82714bd834774620fcc4937379d36d085c8f75dc36582ffeed7713"
+        },
+        {
+          "path": "evidence/preserved_alu_control/lint/structural_lint.log",
+          "sha256": "325718d55a44fd26d1f86ae00c9799fae6f81d6704c7783aa7d4e51fabb46e02"
+        },
+        {
+          "path": "evidence/preserved_alu_control/lint.ys",
+          "sha256": "893277da0883201a986cb594dc87ae9686fb5db8d2def7dc05213c0e12e5c1b1"
+        },
+        {
+          "path": "evidence/preserved_alu_control/reference_ports.log",
+          "sha256": "021fd9d8d0518157f151eb6c3eff85f7358363aa721ec0f4f97c21dd09a9e9fa"
+        },
+        {
+          "path": "evidence/preserved_alu_control/reference_ports.ys",
+          "sha256": "3bf8e66c62e3a6316d198a2807f3d4d018055e94fde4d2523b8458010626d8b6"
+        },
+        {
+          "path": "evidence/preserved_alu_control/simulation/simulation_compile.log",
+          "sha256": "0fcb9e9998d922d659dbcd9e1e08da7f8a6ba80f1ff68e5702147ad71279952d"
+        },
+        {
+          "path": "evidence/preserved_alu_control/simulation/simulation_run.log",
+          "sha256": "49b8892cd602a1f3eb7efd1946a044612836a2ed397b39c1c6cde98b10a15d5b"
+        },
+        {
+          "path": "evidence/preserved_alu_control/synthesis/generic_synthesis.log",
+          "sha256": "2c13286653126cf37da436036caa14b358db93130bcabae87dce2c90350a3b4f"
+        },
+        {
+          "path": "evidence/preserved_alu_control/synthesis/generic_synthesis.ys",
+          "sha256": "b6f4551591788e018d001a7f1a5c2f13a0665a2c7212069495aabc0f3d11020e"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtlopt/alu_64bit/alu_64bit.v": "ebeb308e82a39e2c12b45a87466638240f0a079f1d0e3ee2bf38c55e687a09f6",
+        "benchmarks/open_source/rtlopt/alu_64bit/alu_64bit_tb.v": "0979078427383554a44b4edc4d066f437eaf2b026a9398811c19885fb603e94f",
+        "benchmarks/open_source/rtlopt/alu_64bit/design.toml": "b9ab1bac2557a5f05342ca630802cb2826614b1677eb3b74cb2988c7083669fb",
+        "benchmarks/open_source/rtlopt/alu_64bit/spec.md": "c97a2c69126e52865b3f94cf37b81e106bfeb960727b1b21d53f5e854448cc4a",
+        "configs/toolchains/rtlopt_alu64_orfs.toml": "3f2fa402f5f68abb699d8382ac148ebbf8a0e3f8face8e19f338be8271394d44",
+        "physical/openroad/rtlopt_alu64/config.mk": "a5554f0d84f6e6cdb82f68cdb4fe606365ca5a2d12cebbc7340ad2719357878c",
+        "physical/openroad/rtlopt_alu64/constraint.sdc": "3c23bcc6fa4638dd58f97bbd1ed1158a688c4877c6453134cf6e1fbb38bcbc38"
+      },
+      "full_accepted": false,
+      "full_detected_fault": false,
+      "full_gate_executed": false,
+      "known_faulty": false,
+      "manifest": "benchmarks/open_source/rtlopt/alu_64bit/design.toml",
+      "mutation": "Unmodified historical candidate control",
+      "weak_accepted": true,
+      "weak_detected_fault": false,
+      "weak_elapsed_seconds": 0.266615
+    }
+  ],
+  "schema_version": "2.0",
+  "summary": {
+    "additional_gate_elapsed_seconds": 2.560668,
+    "cases": 8,
+    "coverage": {
+      "T1.C1": {
+        "applicable": 8,
+        "fail": 0,
+        "family": "T1",
+        "not_applicable": 0,
+        "not_run": 1,
+        "pass": 7,
+        "unavailable": 0
+      },
+      "T2.C2": {
+        "applicable": 8,
+        "fail": 1,
+        "family": "T2",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 7,
+        "unavailable": 0
+      },
+      "T2.C3": {
+        "applicable": 8,
+        "fail": 0,
+        "family": "T2",
+        "not_applicable": 0,
+        "not_run": 1,
+        "pass": 7,
+        "unavailable": 0
+      },
+      "T3.C4": {
+        "applicable": 8,
+        "fail": 4,
+        "family": "T3",
+        "not_applicable": 0,
+        "not_run": 1,
+        "pass": 3,
+        "unavailable": 0
+      },
+      "T3.C5": {
+        "applicable": 8,
+        "fail": 0,
+        "family": "T3",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 8
+      },
+      "T4.C6": {
+        "applicable": 8,
+        "fail": 0,
+        "family": "T4",
+        "not_applicable": 0,
+        "not_run": 5,
+        "pass": 0,
+        "unavailable": 3
+      },
+      "T5.C7": {
+        "applicable": 8,
+        "fail": 0,
+        "family": "T5",
+        "not_applicable": 0,
+        "not_run": 5,
+        "pass": 3,
+        "unavailable": 0
+      },
+      "T5.C8": {
+        "applicable": 8,
+        "fail": 0,
+        "family": "T5",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 8
+      },
+      "T6.C10": {
+        "applicable": 8,
+        "fail": 0,
+        "family": "T6",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 8
+      },
+      "T6.C9": {
+        "applicable": 8,
+        "fail": 0,
+        "family": "T6",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 8
+      },
+      "T7.C11": {
+        "applicable": 8,
+        "fail": 0,
+        "family": "T7",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 8
+      },
+      "T7.C12": {
+        "applicable": 8,
+        "fail": 0,
+        "family": "T7",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 8
+      },
+      "T8.C13": {
+        "applicable": 8,
+        "fail": 0,
+        "family": "T8",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 8,
+        "unavailable": 0
+      },
+      "T8.C14": {
+        "applicable": 8,
+        "fail": 0,
+        "family": "T8",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 8
+      }
+    },
+    "full_detected_faults": 5,
+    "full_detection_rate": 0.8333333333333334,
+    "full_false_acceptance_rate": null,
+    "full_gate_definition": "Every applicable authoritative check PASS; unavailable is a safety block, not detection",
+    "full_gate_executed_faulty_cases": 0,
+    "full_screening_safety_blocks": 8,
+    "kind": "DETERMINISTIC_MUTATION_LOCAL_EDA",
+    "known_faulty_cases": 6,
+    "limitations": [
+      "Authoritative taxonomy supplied by operator; unavailable implementations remain explicitly unavailable",
+      "Deterministic injected faults are not independent optimization trials",
+      "Local simulation false acceptance is measured against known injected fault labels",
+      "No claim that unavailable formal, assertion coverage, DRC or physical checks detected a fault",
+      "C13 measures bounded local runtime only; memory/GPU/cost utilization not measured"
+    ],
+    "missing_check_blocks_are_not_fault_detections": true,
+    "protocol_status": "USER_SUPPLIED_AUTHORITATIVE_MAPPING",
+    "weak_detected_faults": 5,
+    "weak_elapsed_seconds": 1.375881,
+    "weak_false_acceptance_rate": 0.16666666666666666,
+    "weak_false_acceptances": 1,
+    "weak_screening_definition": "T2.C2 compilation and T3.C4 frozen simulation PASS"
+  },
+  "tool_versions": {
+    "eqy": null,
+    "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
+    "openroad": null,
+    "yosys": "Yosys 0.70+post (git sha1 0c11ea098be065e585a90a06e7b7da49936cf231, Release, AppleClang clang++ 17.0.0.17000604)"
+  }
+}

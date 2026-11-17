@@ -62,6 +62,10 @@ def analyze(schedule: dict[str, Any], records: list[dict[str, Any]]) -> list[dic
             used_run_ids.add(str(run))
             if r.get("physical_status") != "PASS":
                 raise TrialAnalysisError("Physical run ID without passing post-route evidence")
+        if r.get("physical_selection") == "IMPROVEMENT" and (
+            r.get("formal_status") != "PROVED" or r.get("physical_status") != "PASS" or run is None
+        ):
+            raise TrialAnalysisError("Improvement lacks proved formal and physical evidence")
         observed[trial][n] = r
     results = []
     for trial, t in tasks.items():
@@ -79,7 +83,13 @@ def analyze(schedule: dict[str, Any], records: list[dict[str, Any]]) -> list[dic
             type(c) is int and c >= 0 for c in counts
         )
         budget_audited = valid_count and all(
-            r.get("inference_provenance") == "HASHED_CALL_EVENTS" for r in attempts.values()
+            r.get("inference_provenance") == "HASHED_CALL_EVENTS"
+            and all(
+                type(r.get("inference_summary", {}).get(k)) is int
+                and r["inference_summary"][k] >= 0
+                for k in ("prompt_tokens", "completion_tokens")
+            )
+            for r in attempts.values()
         )
         if budget_audited and (
             sum(counts) > t["max_model_calls"] or sum(tokens) > t["max_total_tokens"]

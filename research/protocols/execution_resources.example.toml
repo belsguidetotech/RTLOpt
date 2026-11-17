@@ -1,0 +1,25 @@
+# TEMPLATE ONLY. No execution authorized; no credentials belong in this file.
+# Copy outside the published result bundle, fill approved real paths/hashes/rates,
+# and obtain explicit inference, publication and GitHub runner approval first.
+[authorization]
+inference = false
+remote_physical = false
+candidate_publication = false
+max_inference_usd = 0.0 # Explicit approved cap, NOT a measured/estimated bill.
+
+[execution]
+github_repo = "belsguidetotech/RTLOpt"
+# Must already exist, contain matching workflow/source, and be approved for publication.
+physical_branch = "physical/dac-approved-pilot"
+
+[benchmarks.counter_12]
+# Original authorized local/artifact-store baseline; never synthesize a fake baseline.
+baseline_report = "reports/baselines/rtllm/counter_12/rebuilt/baseline_report.json"
+# Set to the actual reviewed baseline SHA-256 before execution.
+baseline_sha256 = "UNSET"
+
+# Required before live cost admission: current operator-verified per-million rates.
+# Leave absent until verified. A ':free' model name does not establish a price.
+# [pricing]
+# input_usd_per_million = <verified rate>
+# output_usd_per_million = <verified rate>
