@@ -18,6 +18,7 @@ from agents.evaluation_engine import EvaluationEngine
 from agents.inference.client import ChatSettings, OpenAICompatibleChat
 from agents.inference.policy import InferencePolicy
 from agents.learning_engine import LearningEngine
+from agents.reflective_learner import ReflectiveConfig, ReflectiveLearner
 from agents.physical_automation import (
     GENERIC_WORKFLOW,
     PhysicalAutomation,
@@ -113,18 +114,58 @@ def selected_feedback(
         evaluation.stages.get("physical_ppa") and evaluation.stages["physical_ppa"].status == "PASS"
     ):
         raise ExecutionError("Local arm cannot receive physical measurements")
-    return lesson.feedback_for_designer, {"path": str(path), "sha256": digest(path)}
+    feedback = lesson.feedback_for_designer
+    source = path
+    if "feedback_path" in selected:
+        # Reflective strategies can add hypotheses, never alter tool verdicts.
+        # Verify both the deterministic LearningRecord and the GLM receipt.
+        source = Path(selected["feedback_path"])
+        receipt_path = Path(selected["reflection_receipt_path"])
+        if (
+            source.is_symlink()
+            or receipt_path.is_symlink()
+            or not source.is_file()
+            or not receipt_path.is_file()
+            or digest(source) != selected["feedback_sha256"]
+            or digest(receipt_path) != selected["reflection_receipt_sha256"]
+        ):
+            raise ExecutionError("Reflective feedback or audit receipt was modified")
+        receipt = read(receipt_path)
+        feedback = source.read_text(encoding="utf-8")
+        from agents.inference.client import sha256_text
+        if (
+            receipt.get("status") not in {"REFLECTION_ACCEPTED", "FALLBACK_DETERMINISTIC"}
+            or receipt.get("feedback_sha256") != sha256_text(feedback)
+            or receipt.get("deterministic_feedback_sha256")
+            != sha256_text(lesson.feedback_for_designer)
+            or receipt.get("evaluation_sha256") != digest(Path(lesson.evaluation.path))
+            or receipt.get("candidate_sha256")
+            != evaluation.request.candidate.rtl_files[0].sha256
+            or selected.get("learner_model") != receipt.get("model_requested")
+            or not feedback.startswith(lesson.feedback_for_designer[:32])
+        ):
+            raise ExecutionError("Reflective strategy does not bind to verified evidence")
+        if arm == "local_feedback" and receipt.get("outcome_evidence", {}).get(
+            "stage_statuses", {}
+        ).get("physical_ppa") == "PASS":
+            raise ExecutionError("Local feedback leaked physical measurement")
+    return feedback, {"path": str(source), "sha256": digest(source)}
 
 
 class LiveOperations:
-    def __init__(self, repo, output, task, design, inference, resources, store):
+    def __init__(
+        self, repo, output, task, design, inference, resources, store, learner=None
+    ):
         self.repo, self.output, self.task, self.design = repo, output, task, design
         self.inference, self.resources, self.store = inference, resources, store
+        self.learner = learner
         baseline = Path(resources["benchmarks"][task["design_id"]]["baseline_report"])
         self.baseline = baseline if baseline.is_absolute() else repo / baseline
         self.context = load_design_context(repo / design["manifest"], self.baseline)
         self.top, self.marker = BENCHES[task["design_id"]]
-        self.stage_wall = task["max_eda_wall_seconds"] / (task["max_attempts"] * 3)
+        # The Learner reflection is an independently metered model stage.
+        stages = 4 if learner is not None else 3
+        self.stage_wall = task["max_eda_wall_seconds"] / (task["max_attempts"] * stages)
 
     def generate(self, root: Path, feedback: str | None):
         from academy.exchange import LocalExchangeFactory
@@ -151,7 +192,9 @@ class LiveOperations:
             max_tokens=self.inference["max_output_tokens"],
             hypothesis_max_tokens=self.inference["max_hypothesis_tokens"],
             inference_policy=policy,
-            api_timeout_seconds=min(180, self.stage_wall / 3),
+            api_timeout_seconds=min(
+                self.inference.get("api_timeout_seconds", 180), self.stage_wall / 3
+            ),
         )
         settings = ChatSettings(
             model=designer.model,
@@ -160,8 +203,14 @@ class LiveOperations:
             seed=designer.seed,
             openrouter_provider=designer.openrouter_provider,
             timeout_seconds=designer.api_timeout_seconds,
+            send_seed=self.inference.get("send_seed", True),
         )
-        designer._api_client = MeteredChat(OpenAICompatibleChat(settings), self.store)
+        designer._api_client = MeteredChat(
+            OpenAICompatibleChat(settings),
+            self.store,
+            role="designer",
+            model=self.task["model"],
+        )
 
         async def generate():
             with ThreadPoolExecutor() as executor:
@@ -250,6 +299,94 @@ class LiveOperations:
             "learning_sha256": digest(path),
             "evaluation_id": record.evaluation_id,
         }, [path]
+
+    def reflect(self, proposal: Path, evaluation: Path, phase: str):
+        """Apply a GLM strategy to deterministic evidence, never to verified verdicts."""
+        if self.learner is None:
+            raise ExecutionError("No preregistered Learner for this cohort")
+        result = EvaluationResult.model_validate_json(evaluation.read_text())
+        lesson_path = proposal.parent / "learning" / result.evaluation_id / "learning.json"
+        lesson = LearningRecord.model_validate_json(lesson_path.read_text())
+        if lesson.evaluation_id != result.evaluation_id:
+            raise ExecutionError("Reflective source LearningRecord mismatch")
+        config = ReflectiveConfig(
+            model=self.learner["model"],
+            base_url=self.learner["endpoint"],
+            provider=self.learner["provider"],
+            seed=self.task["seed_requested"],
+            max_tokens=self.learner["max_output_tokens"],
+            timeout_seconds=min(self.learner["api_timeout_seconds"], self.stage_wall / 3),
+            key_env="RTLOPT_LEARNER_API_KEY",
+            send_seed=self.learner.get("send_seed", True),
+        )
+        settings = ChatSettings(
+            model=config.model,
+            base_url=config.base_url,
+            key_env=config.key_env,
+            openrouter_provider=config.provider,
+            temperature=0.0,
+            seed=config.seed,
+            timeout_seconds=config.timeout_seconds,
+            send_seed=config.send_seed,
+        )
+        chat = MeteredChat(
+            OpenAICompatibleChat(settings), self.store, role="learner", model=config.model
+        )
+        refined = ReflectiveLearner(config, chat=chat).refine(
+            evaluation_path=evaluation,
+            deterministic_feedback=lesson.feedback_for_designer,
+            output_dir=proposal.parent.parent,
+            campaign_id=self.task["trial_id"],
+            phase=phase,
+        )
+        from research.trial_executor import write_new
+
+        receipt = proposal.parent / "reflections" / f"{self.task['trial_id']}-{phase}.json"
+        feedback = receipt.with_suffix(".txt")
+        if not receipt.is_file():
+            raise ExecutionError("Learner did not retain its immutable audit receipt")
+        feedback.parent.mkdir(parents=True, exist_ok=True)
+        with feedback.open("x", encoding="utf-8") as stream:
+            stream.write(refined)
+            stream.flush()
+        outcome = self.recover_reflection(proposal, evaluation, phase)
+        if outcome is None:
+            raise ExecutionError("Learner receipt did not bind to new feedback bytes")
+        return outcome
+
+    def recover_reflection(self, proposal: Path, evaluation: Path, phase: str):
+        """Never repeat an uncertain paid model call on interrupted resume."""
+        result = EvaluationResult.model_validate_json(evaluation.read_text())
+        lesson_path = proposal.parent / "learning" / result.evaluation_id / "learning.json"
+        receipt = proposal.parent / "reflections" / f"{self.task['trial_id']}-{phase}.json"
+        feedback = receipt.with_suffix(".txt")
+        if not all(p.is_file() and not p.is_symlink() for p in (lesson_path, receipt, feedback)):
+            return None
+        evidence = read(receipt)
+        lesson = LearningRecord.model_validate_json(lesson_path.read_text())
+        from agents.inference.client import sha256_text
+
+        if (
+            evidence.get("evaluation_sha256") != digest(evaluation)
+            or evidence.get("deterministic_feedback_sha256")
+            != sha256_text(lesson.feedback_for_designer)
+            or evidence.get("feedback_sha256")
+            != sha256_text(feedback.read_text(encoding="utf-8"))
+            or evidence.get("model_requested") != self.learner["model"]
+            or evidence.get("provider_requested") != self.learner["provider"]
+        ):
+            raise ExecutionError("Reflected feedback receipt failed recovery validation")
+        return {
+            "learning_path": str(lesson_path),
+            "learning_sha256": digest(lesson_path),
+            "evaluation_id": result.evaluation_id,
+            "feedback_path": str(feedback),
+            "feedback_sha256": digest(feedback),
+            "reflection_receipt_path": str(receipt),
+            "reflection_receipt_sha256": digest(receipt),
+            "learner_model": self.learner["model"],
+            "reflection_status": evidence["status"],
+        }, [lesson_path, receipt, feedback]
 
     def physical(self, proposal: Path):
         settings = self.resources["execution"]
@@ -415,6 +552,19 @@ def execute_trial(store: TrialStore, operations, *, origin="NEW_PREREGISTERED_TR
                     lambda: operations.learn(path, Path(evaluated["evaluation_path"])),
                 )
                 if (
+                    getattr(operations, "learner", None) is not None
+                    and task["arm"] == "local_feedback"
+                ):
+                    local = stage(
+                        f"{index}:reflect_local",
+                        lambda: operations.reflect(
+                            path, Path(evaluated["evaluation_path"]), f"local-a{index:02d}"
+                        ),
+                        lambda: operations.recover_reflection(
+                            path, Path(evaluated["evaluation_path"]), f"local-a{index:02d}"
+                        ),
+                    )
+                if (
                     evaluated["overall_status"] != "VERIFIED"
                     or evaluated["formal_status"] != "PROVED"
                 ):
@@ -462,6 +612,20 @@ def execute_trial(store: TrialStore, operations, *, origin="NEW_PREREGISTERED_TR
                 used_runs.add(run)
                 row["physical_selection"] = physical["physical_selection"]
                 row["physical_run_id"] = run
+                if (
+                    getattr(operations, "learner", None) is not None
+                    and task["arm"] == "physical_feedback"
+                ):
+                    physical_reflection = stage(
+                        f"{index}:reflect_physical",
+                        lambda: operations.reflect(
+                            path, Path(physical["evaluation_path"]), f"physical-a{index:02d}"
+                        ),
+                        lambda: operations.recover_reflection(
+                            path, Path(physical["evaluation_path"]), f"physical-a{index:02d}"
+                        ),
+                    )
+                    physical = {**physical, **physical_reflection}
                 if origin == "NEW_PREREGISTERED_TRIAL":
                     collected = collect(
                         evaluation=Path(physical["evaluation_path"]),
@@ -549,5 +713,6 @@ def execute_trials(repo, output, schedule, resources):
             schedule["immutable_inputs"]["inference"],
             resources,
             store,
+            learner=schedule["immutable_inputs"].get("learner"),
         )
         execute_trial(store, operations)
