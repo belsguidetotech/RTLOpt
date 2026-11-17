@@ -29,7 +29,7 @@ jobs:
       - name: Install only local OSS verification and vector tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y iverilog yosys ghostscript
+          sudo apt-get install -y iverilog yosys ghostscript graphviz
 
       - name: Restore pinned dependencies
         run: uv sync --locked --python 3.14 --group dev
@@ -74,6 +74,13 @@ jobs:
         run: |
           uv run --no-sync python -m research.generalization_table \
             --output-dir "$RUNNER_TEMP/dac-phase2/table5"
+
+      - name: Render professional main-paper architecture as vector PDF/SVG
+        run: |
+          dot -Tsvg research/results/dac_phase2/diagrams/professional_system.dot \
+            -o "$RUNNER_TEMP/dac-phase2/figures/figure1_professional.svg"
+          dot -Tpdf research/results/dac_phase2/diagrams/professional_system.dot \
+            -o "$RUNNER_TEMP/dac-phase2/figures/figure1_professional.pdf"
 
       - name: Upload evidence, audit and figures; never publish as A/D success
         if: always()
