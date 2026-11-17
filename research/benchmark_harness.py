@@ -177,8 +177,8 @@ def _record_design(repo: Path, item: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(physical, str):
             raise PlanError(f"Benchmark {identifier}: missing physical profile")
         profile = _path(repo, physical)
-        # Explicitly fail closed: only the pinned Counter12 physical profile
-        # has a previously exercised adapter. A metadata flag alone is not proof.
+        # Validate the reviewed per-design contracts, never infer readiness
+        # from adapter_validated metadata alone. Runtime tool readiness is separate.
         adapted = False
         if (
             item.get("adapter_validated") is True
@@ -203,6 +203,35 @@ def _record_design(repo: Path, item: dict[str, Any]) -> dict[str, Any]:
                 )
             except (KeyError, TypeError, ValueError, tomllib.TOMLDecodeError):
                 adapted = False
+        if item.get("adapter_validated") is True and identifier in {
+            "rtlopt_mac",
+            "rtlopt_alu64",
+            "rtlopt_fsm",
+        }:
+            from scripts.physical.verify_candidate import validate_design_contract
+
+            try:
+                validate_design_contract(repo, manifest_path=path, pins_file=profile)
+                pins = tomllib.loads(profile.read_text(encoding="utf-8"))
+                adapted = (
+                    bool(GIT_SHA.fullmatch(pins["source"]["commit"]))
+                    and bool(
+                        re.fullmatch(
+                            r"openroad/orfs@sha256:[0-9a-f]{64}", pins["container"]["image"]
+                        )
+                    )
+                    and pins["physical"]["platform"] == "sky130hd"
+                    and pins["physical"]["flow_variant"] == "base"
+                )
+            except (KeyError, TypeError, ValueError, OSError):
+                adapted = False
+        if adapted:
+            # Freeze SDC and floorplan/config bytes, not only paths in the pins.
+            pins = tomllib.loads(profile.read_text(encoding="utf-8"))
+            for name in ("config", "constraints"):
+                relative = pins["design"].get(name)
+                if relative is not None:
+                    sources.append(_path(repo, relative))
         readiness = "ELIGIBLE_FOR_SCHEDULING" if adapted else "BLOCKED_ADAPTER_NOT_VALIDATED"
         rtl_hashes = [_hash(src.read_bytes()) for src in design.rtl_files]
         return {

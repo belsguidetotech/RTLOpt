@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from pathlib import Path
 
 import pytest
 
@@ -112,3 +113,31 @@ def test_modified_plan_hash_refused():
     plan["immutable_inputs"]["seeds"] = [17]
     with pytest.raises(TrialAnalysisError, match="frozen plan"):
         analyze(plan, [])
+
+
+def test_missing_token_usage_is_not_zero_budget_audit():
+    record = attempt()
+    record["inference_summary"].pop("prompt_tokens")
+    result = next(x for x in analyze(schedule(), [record]) if x["arm"] == "single_shot")
+    assert not result["model_usage_audited"]
+    assert result["total_tokens"] is None
+
+
+def test_unproved_improvement_is_rejected():
+    record = attempt(selection="IMPROVEMENT")
+    record["formal_status"] = "NOT_RUN"
+    with pytest.raises(TrialAnalysisError, match="proved formal"):
+        analyze(schedule(), [record])
+
+
+def test_all_designs_have_validated_contracts_and_frozen_physical_inputs():
+    from research.benchmark_harness import build_schedule
+
+    root = Path(__file__).resolve().parents[1]
+    plan = root / "configs/experiments/dac_generalization_v1.toml"
+    schedule_data = build_schedule(root, plan)
+    assert schedule_data["task_count"] == 36
+    assert schedule_data["ready_trial_count"] == 36
+    for design in schedule_data["immutable_inputs"]["benchmarks"]:
+        assert any(name.endswith("constraint.sdc") for name in design["source_file_sha256"])
+        assert any(name.endswith("config.mk") for name in design["source_file_sha256"])

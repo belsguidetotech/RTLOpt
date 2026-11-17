@@ -58,8 +58,15 @@ def collect(
         _verify_file(artifact)
     _verify_file(req.design_context.manifest)
     _verify_file(req.design_context.baseline_report)
-    for artifact in req.design_context.golden_rtl_files:
+    for artifact in (*req.design_context.golden_rtl_files, *req.design_context.testbenches):
         _verify_file(artifact)
+    for artifact in (
+        req.design_context.specification,
+        req.design_context.constraints,
+        req.design_context.workload,
+    ):
+        if artifact is not None:
+            _verify_file(artifact)
 
     if candidate.proposal is None:
         raise ValueError("Research collection requires an original Designer proposal")
@@ -172,6 +179,14 @@ def collect(
             raise ValueError("Incomplete inference provenance")
         inference_hash = digest(inference_calls)
         inference_provenance = "HASHED_CALL_EVENTS"
+        usage_complete = all(
+            isinstance(event.get("usage"), dict)
+            and all(
+                type(event["usage"].get(k)) is int and event["usage"][k] >= 0
+                for k in ("prompt_tokens", "completion_tokens")
+            )
+            for event in inf["events"]
+        )
         inference_summary = {
             "provider": inf.get("provider"),
             "endpoint": inf.get("endpoint"),
@@ -184,9 +199,14 @@ def collect(
                 }
             ),
             "call_count": len(inf["events"]),
-            "prompt_tokens": sum(e.get("usage", {}).get("prompt_tokens", 0) for e in inf["events"]),
-            "completion_tokens": sum(
-                e.get("usage", {}).get("completion_tokens", 0) for e in inf["events"]
+            "usage_complete": usage_complete,
+            "prompt_tokens": (
+                sum(e["usage"]["prompt_tokens"] for e in inf["events"]) if usage_complete else None
+            ),
+            "completion_tokens": (
+                sum(e["usage"]["completion_tokens"] for e in inf["events"])
+                if usage_complete
+                else None
             ),
             "cost_usd": None,  # Usage is not a verified invoice.
         }
