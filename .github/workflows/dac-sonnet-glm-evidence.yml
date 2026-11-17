@@ -280,3 +280,38 @@ jobs:
           path: ${{ runner.temp }}/dac-extended-32/
           if-no-files-found: warn
           retention-days: 30
+
+  golden-reference-baselines:
+    name: Rebuild four golden RTL baselines with actual OSS EDA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+      - run: uv python install 3.14
+      - name: Install real local RTL verification/synthesis
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog yosys
+      - run: uv sync --locked --python 3.14 --group dev
+      - name: Run and hash four real, golden-reference baseline reports
+        run: |
+          mkdir -p "$RUNNER_TEMP/dac-four-baselines"
+          uv run --no-sync python -m research.offline_reference_baselines \
+            --repo . --output "$RUNNER_TEMP/dac-four-baselines/reference" \
+            --timeout 120 | tee "$RUNNER_TEMP/dac-four-baselines/summary.json"
+          {
+            echo "commit=$GITHUB_SHA"
+            echo "run_id=$GITHUB_RUN_ID"
+            uv run --no-sync python -V
+            iverilog -V 2>&1 | head -n 2
+            yosys -V
+          } > "$RUNNER_TEMP/dac-four-baselines/provenance.txt"
+      - name: Upload reproducible original baseline reports with raw EDA logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dac-sonnet-glm-four-golden-reference-baselines
+          path: ${{ runner.temp }}/dac-four-baselines/
+          if-no-files-found: warn
+          retention-days: 30
