@@ -1,7 +1,8 @@
 """Validate explicit, nonsecret live-run authorization and emit a bounded TOML.
 
-This helper never reads or writes API keys. It checks user-provided benchmark
-baselines and role-specific prices before a manual GitHub Actions live dispatch.
+This helper never writes or persists API keys. If the approved cap is below
+the full-token allocation bound, it verifies a shared, non-resetting provider
+key limit before any paid GitHub Actions step can be admitted.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import json
 import math
 import os
 import re
+import urllib.request
 from pathlib import Path
 
 from research.benchmark_harness import build_schedule
@@ -19,6 +21,45 @@ from research.trial_executor import budget_manifest, cohort_authorization_blocke
 
 SHA = re.compile(r"^[0-9a-f]{64}$")
 BRANCH = re.compile(r"^physical/[A-Za-z0-9._/-]+$")
+
+
+def verify_capped_openrouter_key(cap_usd: float) -> dict:
+    """Confirm a single shared inference key has a lifetime cap <= approved USD.
+
+    The response is checked, never copied into results or logs. The key itself
+    must have a hard provider-side, non-resetting credit limit.
+    """
+    designer = os.getenv("RTLOPT_LLM_API_KEY") or os.getenv("OPENROUTER_API_KEY")
+    learner = (
+        os.getenv("RTLOPT_LEARNER_API_KEY")
+        or os.getenv("RTLOPT_LLM_API_KEY")
+        or os.getenv("OPENROUTER_API_KEY")
+    )
+    if not designer or not learner or designer != learner:
+        raise ValueError("A single shared OpenRouter key is required for the cohort USD cap")
+    req = urllib.request.Request(
+        "https://openrouter.ai/api/v1/key",
+        headers={"Authorization": "Bearer " + designer, "Accept": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            metadata = json.load(response)["data"]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ValueError("Could not independently verify the OpenRouter key spending limit") from None
+    limit = metadata.get("limit")
+    remaining = metadata.get("limit_remaining")
+    if (
+        type(limit) not in (int, float)
+        or not math.isfinite(limit)
+        or limit <= 0
+        or limit > cap_usd
+        or type(remaining) not in (int, float)
+        or not math.isfinite(remaining)
+        or remaining <= 0
+        or metadata.get("limit_reset") is not None
+    ):
+        raise ValueError("OpenRouter key must have a positive, non-resetting lifetime limit at or below the approved inference cap")
+    return {"key_limit_usd": float(limit), "key_remaining_usd": float(remaining)}
 
 
 def _number(value, label: str) -> float:
@@ -77,8 +118,11 @@ def prepare(
     )
     rates = {key: _number(pricing.get(key), key) for key in keys}
     budget = budget_manifest(schedule, rates)
+    key_limit_audit = None
     if budget["estimated_inference_upper_cost_usd"] > cap:
-        raise ValueError("Planned worst-case inference allocation exceeds approved cost cap")
+        if schedule["experiment_id"] != "dac-sonnet46-glm53-four-design-v2" or not require_keys:
+            raise ValueError("Planned worst-case inference allocation exceeds approved cost cap")
+        key_limit_audit = verify_capped_openrouter_key(cap)
     benchmarks = payload.get("benchmarks")
     if not isinstance(benchmarks, dict):
         raise ValueError("Reviewed baseline paths and digests are required")
@@ -118,6 +162,8 @@ def prepare(
                 stream.write(f"{key} = true\n")
             for key in ("max_paired_physical_runs", "max_remote_physical_usd"):
                 stream.write(f"{key} = {authorized[key]!r}\n")
+            if key_limit_audit is not None:
+                stream.write("provider_enforced_lifetime_inference_cap = true\n")
         stream.write(f"max_inference_usd = {cap!r}\n\n[execution]\n")
         stream.write(f"github_repo = {_quote(repo_name)}\n")
         stream.write(f"physical_branch = {_quote(branch)}\n\n[pricing]\n")
@@ -133,6 +179,7 @@ def prepare(
         "trials": schedule["task_count"],
         "approved_cost_cap_usd": cap,
         "worst_case_estimated_inference_usd": budget["estimated_inference_upper_cost_usd"],
+        "provider_enforced_lifetime_cap": key_limit_audit,
         "physical_branch": branch,
         "baseline_designs": sorted(files),
     }
