@@ -44,7 +44,7 @@ def verify_capped_openrouter_key(cap_usd: float) -> dict:
     try:
         with urllib.request.urlopen(req, timeout=20) as response:
             metadata = json.load(response)["data"]
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError):
         raise ValueError("Could not independently verify the OpenRouter key spending limit") from None
     limit = metadata.get("limit")
     remaining = metadata.get("limit_remaining")
