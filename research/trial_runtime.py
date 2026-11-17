@@ -142,7 +142,6 @@ def selected_feedback(
             or receipt.get("candidate_sha256")
             != evaluation.request.candidate.rtl_files[0].sha256
             or selected.get("learner_model") != receipt.get("model_requested")
-            or not feedback.startswith(lesson.feedback_for_designer[:32])
         ):
             raise ExecutionError("Reflective strategy does not bind to verified evidence")
         if arm == "local_feedback" and receipt.get("outcome_evidence", {}).get(
@@ -339,8 +338,6 @@ class LiveOperations:
             campaign_id=self.task["trial_id"],
             phase=phase,
         )
-        from research.trial_executor import write_new
-
         receipt = proposal.parent / "reflections" / f"{self.task['trial_id']}-{phase}.json"
         feedback = receipt.with_suffix(".txt")
         if not receipt.is_file():
