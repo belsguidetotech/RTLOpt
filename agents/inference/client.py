@@ -54,6 +54,7 @@ class ChatSettings:
     timeout_seconds: float = 180.0
     require_model_match: bool = True
     send_seed: bool = True
+    capture_openrouter_cost: bool = False
     max_price: dict[str, float] | None = None
 
     def __post_init__(self) -> None:
@@ -84,6 +85,8 @@ class ChatSettings:
             raise ValueError("Invalid API timeout")
         if not self.key_env.isidentifier():
             raise ValueError("Invalid API key environment-variable name")
+        if type(self.capture_openrouter_cost) is not bool:
+            raise ValueError("capture_openrouter_cost must be a boolean")
         if self.max_price is not None and (
             set(self.max_price) != {"prompt", "completion"}
             or any(
@@ -196,6 +199,10 @@ class OpenAICompatibleChat:
             or reported_cost < 0
         ):
             reported_cost = None
+        if self.settings.capture_openrouter_cost and urlsplit(
+            self.settings.safe_endpoint
+        ).hostname not in {"openrouter.ai", "www.openrouter.ai"}:
+            reported_cost = None
         event = {
             "schema_version": "1.0",
             "created_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -228,6 +235,10 @@ class OpenAICompatibleChat:
             # can inspect finish_reason without changing the failure code.
             "outcome": "OK" if text else "EMPTY_TEXT",
         }
+        if self.settings.capture_openrouter_cost:
+            event["cost_basis"] = (
+                "PROVIDER_REPORTED_USAGE_COST_USD" if reported_cost is not None else None
+            )
         # A rejected completion can still be billable. Keep its identity and
         # token/cost receipt so callers cannot mistake rejection for zero spend.
         if self.settings.require_model_match and received_model != self.settings.model:

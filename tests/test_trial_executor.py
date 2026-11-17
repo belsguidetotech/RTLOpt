@@ -324,9 +324,9 @@ class SyntheticOperations:
             enabled_stages=(*EvaluationPolicy().enabled_stages, "physical_ppa")
             if physical
             else EvaluationPolicy().enabled_stages,
-            required_gates=(*EvaluationPolicy().required_gates, "physical_ppa")
+            required_gates=(*EvaluationPolicy().required_gates, "generic_synthesis", "physical_ppa")
             if physical
-            else EvaluationPolicy().required_gates,
+            else (*EvaluationPolicy().required_gates, "generic_synthesis"),
         )
         request, root = build_evaluation_request(
             proposal,
@@ -568,6 +568,7 @@ def test_recovered_evaluation_binds_candidate_context_and_exact_request(tmp_path
         "stage_wall": operations.stage_wall,
         "top": "tb",
         "marker": "SYNTHETIC_ONLY",
+        "is_experiment_d": True,
     }.items():
         setattr(live, name, value)
     recovered = live.recover_evaluation(proposal, 1)

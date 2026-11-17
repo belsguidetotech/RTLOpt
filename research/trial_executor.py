@@ -80,9 +80,18 @@ def source_snapshot(repo: Path) -> dict[str, Any]:
         ["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True
     ).stdout.strip()
     sources = {}
-    for directory in ("agents", "rtlbaseline", "research", "scripts"):
+    for directory in ("agents", "rtlbaseline", "research", "scripts", "tests"):
         for path in sorted((repo / directory).rglob("*.py")):
             sources[str(path.relative_to(repo))] = digest(path)
+    # Tcl and shell adapters, SDC and ORFS make settings affect the experiment
+    # as directly as Python does. Candidate/results trees remain excluded.
+    for directory, suffixes in (
+        ("scripts", {".sh", ".tcl"}),
+        ("physical/openroad", {".mk", ".sdc", ".tcl"}),
+    ):
+        for path in sorted((repo / directory).rglob("*")):
+            if path.is_file() and path.suffix in suffixes:
+                sources[str(path.relative_to(repo))] = digest(path)
     for path in sorted((repo / ".github/workflows").glob("*.yml")):
         sources[str(path.relative_to(repo))] = digest(path)
     for directory in ("configs", "research/protocols", "agents/prompts"):
@@ -180,6 +189,33 @@ def budget_manifest(schedule: dict[str, Any], pricing: dict | None = None) -> di
     }
 
 
+def cohort_authorization_blockers(schedule: dict, resources: dict) -> list[str]:
+    """Experiment A's approval must never admit the independent D cohort."""
+    if schedule["experiment_id"] != "dac-sonnet46-glm53-four-design-v2":
+        return []
+    approval = resources.get("authorization", {})
+    blockers = []
+    for field, expected in (
+        ("experiment_id", schedule["experiment_id"]),
+        ("input_fingerprint_sha256", schedule["input_fingerprint_sha256"]),
+        ("pricing_verified", True),
+        ("providers_verified", True),
+        ("github_secrets_verified", True),
+    ):
+        if approval.get(field) != expected or (
+            expected is True and approval.get(field) is not True
+        ):
+            blockers.append(f"D_AUTHORIZATION_REQUIRED:{field}")
+    paired = approval.get("max_paired_physical_runs")
+    needed = sum(task["max_physical_runs_for_scoring"] for task in schedule["tasks"])
+    if type(paired) is not int or paired < needed:
+        blockers.append("D_AUTHORIZATION_REQUIRED:max_paired_physical_runs")
+    cap = approval.get("max_remote_physical_usd")
+    if type(cap) not in (int, float) or not math.isfinite(cap) or cap < 0:
+        blockers.append("D_AUTHORIZATION_REQUIRED:max_remote_physical_usd")
+    return blockers
+
+
 def readiness(repo: Path, schedule: dict[str, Any], resources: dict) -> dict[str, Any]:
     """Inspect files and tool presence only; no credential reads or tool execution."""
     from agents.context import load_design_context
@@ -190,7 +226,7 @@ def readiness(repo: Path, schedule: dict[str, Any], resources: dict) -> dict[str
     }
     designs = []
     for design in schedule["immutable_inputs"]["benchmarks"]:
-        blockers = []
+        blockers = cohort_authorization_blockers(schedule, resources)
         contract = None
         try:
             contract = validate_design_contract(
@@ -211,9 +247,14 @@ def readiness(repo: Path, schedule: dict[str, Any], resources: dict) -> dict[str
                 if digest(path) != baseline_hash:
                     raise ExecutionError("Baseline hash not authorized")
                 load_design_context(repo / design["manifest"], path)
-                from research.experiment_a_preflight import validate_baseline_inputs
+                if schedule["experiment_id"] == "dac-sonnet46-glm53-four-design-v2":
+                    from research.dac_baseline_validation import validate_baseline
 
-                validate_baseline_inputs(repo, repo / design["manifest"], path)
+                    validate_baseline(repo, design, path, baseline_hash)
+                else:
+                    from research.experiment_a_preflight import validate_baseline_inputs
+
+                    validate_baseline_inputs(repo, repo / design["manifest"], path)
             except (OSError, ValueError, TypeError):
                 blockers.append("INVALID_OR_CHANGED_BASELINE")
         for tool in ("iverilog", "vvp", "yosys", "eqy", "gh"):
@@ -274,6 +315,12 @@ class TrialStore:
         self.root, self.task, self.fingerprint = root, task, fingerprint
         self.path = root / "raw/executor" / task["trial_id"] / "events.jsonl"
         self.events: list[dict] = []
+        self._reload()
+
+    def _reload(self) -> None:
+        """Read again after taking the lock; another worker may have finished."""
+        self.events = []
+        fingerprint, task = self.fingerprint, self.task
         if self.path.is_symlink():
             raise ExecutionError("Trial ledger symlink refused")
         if self.path.exists():
@@ -304,6 +351,7 @@ class TrialStore:
         try:
             os.write(fd, f"pid={os.getpid()}\n".encode())
             os.close(fd)
+            self._reload()
             yield
         finally:
             lock.unlink(missing_ok=True)
@@ -373,6 +421,7 @@ class TrialStore:
         max_tokens: int,
         role: str = "designer",
         model: str | None = None,
+        require_openrouter_cost_basis: bool = False,
     ) -> int:
         if (
             type(prompt_bytes) is not int
@@ -402,6 +451,7 @@ class TrialStore:
             model=model,
             allocated_tokens=reservation,
             max_output_tokens=max_tokens,
+            **({"require_openrouter_cost_basis": True} if require_openrouter_cost_basis else {}),
         )
         return number
 
@@ -429,6 +479,9 @@ class MeteredChat:
                 max_tokens=max_tokens,
                 role=self.role,
                 model=self.model,
+                require_openrouter_cost_basis=getattr(
+                    getattr(self.client, "settings", None), "capture_openrouter_cost", False
+                ),
             )
         except ExecutionError as exc:
             raise InferenceError(str(exc), code="TRIAL_BUDGET_EXHAUSTED") from exc
@@ -453,6 +506,7 @@ class MeteredChat:
             model=self.model,
             usage=evidence.get("usage", {}),
             cost_usd=evidence.get("cost_usd"),
+            cost_basis=evidence.get("cost_basis"),
             artifacts=self.store.refs([path]),
         )
 
@@ -489,6 +543,13 @@ def usage(store: TrialStore) -> dict:
         if type(number) is not int or number in finished_by_number:
             raise ExecutionError("Duplicate or invalid model-call receipt number")
         finished_by_number[number] = event
+    reserved_numbers = [event["payload"].get("number", n) for n, event in enumerate(reserved, 1)]
+    if (
+        any(type(n) is not int or n <= 0 for n in reserved_numbers)
+        or len(set(reserved_numbers)) != len(reserved_numbers)
+        or not set(finished_by_number).issubset(reserved_numbers)
+    ):
+        raise ExecutionError("Model-call receipt does not match a unique reservation")
     for position, event in enumerate(reserved, 1):
         payload = event["payload"]
         role = payload.get("role", "designer")
@@ -514,16 +575,36 @@ def usage(store: TrialStore) -> dict:
                 receipt["payload"]["usage"]["prompt_tokens"]
                 + receipt["payload"]["usage"]["completion_tokens"]
             )
+    store_root = getattr(store, "root", None)
+    schedule_path = store_root / "manifests/pilot_schedule.json" if store_root else None
+    strict_cost_basis = (
+        store.task.get("experiment_id") == "dac-sonnet46-glm53-four-design-v2"
+        or any(e["payload"].get("require_openrouter_cost_basis") is True for e in reserved)
+        or (
+            schedule_path is not None
+            and schedule_path.is_file()
+            and read(schedule_path).get("experiment_id") == "dac-sonnet46-glm53-four-design-v2"
+        )
+    )
     costs = [event["payload"].get("cost_usd") for event in finished]
     cost_audited = len(reserved) == len(finished) and all(
-        type(cost) in (int, float) and math.isfinite(cost) and cost >= 0 for cost in costs
+        type(cost) in (int, float)
+        and math.isfinite(cost)
+        and cost >= 0
+        and (
+            not strict_cost_basis
+            or event["payload"].get("cost_basis") == "PROVIDER_REPORTED_USAGE_COST_USD"
+        )
+        for cost, event in zip(costs, finished, strict=True)
     )
-    # Zero is known only when no calls were dispatched. Missing provider billing
-    # metadata remains unavailable; token pricing estimates are not invoices.
+    if strict_cost_basis and not reserved:
+        cost_audited = False
     measured_cost = sum(costs) if cost_audited else None
     return {
         "measured_cost_usd": measured_cost,
-        "cost_basis": "PROVIDER_REPORTED" if cost_audited else "UNAVAILABLE_NOT_ZERO",
+        "cost_basis": ("PROVIDER_REPORTED_USAGE_COST_USD" if cost_audited else None)
+        if strict_cost_basis
+        else ("PROVIDER_REPORTED" if cost_audited else "UNAVAILABLE_NOT_ZERO"),
         "role_usage": per_role,
         "model_calls": len(reserved),
         "allocated_tokens": sum(e["payload"]["allocated_tokens"] for e in reserved),

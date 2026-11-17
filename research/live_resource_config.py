@@ -15,7 +15,7 @@ import re
 from pathlib import Path
 
 from research.benchmark_harness import build_schedule
-from research.trial_executor import budget_manifest
+from research.trial_executor import budget_manifest, cohort_authorization_blockers
 
 SHA = re.compile(r"^[0-9a-f]{64}$")
 BRANCH = re.compile(r"^physical/[A-Za-z0-9._/-]+$")
@@ -63,6 +63,9 @@ def prepare(
     ):
         raise ValueError("Approved existing physical branch must be explicitly pinned")
     schedule = build_schedule(repo, plan)
+    blockers = cohort_authorization_blockers(schedule, payload)
+    if blockers:
+        raise ValueError("; ".join(blockers))
     pricing = payload.get("pricing")
     if not isinstance(pricing, dict):
         raise ValueError("Provide independently verified Designer and Learner prices")
@@ -94,6 +97,10 @@ def prepare(
             raise ValueError(f"Reviewed baseline must exist inside checkout for {identity}")
         if hashlib.sha256(resolved.read_bytes()).hexdigest() != sha:
             raise ValueError(f"Reviewed baseline SHA mismatch for {identity}")
+        if schedule["experiment_id"] == "dac-sonnet46-glm53-four-design-v2":
+            from research.dac_baseline_validation import validate_baseline
+
+            validate_baseline(repo, design, resolved, sha)
         files[identity] = {"baseline_report": path, "baseline_sha256": sha}
     if require_keys and not (os.getenv("RTLOPT_LLM_API_KEY") or os.getenv("OPENROUTER_API_KEY")):
         raise ValueError(
@@ -104,6 +111,13 @@ def prepare(
         stream.write("[authorization]\n")
         for key in ("inference", "remote_physical", "candidate_publication"):
             stream.write(f"{key} = true\n")
+        if schedule["experiment_id"] == "dac-sonnet46-glm53-four-design-v2":
+            for key in ("experiment_id", "input_fingerprint_sha256"):
+                stream.write(f"{key} = {_quote(authorized[key])}\n")
+            for key in ("pricing_verified", "providers_verified", "github_secrets_verified"):
+                stream.write(f"{key} = true\n")
+            for key in ("max_paired_physical_runs", "max_remote_physical_usd"):
+                stream.write(f"{key} = {authorized[key]!r}\n")
         stream.write(f"max_inference_usd = {cap!r}\n\n[execution]\n")
         stream.write(f"github_repo = {_quote(repo_name)}\n")
         stream.write(f"physical_branch = {_quote(branch)}\n\n[pricing]\n")

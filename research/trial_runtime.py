@@ -179,6 +179,11 @@ class LiveOperations:
         self.repo, self.output, self.task, self.design = repo, output, task, design
         self.inference, self.resources, self.store = inference, resources, store
         self.learner = learner
+        self.is_experiment_d = (
+            resources.get("authorization", {}).get("experiment_id")
+            == "dac-sonnet46-glm53-four-design-v2"
+        )
+        self.capture_openrouter_cost = self.is_experiment_d
         baseline = Path(resources["benchmarks"][task["design_id"]]["baseline_report"])
         self.baseline = baseline if baseline.is_absolute() else repo / baseline
         self.context = load_design_context(repo / design["manifest"], self.baseline)
@@ -213,6 +218,7 @@ class LiveOperations:
             hypothesis_max_tokens=self.inference["max_hypothesis_tokens"],
             inference_policy=policy,
             api_timeout_seconds=self.inference.get("api_timeout_seconds", 180),
+            send_seed=self.inference.get("send_seed", True),
             api_key_env=inference_key_env("designer"),
         )
         settings = ChatSettings(
@@ -224,6 +230,7 @@ class LiveOperations:
             openrouter_provider=designer.openrouter_provider,
             timeout_seconds=designer.api_timeout_seconds,
             send_seed=self.inference.get("send_seed", True),
+            capture_openrouter_cost=getattr(self, "capture_openrouter_cost", False),
             max_price=inference_max_price(getattr(self, "resources", {}), "designer"),
         )
         designer._api_client = MeteredChat(
@@ -293,7 +300,7 @@ class LiveOperations:
         return result, [p for p in path.parent.iterdir() if p.is_file()]
 
     def evaluate(self, proposal: Path, index: int):
-        policy = EvaluationPolicy(total_timeout_seconds=self.stage_wall)
+        policy = self.local_policy()
         request, root = build_evaluation_request(
             proposal,
             context=self.context,
@@ -320,7 +327,7 @@ class LiveOperations:
         request, _ = build_evaluation_request(
             proposal,
             context=self.context,
-            policy=EvaluationPolicy(total_timeout_seconds=self.stage_wall),
+            policy=self.local_policy(),
             campaign_id=self.task["trial_id"],
             evaluation_id=f"local-a{index:02d}",
         )
@@ -334,6 +341,18 @@ class LiveOperations:
             "overall_status": result.overall_status,
             "formal_status": result.formal_equivalence.status,
         }, [path, *[Path(r.path) for r in result.evidence]]
+
+    def local_policy(self) -> EvaluationPolicy:
+        """Require Yosys for D while preserving other cohorts' existing policy."""
+        defaults = EvaluationPolicy()
+        return defaults.model_copy(
+            update={
+                "total_timeout_seconds": self.stage_wall,
+                "required_gates": (*defaults.required_gates, "generic_synthesis")
+                if getattr(self, "is_experiment_d", False)
+                else defaults.required_gates,
+            }
+        )
 
     def learn(self, proposal: Path, evaluation: Path):
         result = EvaluationResult.model_validate_json(evaluation.read_text())
@@ -378,6 +397,7 @@ class LiveOperations:
             seed=config.seed,
             timeout_seconds=config.timeout_seconds,
             send_seed=config.send_seed,
+            capture_openrouter_cost=getattr(self, "capture_openrouter_cost", False),
             max_price=inference_max_price(getattr(self, "resources", {}), "learner"),
         )
         chat = MeteredChat(
@@ -518,7 +538,9 @@ class LiveOperations:
         return self.physical(proposal)
 
 
-def execute_trial(store: TrialStore, operations, *, origin="NEW_PREREGISTERED_TRIAL") -> dict:
+def execute_trial(
+    store: TrialStore, operations, *, origin="NEW_PREREGISTERED_TRIAL", resource_sha256=None
+) -> dict:
     """Execute stages once; partial stages need authoritative reconciliation."""
     task = store.task
     result = blocked_trial(task, [])
@@ -556,6 +578,12 @@ def execute_trial(store: TrialStore, operations, *, origin="NEW_PREREGISTERED_TR
     with store.exclusive():
         try:
             store.verify()
+            if resource_sha256 is not None:
+                prior = [e for e in store.events if e["event"] == "RESOURCE_CONFIG"]
+                if prior and prior[0]["payload"]["sha256"] != resource_sha256:
+                    raise ExecutionError("Authorized runtime resources changed")
+                if not prior:
+                    store.append("RESOURCE_CONFIG", sha256=resource_sha256)
             for index in range(1, task["max_attempts"] + 1):
                 root = store.root / "work" / task["trial_id"] / f"a{index:02d}"
                 feedback, ref = selected_feedback(task["arm"], local, physical)
@@ -691,8 +719,11 @@ def execute_trial(store: TrialStore, operations, *, origin="NEW_PREREGISTERED_TR
         except Exception as exc:
             # Preserve reserved calls and partial evidence for every ordinary failure.
             # KeyboardInterrupt/SystemExit still leave an intent for explicit resume.
-            store.append("STOPPED", reason_type=type(exc).__name__)
-            result["blockers"] = [type(exc).__name__]
+            # Do not serialize arbitrary provider exceptions, which can contain
+            # request headers. ExecutionError messages are controlled locally.
+            detail = str(exc) if isinstance(exc, ExecutionError) else None
+            store.append("STOPPED", reason_type=type(exc).__name__, detail=detail)
+            result["blockers"] = [type(exc).__name__ + (f":{detail}" if detail else "")]
         try:
             result.update(usage(store))
         except ExecutionError as exc:
@@ -762,11 +793,6 @@ def execute_trials(repo, output, schedule, resources, *, selected_design=None):
             projection(output / "trials" / f"{task['trial_id']}.json", invalid)
             continue
         config_hash = _hash(_canonical(resources))
-        prior = [e for e in store.events if e["event"] == "RESOURCE_CONFIG"]
-        if prior and prior[0]["payload"]["sha256"] != config_hash:
-            raise ExecutionError("Authorized runtime resources changed")
-        if not prior:
-            store.append("RESOURCE_CONFIG", sha256=config_hash)
         operations = LiveOperations(
             repo,
             output,
@@ -777,4 +803,4 @@ def execute_trials(repo, output, schedule, resources, *, selected_design=None):
             store,
             learner=schedule["immutable_inputs"].get("learner"),
         )
-        execute_trial(store, operations)
+        execute_trial(store, operations, resource_sha256=config_hash)

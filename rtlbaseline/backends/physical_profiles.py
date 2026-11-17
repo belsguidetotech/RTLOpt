@@ -70,7 +70,9 @@ def validate_sdc(
     source = Path(sdc)
     if source.is_symlink() or not source.is_file():
         raise ValueError("Physical constraints must be a regular file")
-    text = source.read_text(encoding="utf-8")
+    # SDC is Tcl: a backslash-newline continues the current command. The
+    # immutable Counter12 constraints use this syntax for every command.
+    text = re.sub(r"\\\r?\n[ \t]*", " ", source.read_text(encoding="utf-8"))
     lines = [
         line.strip()
         for line in text.splitlines()

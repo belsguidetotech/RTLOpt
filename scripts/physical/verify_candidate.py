@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import tomllib
 from dataclasses import replace
 from pathlib import Path
 
 from rtlbaseline.backends.base import sha256_file
 from rtlbaseline.backends.orfs_pair import GATES, _relative_candidate, _root_file
+from rtlbaseline.backends.physical_profiles import get_profile, validate_sdc
 from rtlbaseline.config import load_design
 from rtlbaseline.stages.compile import compile_rtl
 from rtlbaseline.stages.equivalence import check_equivalence
@@ -23,6 +25,12 @@ from rtlbaseline.stages.synthesis import synthesize_generic
 
 DEFAULT_MANIFEST = "benchmarks/open_source/rtllm/counter_12/design.toml"
 DEFAULT_PINS = "configs/toolchains/openroad_orfs.toml"
+DESIGN_TESTBENCHES = {
+    "counter_12": ("counter_12_tb", "Your Design Passed"),
+    "rtlopt_mac": ("rtlopt_mac_tb", "RTLRECIPE_MAC_PASS"),
+    "rtlopt_alu64": ("rtlopt_alu64_tb", "RTLRECIPE_ALU64_PASS"),
+    "rtlopt_fsm": ("rtlopt_fsm_tb", "RTLRECIPE_FSM_PASS"),
+}
 
 
 def _repo_path(root: Path, supplied: str | Path) -> tuple[Path, str]:
@@ -64,12 +72,18 @@ def validate_design_contract(
         or sha256_file(golden) != physical_design["rtl_sha256"]
     ):
         raise ValueError("Manifest and physical pins disagree on design, top or golden SHA")
-    _repo_path(root, physical_design["config"])
-    _repo_path(root, physical_design["constraints"])
-    if not isinstance(pins["physical"]["clock_period_ns"], (int, float)) or (
-        pins["physical"]["clock_period_ns"] <= 0
-    ):
+    config, _ = _repo_path(root, physical_design["config"])
+    constraints, _ = _repo_path(root, physical_design["constraints"])
+    # load_design resolves symlinks; check the recorded paths as well so a
+    # manifest cannot introduce oracle inputs outside the checkout.
+    for path in (*design.rtl_files, *design.testbenches):
+        _repo_path(root, path)
+    period = pins["physical"]["clock_period_ns"]
+    if type(period) not in (int, float) or not math.isfinite(period) or period <= 0:
         raise ValueError("Physical clock period must be positive")
+    validate_sdc(
+        get_profile(pins), constraints, period, legacy_untyped="profile" not in pins["physical"]
+    )
     return {
         "manifest": manifest_rel,
         "manifest_sha256": sha256_file(manifest),
@@ -80,6 +94,9 @@ def validate_design_contract(
         "golden_path": rtl_rel,
         "golden_sha256": sha256_file(golden),
         "testbench_sha256": sha256_file(design.testbenches[0]),
+        "config_sha256": sha256_file(config),
+        "sdc_sha256": sha256_file(constraints),
+        "physical_profile": get_profile(pins),
     }
 
 
@@ -120,6 +137,9 @@ def verify_candidate(
         contract = validate_design_contract(repo, manifest_path=manifest_path, pins_file=pins_file)
         manifest = _root_file(repo, contract["manifest"])
         reference = load_design(manifest)
+        expected = DESIGN_TESTBENCHES.get(reference.design_id)
+        if expected is not None and (testbench_top, success_marker) != expected:
+            raise ValueError("Testbench top and success marker differ from frozen design contract")
     selected, candidate_rel = _relative_candidate(repo, candidate)
     candidate_config = replace(reference, rtl_files=(selected,))
     output = Path(output_dir).resolve()
@@ -166,6 +186,7 @@ def verify_candidate(
         "success_marker": success_marker,
         "stages": stages,
         "raw_stages": raw,
+        "design_contract": contract,
     }
     with (output / "verification.json").open("x", encoding="utf-8") as stream:
         json.dump(record, stream, indent=2, sort_keys=True, allow_nan=False)

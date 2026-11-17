@@ -1,0 +1,158 @@
+# Experiment D implementation and operator runbook
+
+Issue: https://github.com/belsguidetotech/RTLOpt/issues/21
+
+The immutable protocol is `configs/experiments/dac_sonnet_glm_generalization_v2.toml`.
+The cohort has four designs, three arms, seeds 11/23/37 and 36 independent
+slots. Its planned ceilings are 288 model calls, 3,456,000 allocated tokens,
+72 paired scoring runs (144 physical implementations), and 194,400 EDA seconds.
+These are allocations, not observed costs or results. Experiment A's pilot,
+results, workflow and issue #20 are not changed by this workstream.
+
+## Reproduce the no-spend checks
+
+From the repository root using Python 3.14 and the locked environment:
+
+```bash
+uv sync --locked --group dev
+uv run --no-sync ruff check .
+uv run --no-sync ruff format --check .
+uv run --no-sync python -m pytest -q
+uv run --no-sync python -m research.offline_reference_baselines \
+  --repo . --output /private/tmp/dac-d-reference-rebuild
+uv run --no-sync python -m research.extended_verification_experiment \
+  --repo . --output /private/tmp/dac-d-mutations --timeout 90 --execute
+uv run --no-sync python -m research.exp_d_rehearsal \
+  --repo . --output-dir /private/tmp/dac-d-rehearsal \
+  --reference-root /private/tmp/dac-d-reference-rebuild
+```
+
+Use new output directories on each run; existing scientific evidence is never
+overwritten. On other platforms use a resolved absolute temporary path.
+`exp_d_rehearsal` freezes and resumes four job bundles and reconciles Table V
+and eleven SVG/PDF figure pairs. It never dispatches inference or physical work.
+The manual `dac-exp-d.yml` workflow defaults to the same no-spend mode and
+installs checksum-pinned OSS CAD, including EQY. It is separate from A's workflow.
+
+Local validation on November 17, 2026 passed Ruff, formatting, and **561 pytest
+tests plus 15 subtests**. Fresh golden compilation/simulation/Yosys passed for
+all four designs. The 32-case mutation controls observed available-check
+detection for 29 of 30 injected faults; the remaining faulty control passed
+simulation. EQY was unavailable, so zero local formal proof attempts are claimed.
+These controls are not independent D optimization trials. The complete rehearsal
+has 36 planned slots, zero executed D trials, zero model calls and zero remote
+physical dispatches. Its success rates, routed metrics and measured costs remain
+unavailable. Generated receipts, Table V and figures are retained under
+`research/results/dac_exp_d/`.
+
+The frozen protocol SHA-256 is
+`93db23a65127cabd88cf58ce66bf43dc35b47e1e44a693e4f2d1e8707fadd02c`;
+the current frozen input fingerprint is
+`1e7436597e01ab7adcd3cd0e6fc9a2a9c5ac45f22db0e047768c2013106df660`.
+
+## Reference evidence and physical readiness
+
+The retrieved reference artifact belongs to successful workflow run
+[44145473400](https://github.com/belsguidetotech/RTLOpt/actions/runs/44145473400),
+source `b9b71e513093ef122f73dbcbaf7766aa48dbfe60`.
+Artifact `14357450044`, `dac-sonnet-glm-four-golden-reference-baselines`, has ZIP
+SHA-256 `fcff39008425fa3a9e6e6ebda93f1646b2d1c56ca2b7db50935f9b3aaf4a7cd5`.
+It currently expires December 17, 2026; preserve a reviewed copy before then.
+
+| Design | Baseline report SHA-256 |
+| --- | --- |
+| Counter12 | `f02e80b68b6682da46945e4cb98df4886d105cee813830d3dd7f2882d22fda9d` |
+| MAC | `033b6e6fa815858bf714924e10f27edb1075efeadc03a82dfb71714c64f37732` |
+| ALU64 | `e2292d7a0629012f7bf958a91062b17e20ed5dec321a1f00a0230ffe3b22d72b` |
+| FSM | `64d2bcd6663bcd1f4c9fffd2179b527fa5ea1b3de26b9667e1eacfdf80836f47` |
+
+All four reports pass the strict current design/source/manifest/RTL/testbench
+hash checks and compilation, self-checking simulation and generic synthesis
+evidence checks. They contain **no routed PPA**. Human approval of these hashes
+is still required for live admission. They are reference reports, not D trials.
+
+For each candidate, the independent verifier requires compilation, unchanged
+self-checking simulation, EQY proof and Yosys synthesis before physical scoring.
+The paired ORFS adapter binds its verification receipt to the design contract,
+golden/candidate hashes, physical configuration, SDC and profile. It then rebuilds
+both baseline and candidate under the same pinned ORFS source, container, corner,
+Liberty digest and implementation endpoint. ALU64 uses the existing combinational
+profile; sequential designs retain their clock/reset contracts. Estimated power
+is labeled by its analysis basis; no energy per operation is inferred.
+
+## Live blockers and required authorization
+
+No D inference or remote physical execution has been authorized. The local host
+has Icarus, Yosys and gh, but lacks EQY and OpenROAD. The paired remote container
+and actual provider availability have not been exercised by this no-spend run.
+
+Before live dispatch, an operator must approve nonsecret JSON with:
+
+- `authorization.experiment_id = "dac-sonnet46-glm53-four-design-v2"` and the
+  exact frozen `input_fingerprint_sha256` from rehearsal manifests.
+- Explicit `inference`, `remote_physical`, `candidate_publication` permissions;
+  verified `pricing_verified`, `providers_verified`, `github_secrets_verified`.
+- A separate D `max_inference_usd` covering the conservative allocation bound;
+  actual input/output token rates for both role models in `pricing`.
+- `max_paired_physical_runs` covering 72 pairs and an approved finite
+  `max_remote_physical_usd`. These are authorization ceilings, not measured spend.
+- `execution.github_repo = "belsguidetotech/RTLOpt"` and an approved existing
+  `physical/...` branch with publication and Actions dispatch permission.
+- For each design, a reviewed `baseline_report` checkout-relative path and
+  `baseline_sha256`; the workflow extracts official reports below
+  `.dac-exp-d/baselines/reference/` (check the archive layout before approval).
+- Available Actions secrets `RTLOPT_LLM_API_KEY` and
+  `RTLOPT_LEARNER_API_KEY` (or the explicitly configured OpenRouter fallback).
+  Keys are never included in the authorization JSON or scientific ledger.
+
+Validate through `research.live_resource_config` before dispatch. Then manually
+run **DAC Experiment D (isolated per-design, manual only)** from the reviewed
+source branch with `execute=true` and the approved JSON. The new workflow must
+first be registered on the default branch through the reviewed merge; this PR
+does not dispatch it. This launches four
+separate bounded jobs, serialized because publication uses one approved physical
+branch. Each job has a 350-minute limit; if its nine trials need more time,
+resume its retained receipts in another job rather than extending the study's
+budgets. Do not dispatch the shared A/live workflow for D.
+
+## Recovery and reconciliation
+
+Paid operations reserve budget and append an intent before dispatch. A completed
+stage is reused only when its immutable receipts and artifact hashes validate.
+An ambiguous model response is never automatically requested again. Physical
+recovery requires the saved remote run ID and published SHA; missing dispatch
+receipts require operator reconciliation. A stale execution lock also requires
+explicit reconciliation. Runtime resource changes invalidate resume.
+
+Supply `resume_run_id` for reruns. The workflow restores each design's previous
+bundle at its original checkout path and verifies the source SHA before calling
+`--resume`. A fresh live dispatch refuses existing live artifacts. If artifacts
+expired, a runner disappeared before upload, or a dispatch run ID is missing,
+recover authoritative evidence manually before execution. Do not reset ledgers
+or rerun uncertain stages. Bundle retention is 90 days; archive them durably.
+
+The collector requires exactly one assigned-design bundle for each design,
+common source and preregistration, valid ledgers and hash-bound receipts. It
+rejects cross-design execution, duplicate trial identities, reused physical
+run IDs, mutated projections, locks and historical/synthetic observations.
+Restore bundles at their recorded absolute paths; relocation is not silently
+accepted. Restore the common reviewed baselines at
+`.dac-exp-d/baselines/reference/` too: completed evaluation receipts refer to
+those bytes. The workflow's final job restores those paths and runs:
+
+```bash
+uv run --no-sync python -m research.generalization_evidence \
+  --schedule .dac-exp-d/counter_12/results/manifests/pilot_schedule.json \
+  --bundle counter_12=.dac-exp-d/counter_12/results \
+  --bundle rtlopt_mac=.dac-exp-d/rtlopt_mac/results \
+  --bundle rtlopt_alu64=.dac-exp-d/rtlopt_alu64/results \
+  --bundle rtlopt_fsm=.dac-exp-d/rtlopt_fsm/results \
+  --output-dir .dac-exp-d/reconciled
+```
+
+Table V counts only audited completed independent trials in success@K. Blocked
+and unfinished slots remain explicit and excluded. Candidate distributions,
+physical trajectories, tokens, available provider charges and walltime retain
+their source bindings. Missing cost/physical evidence stays unavailable. Three
+historical MAC/ALU64 comparisons remain illustrative and are excluded from D.
+Do not merge D until Experiment A schemas have been reconciled and review passes.

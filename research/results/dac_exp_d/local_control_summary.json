@@ -1,0 +1,174 @@
+{
+  "kind": "LOCAL_DETERMINISTIC_CONTROLS_NOT_D_TRIALS",
+  "raw_evidence_distributed": false,
+  "raw_evidence_location": "/private/tmp/dac-d-local-verification",
+  "source_report_path": "/private/tmp/dac-d-local-verification/verification.json",
+  "source_report_sha256": "9181776a1e3fd1816d331e96113a0779264e2e2885f1bf2c8df697e4ebd21c81",
+  "summary": {
+    "additional_gate_elapsed_seconds": 2.924348,
+    "cases": 32,
+    "coverage": {
+      "T1.C1": {
+        "applicable": 32,
+        "fail": 1,
+        "family": "T1",
+        "not_applicable": 0,
+        "not_run": 1,
+        "pass": 30,
+        "unavailable": 0
+      },
+      "T2.C2": {
+        "applicable": 32,
+        "fail": 1,
+        "family": "T2",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 31,
+        "unavailable": 0
+      },
+      "T2.C3": {
+        "applicable": 32,
+        "fail": 1,
+        "family": "T2",
+        "not_applicable": 0,
+        "not_run": 1,
+        "pass": 30,
+        "unavailable": 0
+      },
+      "T3.C4": {
+        "applicable": 32,
+        "fail": 28,
+        "family": "T3",
+        "not_applicable": 0,
+        "not_run": 1,
+        "pass": 3,
+        "unavailable": 0
+      },
+      "T3.C5": {
+        "applicable": 32,
+        "fail": 0,
+        "family": "T3",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 32
+      },
+      "T4.C6": {
+        "applicable": 32,
+        "fail": 0,
+        "family": "T4",
+        "not_applicable": 0,
+        "not_run": 1,
+        "pass": 0,
+        "unavailable": 31
+      },
+      "T5.C7": {
+        "applicable": 32,
+        "fail": 0,
+        "family": "T5",
+        "not_applicable": 0,
+        "not_run": 29,
+        "pass": 3,
+        "unavailable": 0
+      },
+      "T5.C8": {
+        "applicable": 32,
+        "fail": 0,
+        "family": "T5",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 32
+      },
+      "T6.C10": {
+        "applicable": 32,
+        "fail": 0,
+        "family": "T6",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 32
+      },
+      "T6.C9": {
+        "applicable": 32,
+        "fail": 0,
+        "family": "T6",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 32
+      },
+      "T7.C11": {
+        "applicable": 32,
+        "fail": 0,
+        "family": "T7",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 32
+      },
+      "T7.C12": {
+        "applicable": 32,
+        "fail": 0,
+        "family": "T7",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 32
+      },
+      "T8.C13": {
+        "applicable": 32,
+        "fail": 0,
+        "family": "T8",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 32,
+        "unavailable": 0
+      },
+      "T8.C14": {
+        "applicable": 32,
+        "fail": 0,
+        "family": "T8",
+        "not_applicable": 0,
+        "not_run": 0,
+        "pass": 0,
+        "unavailable": 32
+      }
+    },
+    "formal_proof_attempted_cases": 0,
+    "formal_proved_control_cases": 0,
+    "formal_sat_counterexample_faults": 0,
+    "full_false_acceptance_rate": null,
+    "full_gate_definition": "Every applicable authoritative check PASS; unavailable is a safety block, not detection",
+    "full_gate_executed_faulty_cases": 0,
+    "full_screening_safety_blocks": 32,
+    "full_suite_detection_rate": null,
+    "kind": "DETERMINISTIC_MUTATION_LOCAL_EDA",
+    "known_faulty_cases": 30,
+    "limitations": [
+      "Authoritative taxonomy supplied by operator; unavailable implementations remain explicitly unavailable",
+      "Deterministic injected faults are not independent optimization trials",
+      "Local simulation false acceptance is measured against known injected fault labels",
+      "Diagnostic EQY runs on every compilable mutation, including simulation failures; this does not permit PPA",
+      "Only retained EQY SAT VCD witnesses count as formal inequivalence; NOT_PROVEN alone is inconclusive",
+      "No claim that unavailable assertion coverage, DRC or physical checks detected a fault",
+      "C13 measures bounded local runtime only; memory/GPU/cost utilization not measured"
+    ],
+    "missing_check_blocks_are_not_fault_detections": true,
+    "observed_authoritative_check_detected_faults": 29,
+    "observed_authoritative_check_detection_rate_lower_bound": 0.9666666666666667,
+    "observed_detection_interpretation": "Lower bound from executed authoritative checks; complete suite unavailable",
+    "protocol_status": "USER_SUPPLIED_AUTHORITATIVE_MAPPING",
+    "weak_detected_faults": 29,
+    "weak_elapsed_seconds": 3.050654,
+    "weak_false_acceptance_rate": 0.03333333333333333,
+    "weak_false_acceptances": 1,
+    "weak_screening_definition": "T2.C2 compilation and T3.C4 frozen simulation PASS"
+  },
+  "tool_versions": {
+    "eqy": null,
+    "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
+    "openroad": null,
+    "yosys": "Yosys 0.70+post (git sha1 0c11ea098be065e585a90a06e7b7da49936cf231, Release, AppleClang clang++ 17.0.0.17000604)"
+  }
+}

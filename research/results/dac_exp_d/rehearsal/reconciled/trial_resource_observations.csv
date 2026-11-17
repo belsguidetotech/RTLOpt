@@ -1,0 +1,1 @@
+trial_id,design_id,arm,model,model_calls,total_tokens,measured_cost_usd,observed_execution_wall_seconds,physical_scoring_runs,role_usage,ledger_sha256
