@@ -14,7 +14,6 @@ import csv
 import hashlib
 import json
 import shutil
-from collections import Counter
 from pathlib import Path
 from xml.sax.saxutils import escape
 
