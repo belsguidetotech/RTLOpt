@@ -262,6 +262,16 @@ jobs:
           uv run --no-sync python -m research.extended_verification_experiment \
             --repo . --output "$RUNNER_TEMP/dac-extended-32/verification" \
             --timeout 90 --execute
+      - name: Audit 32 cases and export per-design LaTeX/CSV tables plus SVG
+        run: |
+          python -m research.extended_paper_report \
+            --source "$RUNNER_TEMP/dac-extended-32/verification/verification.json" \
+            --output "$RUNNER_TEMP/dac-extended-32/paper"
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          rsvg-convert -f pdf \
+            -o "$RUNNER_TEMP/dac-extended-32/paper/figure4c_extended_32case.pdf" \
+            "$RUNNER_TEMP/dac-extended-32/paper/figure4c_extended_32case.svg"
       - name: Keep complete check matrix, formal witnesses and provenance
         if: always()
         uses: actions/upload-artifact@v4
