@@ -8,6 +8,18 @@ import pytest
 from agents.coordinator import CoordinatorError, RTLOptCoordinator
 
 
+def verified_evaluation():
+    """Minimal correct-result fixture for the Coordinator's physical gate."""
+    return SimpleNamespace(
+        overall_status="VERIFIED",
+        formal_equivalence=SimpleNamespace(status="PROVED"),
+        stages={
+            name: SimpleNamespace(status="PASS")
+            for name in ("compilation", "functional_simulation", "generic_synthesis")
+        },
+    )
+
+
 class FakeCampaign:
     max_iterations = 2
 
@@ -21,6 +33,7 @@ class FakeCampaign:
         return SimpleNamespace(
             disposition="EVALUATED",
             learning=SimpleNamespace(feedback_for_designer="local only"),
+            evaluation=verified_evaluation(),
         )
 
 
