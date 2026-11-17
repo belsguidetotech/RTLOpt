@@ -45,7 +45,9 @@ def verify_capped_openrouter_key(cap_usd: float) -> dict:
         with urllib.request.urlopen(req, timeout=20) as response:
             metadata = json.load(response)["data"]
     except (OSError, ValueError, KeyError, TypeError):
-        raise ValueError("Could not independently verify the OpenRouter key spending limit") from None
+        raise ValueError(
+            "Could not independently verify the OpenRouter key spending limit"
+        ) from None
     limit = metadata.get("limit")
     remaining = metadata.get("limit_remaining")
     if (
@@ -58,7 +60,9 @@ def verify_capped_openrouter_key(cap_usd: float) -> dict:
         or remaining <= 0
         or metadata.get("limit_reset") is not None
     ):
-        raise ValueError("OpenRouter key must have a positive, non-resetting lifetime limit at or below the approved inference cap")
+        raise ValueError(
+            "OpenRouter key must have a positive, non-resetting lifetime limit at or below the approved inference cap"
+        )
     return {"key_limit_usd": float(limit), "key_remaining_usd": float(remaining)}
 
 
