@@ -150,10 +150,12 @@ def budget_manifest(schedule: dict[str, Any], pricing: dict | None = None) -> di
     if pricing is not None:
         rates = [pricing.get("input_usd_per_million"), pricing.get("output_usd_per_million")]
         if schedule["immutable_inputs"].get("learner") is not None:
-            rates.extend([
-                pricing.get("learner_input_usd_per_million"),
-                pricing.get("learner_output_usd_per_million"),
-            ])
+            rates.extend(
+                [
+                    pricing.get("learner_input_usd_per_million"),
+                    pricing.get("learner_output_usd_per_million"),
+                ]
+            )
         if not all(type(r) in (int, float) and math.isfinite(r) and r >= 0 for r in rates):
             raise ExecutionError("Explicit nonnegative pricing required")
         estimated = tokens * max(rates) / 1_000_000
@@ -352,8 +354,12 @@ class TrialStore:
         return result
 
     def reserve_call(
-        self, *, prompt_bytes: int, max_tokens: int,
-        role: str = "designer", model: str | None = None,
+        self,
+        *,
+        prompt_bytes: int,
+        max_tokens: int,
+        role: str = "designer",
+        model: str | None = None,
     ) -> int:
         if (
             type(prompt_bytes) is not int
@@ -377,8 +383,12 @@ class TrialStore:
             raise ExecutionError("Unknown inference role")
         number = len(calls) + 1
         self.append(
-            "MODEL_CALL_RESERVED", number=number, role=role, model=model,
-            allocated_tokens=reservation, max_output_tokens=max_tokens
+            "MODEL_CALL_RESERVED",
+            number=number,
+            role=role,
+            model=model,
+            allocated_tokens=reservation,
+            max_output_tokens=max_tokens,
         )
         return number
 
@@ -387,8 +397,12 @@ class MeteredChat:
     """Reserve before dispatch, preserve unknown usage on failed/opaque calls."""
 
     def __init__(
-        self, client: Any, store: TrialStore, *,
-        role: str = "designer", model: str | None = None,
+        self,
+        client: Any,
+        store: TrialStore,
+        *,
+        role: str = "designer",
+        model: str | None = None,
     ):
         self.client, self.store = client, store
         self.role, self.model = role, model
@@ -399,7 +413,9 @@ class MeteredChat:
         try:
             number = self.store.reserve_call(
                 prompt_bytes=len((system_prompt + user_prompt).encode()),
-                max_tokens=max_tokens, role=self.role, model=self.model,
+                max_tokens=max_tokens,
+                role=self.role,
+                model=self.model,
             )
         except ExecutionError as exc:
             raise InferenceError(str(exc), code="TRIAL_BUDGET_EXHAUSTED") from exc
@@ -464,7 +480,9 @@ def usage(store: TrialStore) -> dict:
         receipt = finished_by_number.get(payload.get("number", position))
         if receipt is not None and receipt["payload"].get("role", role) != role:
             raise ExecutionError("Model role differs between reservation and receipt")
-        if receipt is not None and receipt["payload"].get("model", payload.get("model")) != payload.get("model"):
+        if receipt is not None and receipt["payload"].get(
+            "model", payload.get("model")
+        ) != payload.get("model"):
             raise ExecutionError("Model differs between reservation and receipt")
         if (
             receipt is None
