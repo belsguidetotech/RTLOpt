@@ -52,8 +52,14 @@ def _stage(
         invocations += 1
     elif name == "simulation":
         command = [
-            "iverilog", "-g2012", "-s", "counter_12_tb", "-o",
-            str(work / "sim.out"), str(rtl), str(tb),
+            "iverilog",
+            "-g2012",
+            "-s",
+            "counter_12_tb",
+            "-o",
+            str(work / "sim.out"),
+            str(rtl),
+            str(tb),
         ]
         output.append(_invoke(command, work, timeout))
         invocations += 1
@@ -115,8 +121,7 @@ def execute_case(
             invalid = [
                 stage
                 for stage, sha in ledger.items()
-                if not (work / f"{stage}.log").is_file()
-                or _digest(work / f"{stage}.log") != sha
+                if not (work / f"{stage}.log").is_file() or _digest(work / f"{stage}.log") != sha
             ]
             if invalid:
                 status = "SAFE_BLOCK_EVIDENCE_INVALID"
@@ -168,9 +173,7 @@ def run(repo: Path, output: Path, repetitions: int, timeout: int) -> dict:
             raise RuntimeError(f"Required real EDA executable unavailable: {name}")
     output.mkdir(parents=True, exist_ok=False)
     records = [
-        execute_case(
-            repo, output, fault=fault, strategy=strategy, repetition=i, timeout=timeout
-        )
+        execute_case(repo, output, fault=fault, strategy=strategy, repetition=i, timeout=timeout)
         for fault in FAULTS
         for strategy in STRATEGIES
         for i in range(1, repetitions + 1)
@@ -185,7 +188,8 @@ def run(repo: Path, output: Path, repetitions: int, timeout: int) -> dict:
             "repetitions": len(rows),
             "safe_blocks": sum(r["safety_block"] for r in rows),
             "completed_replays": sum(
-                r["status"] in {
+                r["status"]
+                in {
                     "COMPLETED_VERIFIED_LOCAL_GATES",
                     "RESTARTED_AND_REVERIFIED_LOCAL_GATES",
                 }
@@ -200,9 +204,13 @@ def run(repo: Path, output: Path, repetitions: int, timeout: int) -> dict:
         for (fault, strategy), rows in sorted(grouped.items())
     ]
     with (output / "raw_recovery.json").open("x", encoding="utf-8") as stream:
-        json.dump({"kind": "REAL_LOCAL_EDA_WITH_INJECTED_RESTART", "records": records}, stream, indent=2)
+        json.dump(
+            {"kind": "REAL_LOCAL_EDA_WITH_INJECTED_RESTART", "records": records}, stream, indent=2
+        )
         stream.write("\n")
-    with (output / "table3b_real_local_recovery.csv").open("x", encoding="utf-8", newline="") as stream:
+    with (output / "table3b_real_local_recovery.csv").open(
+        "x", encoding="utf-8", newline=""
+    ) as stream:
         writer = csv.DictWriter(stream, fieldnames=list(summary[0]))
         writer.writeheader()
         writer.writerows(summary)
@@ -216,7 +224,9 @@ def run(repo: Path, output: Path, repetitions: int, timeout: int) -> dict:
                 "repetitions": repetitions,
                 "failed_cases": sum(r["status"] == "EDA_FAILURE" for r in records),
                 "aggregate_duplicated_commands": {
-                    s: sum(r["duplicated_actual_eda_commands"] for r in records if r["strategy"] == s)
+                    s: sum(
+                        r["duplicated_actual_eda_commands"] for r in records if r["strategy"] == s
+                    )
                     for s in STRATEGIES
                 },
                 "warning": "Real local EDA processes; injected restart boundaries; no remote OpenROAD or independent optimization.",
