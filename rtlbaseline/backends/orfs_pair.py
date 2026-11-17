@@ -1,9 +1,8 @@
-"""Pinned, paired ORFS physical evaluation for a verified RTL candidate.
+"""Pinned paired ORFS physical evaluation with independent RTL correctness gates.
 
-The OSS CAD Suite runs correctness gates separately. This module stages two
-isolated ORFS designs with identical physical settings, then validates and
-compares the complete physical artifacts. It never executes generated RTL as a
-shell command and never treats missing measurements as zero.
+A frozen profile selects the metric set. The sequential five-metric contract
+remains unchanged for MAC/Counter12. A clockless combinational circuit uses
+post-route area, constrained virtual I/O setup WNS and estimated power.
 """
 
 import argparse
@@ -19,15 +18,16 @@ from typing import Any
 
 from rtlbaseline.backends.base import sha256_file
 from rtlbaseline.backends.openroad import parse_openroad_artifact
+from rtlbaseline.backends.physical_profiles import (
+    COMBINATIONAL_IO,
+    SEQUENTIAL_METRICS,
+    get_profile,
+    metrics_for,
+    validate_sdc,
+)
 
 GATES = ("compilation", "functional_simulation", "formal_equivalence", "generic_synthesis")
-METRICS = {
-    "final_stdcell_area_um2": ("um2", "post_route", "OpenROAD final standard-cell area"),
-    "setup_wns_ns": ("ns", "post_route", "OpenROAD final setup WNS"),
-    "hold_wns_ns": ("ns", "post_route", "OpenROAD final hold WNS"),
-    "estimated_fmax_mhz": ("MHz", "post_route", "OpenROAD final estimated Fmax"),
-    "estimated_power_mw": ("mW", "post_route", "OpenROAD default-activity power estimate"),
-}
+METRICS = SEQUENTIAL_METRICS
 
 
 def _json(path: Path) -> dict[str, Any]:
@@ -77,6 +77,7 @@ def _pins(
         pins_path = _root_file(repo, str(relative))
     with pins_path.open("rb") as handle:
         pins = tomllib.load(handle)
+    profile = get_profile(pins)
     design = pins["design"]
     if not re.fullmatch(r"[A-Za-z0-9_]+", design["id"]):
         raise ValueError("Unsafe ORFS design identifier")
@@ -95,6 +96,12 @@ def _pins(
         raise ValueError("Golden RTL differs from pinned reference")
     config = _root_file(repo, design["config"])
     sdc = _root_file(repo, design["constraints"])
+    validate_sdc(
+        profile,
+        sdc,
+        pins["physical"]["clock_period_ns"],
+        legacy_untyped="profile" not in pins["physical"],
+    )
     liberty = (flow.parent / pins["technology"]["liberty_relative_path"]).resolve(strict=True)
     if not liberty.is_file() or not liberty.is_relative_to(flow.parent):
         raise ValueError("Pinned Liberty is outside ORFS")
@@ -107,6 +114,9 @@ def _pins(
         "sdc": sha256_file(sdc),
         "liberty": sha256_file(liberty),
     }
+    if profile == COMBINATIONAL_IO:
+        adapter = _root_file(repo, "scripts/physical/combinational_cts.py")
+        hashes["cts_adapter"] = sha256_file(adapter)
     return pins, hashes
 
 
@@ -122,6 +132,9 @@ def _settings(pins: dict[str, Any], hashes: dict[str, str]) -> str:
         "sdc_sha256": hashes["sdc"],
         "liberty_sha256": hashes["liberty"],
     }
+    if get_profile(pins) == COMBINATIONAL_IO:
+        parameters["physical_profile"] = COMBINATIONAL_IO
+        parameters["cts_adapter_sha256"] = hashes["cts_adapter"]
     return hashlib.sha256(
         json.dumps(parameters, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
@@ -144,7 +157,7 @@ def prepare_pair(
     output_path: str | Path,
     pins_file: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Stage two distinct ORFS design nicknames without changing shared settings."""
+    """Stage baseline and candidate with identical frozen physical settings."""
     repo = Path(repo_root).resolve(strict=True)
     flow = Path(flow_dir).resolve(strict=True)
     pins, hashes = _pins(repo, flow, pins_file)
@@ -189,6 +202,7 @@ def prepare_pair(
         "status": "PREPARED",
         "design_id": design["id"],
         "top_module": design["top_module"],
+        "physical_profile": get_profile(pins),
         "candidate_path": candidate_rel,
         "golden_rtl_sha256": hashes["golden"],
         "candidate_rtl_sha256": candidate_hash,
@@ -211,11 +225,15 @@ def prepare_pair(
     return record
 
 
-def _metric_values(result: dict[str, Any]) -> dict[str, float]:
+def _metric_values(
+    result: dict[str, Any],
+    metrics: dict[str, tuple[str, str, str]] = METRICS,
+) -> dict[str, float]:
     physical = result["physical_ppa"]
     power = result["power"]
-    values = {key: physical.get(key) for key in METRICS if key != "estimated_power_mw"}
-    values["estimated_power_mw"] = power.get("power_mw")
+    values = {key: physical.get(key) for key in metrics if key != "estimated_power_mw"}
+    if "estimated_power_mw" in metrics:
+        values["estimated_power_mw"] = power.get("power_mw")
     for key, value in values.items():
         if (
             isinstance(value, bool)
@@ -237,14 +255,17 @@ def compare_pair(
     repo_commit: str | None = None,
     pins_file: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Parse complete physical artifacts and compare only pinned, passing runs."""
+    """Independently parse both routed implementations; compare required metrics."""
     repo = Path(repo_root).resolve(strict=True)
     flow = Path(flow_dir).resolve(strict=True)
     pins, hashes = _pins(repo, flow, pins_file)
+    profile = get_profile(pins)
+    metrics_contract = metrics_for(profile)
     manifest = _json(Path(manifest_path).resolve(strict=True))
     selected, candidate_rel = _relative_candidate(repo, manifest["candidate_path"])
     if (
         manifest["status"] != "PREPARED"
+        or manifest.get("physical_profile", "single_clock") != profile
         or manifest["golden_rtl_sha256"] != hashes["golden"]
         or manifest["candidate_rtl_sha256"] != sha256_file(selected)
         or manifest["candidate_path"] != candidate_rel
@@ -275,12 +296,14 @@ def compare_pair(
             run_id=run_id,
             source_commit_sha=repo_commit,
             container_image=manifest["container_image"],
+            physical_profile=profile,
         )
         for label in ("baseline", "candidate")
     }
     clock = manifest["clock_period_ns"]
     physical_pass = all(
         item["physical_ppa"]["status"] == "PASS"
+        and item["physical_ppa"].get("physical_profile", "single_clock") == profile
         and math.isclose(item["physical_ppa"]["clock_period_ns"], clock, abs_tol=1e-9)
         and item["power"]["status"] == "ESTIMATED"
         and item["power"]["activity_annotated"] is False
@@ -288,8 +311,10 @@ def compare_pair(
     )
     metrics = {}
     if physical_pass:
-        before, after = (_metric_values(results[label]) for label in ("baseline", "candidate"))
-        for key, (unit, endpoint, method) in METRICS.items():
+        before, after = (
+            _metric_values(results[label], metrics_contract) for label in ("baseline", "candidate")
+        )
+        for key, (unit, endpoint, method) in metrics_contract.items():
             base, cand = before[key], after[key]
             metrics[key] = {
                 "status": "COMPARABLE",
@@ -308,12 +333,13 @@ def compare_pair(
                 "status": "NOT_COMPARABLE",
                 "reason": "One physical run failed or settings mismatched",
             }
-            for key in METRICS
+            for key in metrics_contract
         }
     record = {
         "schema_version": "1.0",
         "status": "PASS" if physical_pass else "FAIL",
         "design_id": manifest["design_id"],
+        "physical_profile": profile,
         "candidate_path": candidate_rel,
         "golden_rtl_sha256": hashes["golden"],
         "candidate_rtl_sha256": manifest["candidate_rtl_sha256"],
@@ -344,9 +370,7 @@ def main() -> int:
         command.add_argument("--flow", required=True)
         command.add_argument("--verification", required=True)
         command.add_argument("--output", required=True)
-        command.add_argument(
-            "--pins", help="Repo-relative pinned ORFS TOML (default: Counter12 pins)"
-        )
+        command.add_argument("--pins", help="Repo-relative pinned ORFS TOML")
         if name == "prepare":
             command.add_argument("--candidate", required=True)
         else:

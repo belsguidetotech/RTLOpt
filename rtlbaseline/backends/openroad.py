@@ -1,4 +1,9 @@
-"""Parse and validate OpenROAD Flow Scripts artifacts for RTL baselines."""
+"""Parse and validate physical OpenROAD artifacts for sequential and combinational RTL.
+
+Legacy single_clock semantics are preserved. combinational_io is evaluated with
+an explicit virtual-clock I/O setup budget; sequential Fmax and hold WNS are
+not reported for a design with no register clock sinks.
+"""
 
 import json
 import math
@@ -7,6 +12,10 @@ from pathlib import Path
 from typing import Any
 
 from rtlbaseline.backends.base import sha256_file
+from rtlbaseline.backends.physical_profiles import (
+    COMBINATIONAL_IO,
+    SINGLE_CLOCK,
+)
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -46,8 +55,16 @@ def parse_openroad_artifact(
     run_id: str | None = None,
     source_commit_sha: str | None = None,
     container_image: str | None = None,
+    physical_profile: str = SINGLE_CLOCK,
 ) -> dict[str, Any]:
-    """Extract physical metrics, checking final layout, STA, DRC and LEC."""
+    """Extract post-route metrics, checking timing, DRC, final LEC and layout.
+
+    A purely combinational circuit is not assigned fabricated hold WNS or Fmax.
+    Its setup WNS is the actual *constrained virtual I/O* slack, not an intrinsic
+    operating frequency; power is an estimate using ORFS default activity.
+    """
+    if physical_profile not in (SINGLE_CLOCK, COMBINATIONAL_IO):
+        raise ValueError(f"Unsupported physical profile: {physical_profile}")
     root = Path(artifact_dir).resolve(strict=True)
     relative = Path(platform) / design_nickname / flow_variant
     logs = root / "logs" / relative
@@ -99,13 +116,19 @@ def parse_openroad_artifact(
 
     synthesis_area = _number(synthesis, "synth__design__instance__area__stdcell")
     final_area = _number(final, "finish__design__instance__area__stdcell")
-    fmax_hz = _number(final, "finish__timing__fmax")
     power_w = _number(final, "finish__power__total")
-    if synthesis_area <= 0 or final_area <= 0 or fmax_hz <= 0 or power_w < 0:
+    if synthesis_area <= 0 or final_area <= 0 or power_w < 0:
         raise ValueError("Invalid physical PPA values")
 
     setup_wns_ns = _number(final, "finish__timing__setup__ws")
-    hold_wns_ns = _number(final, "finish__timing__hold__ws")
+    if physical_profile == SINGLE_CLOCK:
+        fmax_hz = _number(final, "finish__timing__fmax")
+        hold_wns_ns = _number(final, "finish__timing__hold__ws")
+        if fmax_hz <= 0:
+            raise ValueError("Sequential design has invalid Fmax")
+    else:
+        fmax_hz = None
+        hold_wns_ns = None
     setup_violations = _count(final, "finish__timing__drv__setup_violation_count")
     hold_violations = _count(final, "finish__timing__drv__hold_violation_count")
     drc_violations = _count(routing, "detailedroute__route__drc_errors")
@@ -115,7 +138,7 @@ def parse_openroad_artifact(
 
     passed = (
         setup_wns_ns >= 0
-        and hold_wns_ns >= 0
+        and (hold_wns_ns is None or hold_wns_ns >= 0)
         and setup_violations == 0
         and hold_violations == 0
         and drc_violations == 0
@@ -128,6 +151,7 @@ def parse_openroad_artifact(
     return {
         "physical_ppa": {
             "status": "PASS" if passed else "FAIL",
+            "physical_profile": physical_profile,
             "platform": platform,
             "flow_variant": flow_variant,
             "design_name": top_module,
@@ -143,10 +167,10 @@ def parse_openroad_artifact(
             "die_area_um2": _number(final, "finish__design__die__area"),
             "utilization": _number(final, "finish__design__instance__utilization__stdcell"),
             "critical_path_delay_ns": critical_path_delay_ns,
-            "minimum_clock_period_ns": 1e9 / fmax_hz,
+            "minimum_clock_period_ns": (1e9 / fmax_hz if fmax_hz is not None else None),
             "setup_wns_ns": setup_wns_ns,
             "hold_wns_ns": hold_wns_ns,
-            "estimated_fmax_mhz": fmax_hz / 1e6,
+            "estimated_fmax_mhz": (fmax_hz / 1e6 if fmax_hz is not None else None),
             "setup_violations": setup_violations,
             "hold_violations": hold_violations,
             "detailed_route_drc_violations": drc_violations,
