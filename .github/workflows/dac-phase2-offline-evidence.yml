@@ -6,6 +6,10 @@ on:
       - research/dac-phase2-paper-evidence
   workflow_dispatch:
 
+concurrency:
+  group: dac-phase2-offline-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
