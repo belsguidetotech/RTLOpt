@@ -118,7 +118,6 @@ def _status(result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-
 def _formal_check(formal: dict[str, Any]) -> dict[str, Any]:
     """Count only SHA-bound SAT witnesses as demonstrated formal inequivalence."""
     status = _status(formal)
@@ -272,8 +271,7 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
             r["checks"]["T4.C6"]["status"] == "FAIL" for r in faulty
         ),
         "formal_proved_control_cases": sum(
-            r["checks"]["T4.C6"]["status"] == "PASS"
-            for r in records if not r["known_faulty"]
+            r["checks"]["T4.C6"]["status"] == "PASS" for r in records if not r["known_faulty"]
         ),
         "formal_proof_attempted_cases": sum(
             r["checks"]["T4.C6"].get("tool_status") not in (None, "NOT_RUN", "UNAVAILABLE")
@@ -502,7 +500,8 @@ def run_experiment(repo: Path, output: Path, *, timeout: float = 60) -> dict[str
             retained = []
             for path in sorted(work.rglob("*")):
                 if path.is_file() and (
-                    path.suffix in {".log", ".v", ".ys", ".eqy", ".vcd"} or path.name in {"PASS", "FAIL"}
+                    path.suffix in {".log", ".v", ".ys", ".eqy", ".vcd"}
+                    or path.name in {"PASS", "FAIL"}
                 ):
                     destination = evidence / path.relative_to(work)
                     destination.parent.mkdir(parents=True, exist_ok=True)
