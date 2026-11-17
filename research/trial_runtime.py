@@ -133,28 +133,28 @@ def selected_feedback(
         receipt = read(receipt_path)
         feedback = source.read_text(encoding="utf-8")
         from agents.inference.client import sha256_text
+
         if (
             receipt.get("status") not in {"REFLECTION_ACCEPTED", "FALLBACK_DETERMINISTIC"}
             or receipt.get("feedback_sha256") != sha256_text(feedback)
             or receipt.get("deterministic_feedback_sha256")
             != sha256_text(lesson.feedback_for_designer)
             or receipt.get("evaluation_sha256") != digest(Path(lesson.evaluation.path))
-            or receipt.get("candidate_sha256")
-            != evaluation.request.candidate.rtl_files[0].sha256
+            or receipt.get("candidate_sha256") != evaluation.request.candidate.rtl_files[0].sha256
             or selected.get("learner_model") != receipt.get("model_requested")
         ):
             raise ExecutionError("Reflective strategy does not bind to verified evidence")
-        if arm == "local_feedback" and receipt.get("outcome_evidence", {}).get(
-            "stage_statuses", {}
-        ).get("physical_ppa") == "PASS":
+        if (
+            arm == "local_feedback"
+            and receipt.get("outcome_evidence", {}).get("stage_statuses", {}).get("physical_ppa")
+            == "PASS"
+        ):
             raise ExecutionError("Local feedback leaked physical measurement")
     return feedback, {"path": str(source), "sha256": digest(source)}
 
 
 class LiveOperations:
-    def __init__(
-        self, repo, output, task, design, inference, resources, store, learner=None
-    ):
+    def __init__(self, repo, output, task, design, inference, resources, store, learner=None):
         self.repo, self.output, self.task, self.design = repo, output, task, design
         self.inference, self.resources, self.store = inference, resources, store
         self.learner = learner
@@ -367,8 +367,7 @@ class LiveOperations:
             evidence.get("evaluation_sha256") != digest(evaluation)
             or evidence.get("deterministic_feedback_sha256")
             != sha256_text(lesson.feedback_for_designer)
-            or evidence.get("feedback_sha256")
-            != sha256_text(feedback.read_text(encoding="utf-8"))
+            or evidence.get("feedback_sha256") != sha256_text(feedback.read_text(encoding="utf-8"))
             or evidence.get("model_requested") != self.learner["model"]
             or evidence.get("provider_requested") != self.learner["provider"]
         ):
