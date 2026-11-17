@@ -10,8 +10,8 @@ import pytest
 from research.dac_report import (
     VectorFigure,
     _evidence_rows,
-    table,
     recovery_summary,
+    table,
     trial_summary,
     validate_completed_trial,
     wilson,
