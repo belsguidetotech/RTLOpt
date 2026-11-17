@@ -229,8 +229,8 @@ def test_cost_sum_requires_a_receipt_for_every_call(tmp_path):
 
 
 def test_d_lifetime_openrouter_key_cap_requires_same_nonresetting_key(monkeypatch):
-    from research.live_resource_config import verify_capped_openrouter_key
     import research.live_resource_config as resource
+    from research.live_resource_config import verify_capped_openrouter_key
 
     monkeypatch.setenv("RTLOPT_LLM_API_KEY", "SYNTHETIC_KEY")
     monkeypatch.setenv("RTLOPT_LEARNER_API_KEY", "SYNTHETIC_KEY")
@@ -254,8 +254,8 @@ def test_d_lifetime_openrouter_key_cap_requires_same_nonresetting_key(monkeypatc
 
 
 def test_d_lifetime_key_cap_rejects_reset_or_excess(monkeypatch):
-    from research.live_resource_config import verify_capped_openrouter_key
     import research.live_resource_config as resource
+    from research.live_resource_config import verify_capped_openrouter_key
 
     monkeypatch.setenv("RTLOPT_LLM_API_KEY", "SYNTHETIC_KEY")
     monkeypatch.setenv("RTLOPT_LEARNER_API_KEY", "SYNTHETIC_KEY")
