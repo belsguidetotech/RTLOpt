@@ -20,9 +20,7 @@ def test_frozen_32_cases_are_unique_and_cover_four_designs():
     assert len({c["case_id"] for c in cases}) == 32
     assert len({hashlib.sha256(c["source"].encode()).hexdigest() for c in cases}) == 32
     assert {c["manifest"] for c in cases} == set(MANIFESTS.values())
-    assert {key: len(value) for key, value in MUTATIONS.items()} == dict.fromkeys(
-        MUTATIONS, 6
-    )
+    assert {key: len(value) for key, value in MUTATIONS.items()} == dict.fromkeys(MUTATIONS, 6)
     names = Counter(c["case_id"].split("__")[0] for c in cases if "__" in c["case_id"])
     assert names == Counter({name: 6 for name in MUTATIONS})
 
@@ -38,8 +36,11 @@ def test_one_extended_mac_mutation_runs_local_compiler_and_testbench(tmp_path):
         if case["case_id"] == "rtlopt_mac__output_unpipelined"
     )
     report = run_experiment(
-        REPO, tmp_path / "mac_fault", selected_cases=[candidate],
-        cohort="synthetic_unit_mac_case", timeout=30,
+        REPO,
+        tmp_path / "mac_fault",
+        selected_cases=[candidate],
+        cohort="synthetic_unit_mac_case",
+        timeout=30,
     )
     row = report["records"][0]
     assert report["cohort"] == "synthetic_unit_mac_case"
