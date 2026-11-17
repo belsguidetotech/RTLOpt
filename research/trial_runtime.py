@@ -681,11 +681,13 @@ def execute_trial(store: TrialStore, operations, *, origin="NEW_PREREGISTERED_TR
     return result
 
 
-def execute_trials(repo, output, schedule, resources):
+def execute_trials(repo, output, schedule, resources, *, selected_design=None):
     ready = readiness(repo, schedule, resources)
     designs = {d["id"]: d for d in schedule["immutable_inputs"]["benchmarks"]}
     allowed = {d["design_id"] for d in ready["designs"] if not d["blockers"]}
     for task in schedule["tasks"]:
+        if selected_design and task["design_id"] != selected_design:
+            continue
         if task["design_id"] not in allowed:
             continue
         try:
