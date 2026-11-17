@@ -1,0 +1,11 @@
+{
+  "status": "PRELIVE_READINESS_NOT_MEASURED",
+  "plan_sha256": "6568c2ea90d650d79d37dc1913535920e4de1eb05578abfccfd8810f9dacb19f",
+  "input_fingerprint_sha256": "dfb45f92d8a0a9ece8ccfa2c99ed4a6f6478d450586fb87cb1f754981bd236c5",
+  "source_schedule": "research/results/dac/manifests/generalization_schedule.json",
+  "source_readiness": "research/results/dac/manifests/generalization_readiness.json",
+  "planned_trials": 36,
+  "audited_completed_trials": 0,
+  "group_rows": 12,
+  "semantics": "Missing live results are unavailable; never zero success"
+}
