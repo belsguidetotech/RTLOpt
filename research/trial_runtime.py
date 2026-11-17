@@ -777,6 +777,14 @@ def execute_trial(
 
 
 def execute_trials(repo, output, schedule, resources, *, selected_design=None):
+    # Never trust an operator-written TOML boolean alone for a budget override.
+    # Independently verify the provider's lifetime key cap at actual execution.
+    if resources.get("authorization", {}).get("provider_enforced_lifetime_inference_cap") is True:
+        from research.live_resource_config import verify_capped_openrouter_key
+
+        if schedule["experiment_id"] != "dac-sonnet46-glm53-four-design-v2":
+            raise ExecutionError("External key cap override is restricted to Experiment D")
+        verify_capped_openrouter_key(resources["authorization"]["max_inference_usd"])
     ready = readiness(repo, schedule, resources)
     designs = {d["id"]: d for d in schedule["immutable_inputs"]["benchmarks"]}
     allowed = {d["design_id"] for d in ready["designs"] if not d["blockers"]}
