@@ -182,3 +182,54 @@ jobs:
           path: ${{ runner.temp }}/sonnet-glm-formal/
           if-no-files-found: warn
           retention-days: 30
+
+  paper-supplement:
+    name: Reconcile real offline measurements and vector manuscript figures
+    if: always()
+    needs:
+      - offline
+      - historical-paired-ppa
+      - formal-equivalence-audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve measured Icarus/Yosys recovery artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: dac-sonnet-glm-offline-evidence
+          path: ${{ runner.temp }}/offline
+      - name: Retrieve pinned EQY formal evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: dac-sonnet-glm-eqy-verification
+          path: ${{ runner.temp }}/formal
+      - name: Retrieve authenticated historical paired PPA
+        uses: actions/download-artifact@v4
+        with:
+          name: dac-sonnet-glm-historical-verified-ppa
+          path: ${{ runner.temp }}/historical
+      - name: Generate paper-ready tables, source SHA hashes and SVG charts
+        run: |
+          python -m research.offline_paper_report \
+            --recovery "$RUNNER_TEMP/offline" \
+            --formal "$RUNNER_TEMP/formal" \
+            --historical "$RUNNER_TEMP/historical" \
+            --output "$RUNNER_TEMP/dac-paper-supplement"
+          printf '%s\n' "commit=$GITHUB_SHA" "run_id=$GITHUB_RUN_ID" \
+            > "$RUNNER_TEMP/dac-paper-supplement/github_provenance.txt"
+      - name: Render PDF versions of evidence charts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          for img in "$RUNNER_TEMP"/dac-paper-supplement/figures/*.svg; do
+            rsvg-convert -f pdf -o "${img%.svg}.pdf" "$img"
+          done
+      - name: Upload audited report, tables and diagrams
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dac-sonnet-glm-evidence-paper-supplement
+          path: ${{ runner.temp }}/dac-paper-supplement/
+          if-no-files-found: warn
+          retention-days: 30
