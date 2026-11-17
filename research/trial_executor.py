@@ -555,7 +555,8 @@ def main() -> int:
     if args.select_design and args.dry_run:
         parser.error("Do not filter preregistration; --select-design requires --execute")
     active_tasks = [
-        task for task in schedule["tasks"]
+        task
+        for task in schedule["tasks"]
         if not args.select_design or task["design_id"] == args.select_design
     ]
     resources = tomllib.loads(args.resources.read_text()) if args.resources else {}
