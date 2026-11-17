@@ -293,7 +293,8 @@ def readiness(repo: Path, schedule: dict[str, Any], resources: dict) -> dict[str
                         schedule["experiment_id"] == "dac-sonnet46-glm53-four-design-v2"
                         and resources.get("authorization", {}).get(
                             "provider_enforced_lifetime_inference_cap"
-                        ) is True
+                        )
+                        is True
                     )
                 )
             ):
@@ -474,16 +475,40 @@ class MeteredChat:
         *,
         role: str = "designer",
         model: str | None = None,
+        cohort_inference_cap_usd: float | None = None,
     ):
         self.client, self.store = client, store
         self.role, self.model = role, model
+        self.cohort_inference_cap_usd = cohort_inference_cap_usd
 
     def generate(self, *, system_prompt: str, user_prompt: str, max_tokens: int):
         from agents.inference.client import InferenceError
 
+        prompt_bytes = len((system_prompt + user_prompt).encode())
         try:
+            if self.cohort_inference_cap_usd is not None:
+                from research.live_resource_config import verify_capped_openrouter_key
+
+                prices = getattr(getattr(self.client, "settings", None), "max_price", None)
+                if not isinstance(prices, dict):
+                    raise ExecutionError("Verified role pricing is required for D spending admission")
+                prompt_rate = prices.get("prompt")
+                output_rate = prices.get("completion")
+                if (
+                    type(prompt_rate) not in (int, float)
+                    or type(output_rate) not in (int, float)
+                    or not all(math.isfinite(v) and v >= 0 for v in (prompt_rate, output_rate))
+                ):
+                    raise ExecutionError("Missing or invalid Designer/Learner prices")
+                # Prompt UTF-8 bytes upper-bound standard tokenizer token count.
+                max_call_cost = (
+                    (prompt_bytes + 1024) * prompt_rate + max_tokens * output_rate
+                ) / 1_000_000
+                key = verify_capped_openrouter_key(self.cohort_inference_cap_usd)
+                if max_call_cost > key["key_remaining_usd"]:
+                    raise ExecutionError("D global inference cap: insufficient reserved key credit")
             number = self.store.reserve_call(
-                prompt_bytes=len((system_prompt + user_prompt).encode()),
+                prompt_bytes=prompt_bytes,
                 max_tokens=max_tokens,
                 role=self.role,
                 model=self.model,
