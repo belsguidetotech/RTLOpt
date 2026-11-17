@@ -81,12 +81,12 @@ def _bar_svg(
         if value < 0 or value > maximum:
             raise ValueError("Chart value is outside declared axis")
         y = 96 + 70 * i
-        width = 500 * value / maximum
+        width = 350 * value / maximum
         out.extend(
             [
                 f'<text x="24" y="{y}" font-family="Arial" font-size="13" fill="#142a42">{escape(name)}</text>',
                 f'<rect x="275" y="{y - 16}" width="{width:.2f}" height="24" rx="3" fill="#296b91"/>',
-                f'<text x="790" y="{y}" font-family="Arial" font-size="13" text-anchor="end" fill="#142a42">{escape(label)}</text>',
+                f'<text x="890" y="{y}" font-family="Arial" font-size="13" text-anchor="end" fill="#142a42">{escape(label)}</text>',
             ]
         )
     out.append(
