@@ -122,8 +122,13 @@ def run(repo: Path, root: Path, timeout: int = 120) -> dict:
         writer.writeheader()
         writer.writerows(table)
     concise = (
-        "design_id", "dataset", "golden_rtl_lines", "generic_yosys_cells",
-        "compilation", "simulation", "generic_synthesis",
+        "design_id",
+        "dataset",
+        "golden_rtl_lines",
+        "generic_yosys_cells",
+        "compilation",
+        "simulation",
+        "generic_synthesis",
     )
     latex = [
         r"\begin{tabular}{llrrrrr}",
@@ -132,10 +137,7 @@ def run(repo: Path, root: Path, timeout: int = 120) -> dict:
         r"\hline",
     ]
     for record in table:
-        latex.append(
-            " & ".join(str(record[name]).replace("_", r"\_") for name in concise)
-            + r" \\"
-        )
+        latex.append(" & ".join(str(record[name]).replace("_", r"\_") for name in concise) + r" \\")
     latex.extend([r"\hline", r"\end{tabular}"])
     (root / "table1_golden_reference_environment.tex").write_text(
         "\n".join(latex) + "\n", encoding="utf-8"
