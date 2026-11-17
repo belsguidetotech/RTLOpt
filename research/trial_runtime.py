@@ -184,6 +184,11 @@ class LiveOperations:
             == "dac-sonnet46-glm53-four-design-v2"
         )
         self.capture_openrouter_cost = self.is_experiment_d
+        self.cohort_inference_cap_usd = (
+            resources["authorization"]["max_inference_usd"]
+            if resources.get("authorization", {}).get("provider_enforced_lifetime_inference_cap") is True
+            else None
+        )
         baseline = Path(resources["benchmarks"][task["design_id"]]["baseline_report"])
         self.baseline = baseline if baseline.is_absolute() else repo / baseline
         self.context = load_design_context(repo / design["manifest"], self.baseline)
@@ -238,6 +243,7 @@ class LiveOperations:
             self.store,
             role="designer",
             model=self.task["model"],
+            cohort_inference_cap_usd=self.cohort_inference_cap_usd,
         )
 
         async def generate():
@@ -401,7 +407,11 @@ class LiveOperations:
             max_price=inference_max_price(getattr(self, "resources", {}), "learner"),
         )
         chat = MeteredChat(
-            OpenAICompatibleChat(settings), self.store, role="learner", model=config.model
+            OpenAICompatibleChat(settings),
+            self.store,
+            role="learner",
+            model=config.model,
+            cohort_inference_cap_usd=self.cohort_inference_cap_usd,
         )
         refined = ReflectiveLearner(config, chat=chat).refine(
             evaluation_path=evaluation,
