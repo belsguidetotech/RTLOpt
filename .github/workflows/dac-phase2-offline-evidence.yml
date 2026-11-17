@@ -1,0 +1,81 @@
+name: DAC Phase-2 Offline Evidence
+
+on:
+  push:
+    branches:
+      - research/dac-phase2-paper-evidence
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-evidence:
+    name: Recovery, RTL mutation and evidence-audited tables
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python environment
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+      - run: uv python install 3.14
+
+      - name: Install only local OSS verification and vector tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y iverilog yosys ghostscript
+
+      - name: Restore pinned dependencies
+        run: uv sync --locked --python 3.14 --group dev
+
+      - name: Collect host/tool provenance
+        run: |
+          mkdir -p "$RUNNER_TEMP/dac-phase2"
+          {
+            echo "commit=$GITHUB_SHA"
+            echo "run_id=$GITHUB_RUN_ID"
+            uname -a
+            uv run --no-sync python --version
+            iverilog -V | head -n 2
+            yosys -V
+            gs --version
+          } > "$RUNNER_TEMP/dac-phase2/host.txt"
+
+      - name: Freeze a new offline Counter12 pilot record (no inference)
+        run: |
+          uv run --no-sync python -m research.trial_executor \
+            --plan configs/experiments/dac_counter12_pilot_v1.toml \
+            --output-dir "$RUNNER_TEMP/dac-phase2" --dry-run
+
+      - name: Execute synthetic recovery fault injection (B)
+        run: |
+          uv run --no-sync python -m research.recovery_experiment \
+            --output "$RUNNER_TEMP/dac-phase2/raw/recovery/recovery.json" \
+            --repetitions 3
+
+      - name: Execute local Icarus/Yosys RTL mutation checks (C)
+        run: |
+          uv run --no-sync python -m research.verification_experiment \
+            --repo . --output "$RUNNER_TEMP/dac-phase2/raw/verification" --execute
+
+      - name: Generate evidence-audited Tables I-IV and Figures 1-4
+        run: |
+          uv run --no-sync python -m research.dac_report \
+            --repo . --results "$RUNNER_TEMP/dac-phase2" \
+            --schedule "$RUNNER_TEMP/dac-phase2/manifests/pilot_schedule.json"
+
+      - name: Generate Table V with explicit missing live results (D)
+        run: |
+          uv run --no-sync python -m research.generalization_table \
+            --output-dir "$RUNNER_TEMP/dac-phase2/table5"
+
+      - name: Upload evidence, audit and figures; never publish as A/D success
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dac-phase2-offline-evidence
+          path: ${{ runner.temp }}/dac-phase2/
+          if-no-files-found: warn
+          retention-days: 30
