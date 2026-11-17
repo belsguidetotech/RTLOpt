@@ -262,9 +262,7 @@ def recovery_summary(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "correctness_rejections": sum(
                 row["terminal_status"] == "CORRECTNESS_REJECTED" for row in rows
             ),
-            "safety_blocks": sum(
-                row["terminal_status"] in blocked_terminals for row in rows
-            ),
+            "safety_blocks": sum(row["terminal_status"] in blocked_terminals for row in rows),
             "recomputed_after_evidence_discard": sum(
                 row.get("evidence_integrity") == "NEW_EVIDENCE_AFTER_DISCARD" for row in rows
             ),
