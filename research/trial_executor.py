@@ -446,7 +446,14 @@ def usage(store: TrialStore) -> dict:
         else None
     )
     per_role: dict[str, dict[str, Any]] = {}
-    finished_by_number = {e["payload"]["number"]: e for e in finished}
+    # Older persisted ledgers and synthetic fixtures have no numbered receipts.
+    # Pair those with reserved calls in order; never invent a model outcome.
+    finished_by_number: dict[int, dict] = {}
+    for position, event in enumerate(finished, 1):
+        number = event["payload"].get("number", position)
+        if type(number) is not int or number in finished_by_number:
+            raise ExecutionError("Duplicate or invalid model-call receipt number")
+        finished_by_number[number] = event
     for position, event in enumerate(reserved, 1):
         payload = event["payload"]
         role = payload.get("role", "designer")
@@ -455,6 +462,10 @@ def usage(store: TrialStore) -> dict:
             raise ExecutionError("Model changed within the same inference role")
         target["calls"] += 1
         receipt = finished_by_number.get(payload.get("number", position))
+        if receipt is not None and receipt["payload"].get("role", role) != role:
+            raise ExecutionError("Model role differs between reservation and receipt")
+        if receipt is not None and receipt["payload"].get("model", payload.get("model")) != payload.get("model"):
+            raise ExecutionError("Model differs between reservation and receipt")
         if (
             receipt is None
             or type(receipt["payload"].get("usage", {}).get("prompt_tokens")) is not int
