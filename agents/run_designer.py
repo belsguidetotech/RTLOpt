@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 
 from agents.context import load_design_context
+from agents.inference.policy import InferencePolicy, load_inference_policy
 
 # --------------------------------------------------
 # Benchmark configuration
@@ -23,6 +24,24 @@ def _token_budget(env_name: str, default: int) -> int:
     if not raw.isdecimal() or not 128 <= int(raw) <= 65536:
         raise ValueError(f"{env_name} must be an integer between 128 and 65536")
     return int(raw)
+
+
+def load_configured_inference_policy(provider: str) -> InferencePolicy | None:
+    """Opt into a validated retry profile without changing legacy token defaults."""
+    profile = os.environ.get("RTLOPT_INFERENCE_POLICY")
+    if profile is None:
+        return None
+    if provider not in {"vllm", "openai_compatible"}:
+        raise ValueError(f"Unsupported Designer provider: {provider}")
+    policy = load_inference_policy(profile)
+    for stage, variable in {
+        "rtl_generation": "RTLOPT_LLM_MAX_TOKENS",
+        "hypothesis": "RTLOPT_LLM_HYPOTHESIS_MAX_TOKENS",
+        "rtl_repair": "RTLOPT_LLM_REPAIR_MAX_TOKENS",
+    }.items():
+        if variable in os.environ:
+            policy = policy.override_initial(stage, _token_budget(variable, 2048))
+    return policy
 
 
 def load_designer_kwargs() -> dict:
@@ -59,6 +78,13 @@ def load_designer_kwargs() -> dict:
         ),
         "seed": int(raw_seed),
     }
+    inference_policy = load_configured_inference_policy(provider)
+    if inference_policy is not None:
+        kwargs.update(
+            inference_policy=inference_policy,
+            max_tokens=inference_policy.budgets_for("rtl_generation")[0],
+            hypothesis_max_tokens=inference_policy.budgets_for("hypothesis")[0],
+        )
     if provider == "openai_compatible":
         send_seed = os.environ.get("RTLOPT_LLM_SEND_SEED", "1")
         if send_seed not in {"0", "1"}:
@@ -259,6 +285,12 @@ async def main() -> None:
                 try:
                     result = await designer.generate_verilog(**designer_inputs)
 
+                    if result.get("status") == "INFERENCE_FAILED":
+                        print(
+                            f"Inference failed: {result['candidate_id']}, "
+                            f"stage={result['stage']}, reason={result['error_code']}"
+                        )
+                        continue
                     latest_candidate_id = result["candidate_id"]
 
                     # ----------------------------------

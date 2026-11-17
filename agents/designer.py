@@ -571,6 +571,13 @@ OUTPUT ONLY VERILOG SOURCE.
             with (attempt_dir / "inference_failure.json").open("x", encoding="utf-8") as handle:
                 json.dump(failure_record, handle, indent=2, sort_keys=True, allow_nan=False)
                 handle.write("\n")
+            if self.inference_policy is not None:
+                return {
+                    "status": "INFERENCE_FAILED",
+                    "candidate_id": candidate_id,
+                    "error_code": exc.code,
+                    "stage": self._inference_stage,
+                }
             raise
 
         if finish_reason == "length":

@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "candidates": [
+    {
+      "path": "physical/candidates/rtlopt_alu64_efaa30878809.v",
+      "sha256": "681846085c33b2016927dd6f3625f7f235027785e42612664a0a320aac0241a5",
+      "source_branch": "physical/rtlopt-alu64-001",
+      "source_commit": "5848c67c17a32dab54f378b0422a27903c26bebc",
+      "manifest": "benchmarks/open_source/rtlopt/alu_64bit/design.toml",
+      "duplicate_of": null,
+      "disposition": "preserved_unpromoted"
+    },
+    {
+      "path": "physical/candidates/rtlopt_alu64_f530cb87c22f.v",
+      "sha256": "66797c072ec2b2893d6b27b5503fdaa9dd6c3b7c37726a766e986908c1015a16",
+      "source_branch": "physical/rtlopt-alu64-001",
+      "source_commit": "5848c67c17a32dab54f378b0422a27903c26bebc",
+      "manifest": "benchmarks/open_source/rtlopt/alu_64bit/design.toml",
+      "duplicate_of": null,
+      "disposition": "preserved_unpromoted"
+    },
+    {
+      "path": "physical/candidates/rtlopt_fsm_a31cdb86bcca.v",
+      "sha256": "1141425fd69a4f6d4b92233cb885061cbc62da7c7d75152cb34b1dceb2c3a85a",
+      "source_branch": "physical/rtlopt-fsm-qwen3-001",
+      "source_commit": "206e47bdb5f1ec479dcab12f597646e5cc467f41",
+      "manifest": "benchmarks/open_source/rtlopt/fsm/design.toml",
+      "duplicate_of": null,
+      "disposition": "preserved_unpromoted"
+    },
+    {
+      "path": "physical/candidates/rtlopt_fsm_a7d929d0b9e3.v",
+      "sha256": "3a8f301360662e90fa8bdc8c774b1b53845577a768dea7c98b31a7b2e32133a9",
+      "source_branch": "physical/rtlopt-fsm-qwen3-001",
+      "source_commit": "206e47bdb5f1ec479dcab12f597646e5cc467f41",
+      "manifest": "benchmarks/open_source/rtlopt/fsm/design.toml",
+      "duplicate_of": null,
+      "disposition": "preserved_unpromoted"
+    },
+    {
+      "path": "physical/candidates/rtlopt_fsm_ac24980e1eeb.v",
+      "sha256": "3a8f301360662e90fa8bdc8c774b1b53845577a768dea7c98b31a7b2e32133a9",
+      "source_branch": "physical/rtlopt-fsm-qwen3-001",
+      "source_commit": "206e47bdb5f1ec479dcab12f597646e5cc467f41",
+      "manifest": "benchmarks/open_source/rtlopt/fsm/design.toml",
+      "duplicate_of": "physical/candidates/rtlopt_fsm_a7d929d0b9e3.v",
+      "disposition": "preserved_unpromoted"
+    },
+    {
+      "path": "physical/candidates/rtlopt_fsm_add99a6bc087.v",
+      "sha256": "4c32f9adc815603881419a025b0a414bed40271eeee707bee5fe243f2518917f",
+      "source_branch": "physical/rtlopt-fsm-qwen3-001",
+      "source_commit": "206e47bdb5f1ec479dcab12f597646e5cc467f41",
+      "manifest": "benchmarks/open_source/rtlopt/fsm/design.toml",
+      "duplicate_of": null,
+      "disposition": "preserved_unpromoted"
+    },
+    {
+      "path": "physical/candidates/counter12_3e1b214e6917.v",
+      "sha256": "3feb01bf498c86f6b0ec3c4b4a0c5a2fb4ed0aa57fea59973dd4d74aa0186d9b",
+      "source_branch": "test/counter12-physical",
+      "source_commit": "6c56e61cc539004d2a4ce5c1e602cae486976a47",
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "duplicate_of": null,
+      "disposition": "preserved_unpromoted"
+    },
+    {
+      "path": "physical/candidates/counter12_9d6237ee2769.v",
+      "sha256": "61513f9301089b50e238d074b8ab269492ee3e1c7cda24df4245b5342d91f9d4",
+      "source_branch": "test/counter12-physical",
+      "source_commit": "6c56e61cc539004d2a4ce5c1e602cae486976a47",
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "duplicate_of": null,
+      "disposition": "preserved_unpromoted"
+    }
+  ]
+}

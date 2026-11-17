@@ -460,5 +460,153 @@ class AgentLoopTests(Fixture):
             )
 
 
+class FailedInferenceTests(Fixture):
+    def coordinator(self, *, recover=True, policy_hash="a" * 64):
+        return RTLOptCoordinator(
+            campaign_id="recovery-campaign",
+            context=self.context,
+            policy=self.policy,
+            output_dir=self.output,
+            testbench_top="tb",
+            success_marker="Passed!",
+            max_iterations=2,
+            continue_after_inference_failure=recover,
+            inference_policy_sha256=policy_hash,
+            novelty_guard=True,
+        )
+
+    def failure_designer(self, *, then_succeed=False, response_id=None):
+        fixture = self
+        succeeding = FakeDesigner(self)
+
+        class Designer:
+            calls = 0
+
+            async def generate_verilog(self, **kwargs):
+                self.calls += 1
+                if then_succeed and self.calls > 1:
+                    return await succeeding.generate_verilog(**kwargs)
+                cid = f"failed-{self.calls}"
+                root = fixture.output / cid
+                root.mkdir(parents=True)
+                record = {
+                    "status": "INFERENCE_FAILED",
+                    "candidate_id": cid,
+                    "error_code": "OUTPUT_BUDGET_EXHAUSTED",
+                    "stage": "hypothesis",
+                }
+                (root / "inference_failure.json").write_text(json.dumps(record))
+                return {**record, "candidate_id": response_id or cid}
+
+        return Designer()
+
+    def test_failures_consume_budget_without_eda_learning_or_physical_dispatch(self):
+        evaluator, learner = FakeEvaluator(), FakeLearner()
+        physical_calls = []
+
+        async def physical(outcome):
+            physical_calls.append(outcome)
+            raise AssertionError("Failure must never dispatch PPA")
+
+        outcomes = asyncio.run(
+            self.coordinator().run_campaign(
+                designer=self.failure_designer(),
+                evaluator=evaluator,
+                learner=learner,
+                post_evaluation=physical,
+                feedback_mode="physical",
+            )
+        )
+        self.assertEqual([o.disposition for o in outcomes], ["INFERENCE_FAILED"] * 2)
+        self.assertTrue(all(o.proposal is None for o in outcomes))
+        self.assertEqual((evaluator.calls, learner.calls, len(physical_calls)), (0, 0, 0))
+        resumed = self.coordinator()
+        self.assertEqual(resumed._iterations_run, 2)
+        self.assertIsNone(resumed.best_candidate_id)
+        self.assertEqual(
+            asyncio.run(
+                resumed.run_campaign(
+                    designer=self.failure_designer(),
+                    evaluator=evaluator,
+                    learner=learner,
+                )
+            ),
+            [],
+        )
+        entries = [
+            json.loads(line)
+            for line in (self.output / "recovery-campaign.jsonl").read_text().splitlines()
+        ]
+        self.assertEqual([e["event"] for e in entries], ["STARTED", "INFERENCE_FAILED"] * 2)
+        self.assertTrue(
+            all(e["feedback_mode"] == "physical" for e in entries if e["event"] == "STARTED")
+        )
+
+    def test_failure_then_success_preserves_learner_flow(self):
+        evaluator, learner = FakeEvaluator(), FakeLearner()
+        outcomes = asyncio.run(
+            self.coordinator().run_campaign(
+                designer=self.failure_designer(then_succeed=True),
+                evaluator=evaluator,
+                learner=learner,
+            )
+        )
+        self.assertEqual([o.disposition for o in outcomes], ["INFERENCE_FAILED", "EVALUATED"])
+        self.assertEqual((evaluator.calls, learner.calls), (1, 1))
+        self.assertIsNotNone(outcomes[1].learning)
+
+    def test_stop_policy_and_changed_recovery_settings(self):
+        outcomes = asyncio.run(
+            self.coordinator(recover=False).run_campaign(
+                designer=self.failure_designer(),
+                evaluator=FakeEvaluator(),
+                learner=FakeLearner(),
+            )
+        )
+        self.assertEqual(len(outcomes), 1)
+        with self.assertRaisesRegex(CoordinatorError, "settings differ"):
+            self.coordinator(recover=True)
+        with self.assertRaisesRegex(CoordinatorError, "settings differ"):
+            self.coordinator(recover=False, policy_hash="b" * 64)
+
+    def test_resume_rejects_modified_failure_evidence(self):
+        asyncio.run(
+            self.coordinator().run_one(
+                designer=self.failure_designer(),
+                evaluator=FakeEvaluator(),
+                learner=FakeLearner(),
+            )
+        )
+        (self.output / "failed-1" / "inference_failure.json").write_text("{}")
+        with self.assertRaises(CoordinatorError):
+            self.coordinator()
+
+    def test_failure_response_cannot_escape_campaign(self):
+        with self.assertRaisesRegex(CoordinatorError, "attempt ID"):
+            asyncio.run(
+                self.coordinator().run_one(
+                    designer=self.failure_designer(response_id="../outside"),
+                    evaluator=FakeEvaluator(),
+                    learner=FakeLearner(),
+                )
+            )
+
+    def test_failure_evidence_symlink_rejected(self):
+        designer = self.failure_designer()
+        asyncio.run(
+            self.coordinator().run_one(
+                designer=designer,
+                evaluator=FakeEvaluator(),
+                learner=FakeLearner(),
+            )
+        )
+        path = self.output / "failed-1" / "inference_failure.json"
+        saved = self.output / "saved.json"
+        path.rename(saved)
+        path.symlink_to(saved)
+        with self.assertRaisesRegex(CoordinatorError, "unsafe"):
+            self.coordinator()
+
+
 if __name__ == "__main__":
     unittest.main()
