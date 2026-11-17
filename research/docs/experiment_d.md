@@ -107,7 +107,9 @@ Before live dispatch, an operator must approve nonsecret JSON with:
 
 Validate through `research.live_resource_config` before dispatch. Then manually
 run **DAC Experiment D (isolated per-design, manual only)** from the reviewed
-source branch with `execute=true` and the approved JSON. This launches four
+source branch with `execute=true` and the approved JSON. The new workflow must
+first be registered on the default branch through the reviewed merge; this PR
+does not dispatch it. This launches four
 separate bounded jobs, serialized because publication uses one approved physical
 branch. Each job has a 350-minute limit; if its nine trials need more time,
 resume its retained receipts in another job rather than extending the study's

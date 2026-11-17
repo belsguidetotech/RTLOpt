@@ -325,3 +325,34 @@ def test_completed_trial_projection_cannot_override_ledger(tmp_path, mutation):
         build_table_v(
             schedule=schedule, readiness=readiness(), records=[completed], results_dir=tmp_path
         )
+
+
+@pytest.mark.parametrize("arm", ["local_feedback", "physical_feedback"])
+def test_terminal_attempt_does_not_require_unused_reflection(tmp_path, arm):
+    """Temporary synthetic receipts exercise bounded reporting, not PPA claims."""
+    from research.trial_runtime import execute_trial
+    from tests.test_trial_executor import ORIGIN, SyntheticOperations, task
+
+    planned = task(
+        arm=arm, max_attempts=1, max_physical_runs_for_scoring=1, learner_model="fixture-only"
+    )
+    store = TrialStore(tmp_path / "results", planned, "b" * 64)
+    operations = SyntheticOperations(tmp_path, store)
+    result = execute_trial(store, operations, origin=ORIGIN)
+    assert result["status"] == "COMPLETED", result["blockers"]
+    assert not any(e["payload"].get("key", "").startswith("1:reflect") for e in store.events)
+    validate_trial_projection(store.root, result, planned, "b" * 64)
+
+
+@pytest.mark.parametrize("arm", ["local_feedback", "physical_feedback"])
+def test_nonterminal_attempt_still_requires_feedback_reflection(tmp_path, arm):
+    from research.trial_runtime import execute_trial
+    from tests.test_trial_executor import ORIGIN, SyntheticOperations, task
+
+    planned = task(arm=arm, learner_model="fixture-only")
+    store = TrialStore(tmp_path / "results", planned, "b" * 64)
+    operations = SyntheticOperations(tmp_path, store)
+    result = execute_trial(store, operations, origin=ORIGIN)
+    assert result["status"] == "COMPLETED", result["blockers"]
+    with pytest.raises(ValueError, match="lacks learner-model receipt"):
+        validate_trial_projection(store.root, result, planned, "b" * 64)

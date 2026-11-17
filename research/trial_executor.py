@@ -251,6 +251,10 @@ def readiness(repo: Path, schedule: dict[str, Any], resources: dict) -> dict[str
                     from research.dac_baseline_validation import validate_baseline
 
                     validate_baseline(repo, design, path, baseline_hash)
+                else:
+                    from research.experiment_a_preflight import validate_baseline_inputs
+
+                    validate_baseline_inputs(repo, repo / design["manifest"], path)
             except (OSError, ValueError, TypeError):
                 blockers.append("INVALID_OR_CHANGED_BASELINE")
         for tool in ("iverilog", "vvp", "yosys", "eqy", "gh"):
@@ -259,6 +263,14 @@ def readiness(repo: Path, schedule: dict[str, Any], resources: dict) -> dict[str
         for permission in ("inference", "remote_physical", "candidate_publication"):
             if resources.get("authorization", {}).get(permission) is not True:
                 blockers.append(f"NOT_AUTHORIZED:{permission}")
+        if not (os.getenv("RTLOPT_LLM_API_KEY") or os.getenv("OPENROUTER_API_KEY")):
+            blockers.append("MISSING_DESIGNER_API_KEY")
+        if schedule["immutable_inputs"].get("learner") and not (
+            os.getenv("RTLOPT_LEARNER_API_KEY")
+            or os.getenv("RTLOPT_LLM_API_KEY")
+            or os.getenv("OPENROUTER_API_KEY")
+        ):
+            blockers.append("MISSING_LEARNER_API_KEY")
         if not resources.get("execution", {}).get("physical_branch"):
             blockers.append("MISSING_REMOTE_PHYSICAL_BRANCH")
         if not resources.get("execution", {}).get("github_repo"):
@@ -409,6 +421,7 @@ class TrialStore:
         max_tokens: int,
         role: str = "designer",
         model: str | None = None,
+        require_openrouter_cost_basis: bool = False,
     ) -> int:
         if (
             type(prompt_bytes) is not int
@@ -438,6 +451,7 @@ class TrialStore:
             model=model,
             allocated_tokens=reservation,
             max_output_tokens=max_tokens,
+            **({"require_openrouter_cost_basis": True} if require_openrouter_cost_basis else {}),
         )
         return number
 
@@ -465,6 +479,9 @@ class MeteredChat:
                 max_tokens=max_tokens,
                 role=self.role,
                 model=self.model,
+                require_openrouter_cost_basis=getattr(
+                    getattr(self.client, "settings", None), "capture_openrouter_cost", False
+                ),
             )
         except ExecutionError as exc:
             raise InferenceError(str(exc), code="TRIAL_BUDGET_EXHAUSTED") from exc
@@ -497,6 +514,11 @@ class MeteredChat:
 def usage(store: TrialStore) -> dict:
     reserved = [e for e in store.events if e["event"] == "MODEL_CALL_RESERVED"]
     finished = [e for e in store.events if e["event"] == "MODEL_CALL_FINISHED"]
+    for event in finished:
+        for ref in event["payload"].get("artifacts", []):
+            path = Path(ref["path"])
+            if path.is_symlink() or not path.is_file() or digest(path) != ref["sha256"]:
+                raise ExecutionError("Missing or tampered inference receipt")
     valid = len(reserved) == len(finished) and all(
         all(
             type(e["payload"]["usage"].get(k)) is int and e["payload"]["usage"][k] >= 0
@@ -542,12 +564,10 @@ def usage(store: TrialStore) -> dict:
             "model", payload.get("model")
         ) != payload.get("model"):
             raise ExecutionError("Model differs between reservation and receipt")
-        if (
-            receipt is None
-            or type(receipt["payload"].get("usage", {}).get("prompt_tokens")) is not int
-            or type(receipt["payload"].get("usage", {}).get("completion_tokens")) is not int
-            or receipt["payload"]["usage"]["prompt_tokens"] < 0
-            or receipt["payload"]["usage"]["completion_tokens"] < 0
+        if receipt is None or any(
+            type(receipt["payload"].get("usage", {}).get(key)) is not int
+            or receipt["payload"]["usage"][key] < 0
+            for key in ("prompt_tokens", "completion_tokens")
         ):
             target["tokens"] = None
         elif target["tokens"] is not None:
@@ -555,21 +575,36 @@ def usage(store: TrialStore) -> dict:
                 receipt["payload"]["usage"]["prompt_tokens"]
                 + receipt["payload"]["usage"]["completion_tokens"]
             )
-    costs = [e["payload"].get("cost_usd") for e in finished]
-    cost_audited = (
-        bool(reserved)
-        and len(reserved) == len(finished)
-        and all(
-            type(cost) in (int, float)
-            and math.isfinite(cost)
-            and cost >= 0
-            and event["payload"].get("cost_basis") == "PROVIDER_REPORTED_USAGE_COST_USD"
-            for cost, event in zip(costs, finished, strict=True)
+    store_root = getattr(store, "root", None)
+    schedule_path = store_root / "manifests/pilot_schedule.json" if store_root else None
+    strict_cost_basis = (
+        store.task.get("experiment_id") == "dac-sonnet46-glm53-four-design-v2"
+        or any(e["payload"].get("require_openrouter_cost_basis") is True for e in reserved)
+        or (
+            schedule_path is not None
+            and schedule_path.is_file()
+            and read(schedule_path).get("experiment_id") == "dac-sonnet46-glm53-four-design-v2"
         )
     )
+    costs = [event["payload"].get("cost_usd") for event in finished]
+    cost_audited = len(reserved) == len(finished) and all(
+        type(cost) in (int, float)
+        and math.isfinite(cost)
+        and cost >= 0
+        and (
+            not strict_cost_basis
+            or event["payload"].get("cost_basis") == "PROVIDER_REPORTED_USAGE_COST_USD"
+        )
+        for cost, event in zip(costs, finished, strict=True)
+    )
+    if strict_cost_basis and not reserved:
+        cost_audited = False
+    measured_cost = sum(costs) if cost_audited else None
     return {
-        "measured_cost_usd": sum(costs) if cost_audited else None,
-        "cost_basis": "PROVIDER_REPORTED_USAGE_COST_USD" if cost_audited else None,
+        "measured_cost_usd": measured_cost,
+        "cost_basis": ("PROVIDER_REPORTED_USAGE_COST_USD" if cost_audited else None)
+        if strict_cost_basis
+        else ("PROVIDER_REPORTED" if cost_audited else "UNAVAILABLE_NOT_ZERO"),
         "role_usage": per_role,
         "model_calls": len(reserved),
         "allocated_tokens": sum(e["payload"]["allocated_tokens"] for e in reserved),

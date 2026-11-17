@@ -55,6 +55,7 @@ class ChatSettings:
     require_model_match: bool = True
     send_seed: bool = True
     capture_openrouter_cost: bool = False
+    max_price: dict[str, float] | None = None
 
     def __post_init__(self) -> None:
         if not self.model or not self.model.strip() or any(c.isspace() for c in self.model):
@@ -86,6 +87,14 @@ class ChatSettings:
             raise ValueError("Invalid API key environment-variable name")
         if type(self.capture_openrouter_cost) is not bool:
             raise ValueError("capture_openrouter_cost must be a boolean")
+        if self.max_price is not None and (
+            set(self.max_price) != {"prompt", "completion"}
+            or any(
+                type(value) not in (int, float) or not math.isfinite(value) or value < 0
+                for value in self.max_price.values()
+            )
+        ):
+            raise ValueError("Provider price ceilings must be finite nonnegative USD per million")
 
     @property
     def safe_endpoint(self) -> str:
@@ -127,6 +136,8 @@ class OpenAICompatibleChat:
                 "require_parameters": True,
                 "data_collection": "deny",
             }
+            if self.settings.max_price is not None:
+                request_body["provider"]["max_price"] = dict(self.settings.max_price)
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         started = time.monotonic()
         try:
@@ -156,11 +167,6 @@ class OpenAICompatibleChat:
             raise InferenceError("Malformed chat completion response") from exc
         if not isinstance(received_model, str) or not received_model:
             raise InferenceError("Server did not identify the responding model")
-        if self.settings.require_model_match and received_model != self.settings.model:
-            raise InferenceError("Responding model differs from pinned requested model")
-        if finish not in {"stop", "length"}:
-            raise InferenceError(f"Unexpected termination: {finish!r}")
-
         usage = payload.get("usage")
         safe_usage = {
             name: usage.get(name)
@@ -185,17 +191,18 @@ class OpenAICompatibleChat:
                 safe_usage["reasoning_tokens"] = reasoning_tokens
 
         text = raw_text.strip() if isinstance(raw_text, str) else ""
-        cost = None
-        capture_cost = self.settings.capture_openrouter_cost and urlsplit(
+        reported_cost = usage.get("cost") if isinstance(usage, dict) else None
+        if (
+            isinstance(reported_cost, bool)
+            or not isinstance(reported_cost, (int, float))
+            or not math.isfinite(reported_cost)
+            or reported_cost < 0
+        ):
+            reported_cost = None
+        if self.settings.capture_openrouter_cost and urlsplit(
             self.settings.safe_endpoint
-        ).hostname in {"openrouter.ai", "www.openrouter.ai"}
-        if capture_cost and isinstance(usage, dict):
-            reported = usage.get("cost")
-            # OpenRouter documents USD charges in usage.cost. Preserve only
-            # an explicit finite value; token prices are not measurements.
-            # https://github.com/OpenRouterTeam/docs/blob/main/cookbook/administration/usage-accounting.mdx
-            if type(reported) in (int, float) and math.isfinite(reported) and reported >= 0:
-                cost = reported
+        ).hostname not in {"openrouter.ai", "www.openrouter.ai"}:
+            reported_cost = None
         event = {
             "schema_version": "1.0",
             "created_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -222,14 +229,32 @@ class OpenAICompatibleChat:
             "finish_reason": finish,
             "usage": safe_usage,
             "latency_seconds": round(elapsed, 6),
-            "cost_usd": cost,
+            "cost_usd": reported_cost,
             "model_revision_or_weights_digest": None,
             # Keep this stable for existing audit consumers. Budget retry logic
             # can inspect finish_reason without changing the failure code.
             "outcome": "OK" if text else "EMPTY_TEXT",
         }
         if self.settings.capture_openrouter_cost:
-            event["cost_basis"] = "PROVIDER_REPORTED_USAGE_COST_USD" if cost is not None else None
+            event["cost_basis"] = (
+                "PROVIDER_REPORTED_USAGE_COST_USD" if reported_cost is not None else None
+            )
+        # A rejected completion can still be billable. Keep its identity and
+        # token/cost receipt so callers cannot mistake rejection for zero spend.
+        if self.settings.require_model_match and received_model != self.settings.model:
+            event["outcome"] = "MODEL_MISMATCH"
+            raise InferenceError(
+                "Responding model differs from pinned requested model",
+                code="MODEL_MISMATCH",
+                event=event,
+            )
+        if finish not in {"stop", "length"}:
+            event["outcome"] = "UNEXPECTED_TERMINATION"
+            raise InferenceError(
+                "Unexpected completion termination",
+                code="UNEXPECTED_TERMINATION",
+                event=event,
+            )
         if not text:
             raise InferenceError(
                 "Chat completion contains no text "

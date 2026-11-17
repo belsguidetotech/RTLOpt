@@ -568,6 +568,7 @@ def test_recovered_evaluation_binds_candidate_context_and_exact_request(tmp_path
         "stage_wall": operations.stage_wall,
         "top": "tb",
         "marker": "SYNTHETIC_ONLY",
+        "is_experiment_d": True,
     }.items():
         setattr(live, name, value)
     recovered = live.recover_evaluation(proposal, 1)
@@ -701,3 +702,105 @@ def test_interrupted_physical_intent_never_redispatches_on_trial_resume(tmp_path
     assert resumed["confirmatory_eligible"] is False
     assert ops.counts["physical"] == 1
     assert ops.counts["recover_physical"] == 1
+
+
+def test_generation_recovery_requires_complete_hash_bound_provenance(tmp_path):
+    store = executor.TrialStore(tmp_path / "results", task(), "b" * 64)
+    ops = SyntheticOperations(tmp_path, store)
+    root = store.root / "work" / store.task["trial_id"] / "a01"
+    generated, _ = ops.generate(root, None)
+    proposal_path = Path(generated["rtl_path"]).parent / "proposal.json"
+    live = object.__new__(runtime.LiveOperations)
+    live.context, live.task = ops.context, store.task
+    # An interrupted write after proposal.json must neither resume an incomplete
+    # generation nor call the paid Designer endpoint again.
+    assert live.recover_generation(root) is None
+    calls = proposal_path.parent / "inference_calls.json"
+    executor.write_new(
+        calls,
+        {
+            "candidate_id": generated["candidate_id"],
+            "candidate_sha256": generated["candidate_sha256"],
+            "requested_model": generated["model"],
+            "inference_complete": True,
+        },
+    )
+    executor.write_new(
+        proposal_path.parent / "run_metadata.json",
+        {
+            "candidate_id": generated["candidate_id"],
+            "inference_calls_sha256": executor.digest(calls),
+        },
+    )
+    assert live.recover_generation(root)[0] == generated
+    Path(generated["rtl_path"]).write_text("tampered candidate")
+    with pytest.raises(executor.ExecutionError, match="immutable provenance"):
+        live.recover_generation(root)
+
+
+def test_live_glm_reflection_and_resume_use_one_metered_call(tmp_path, monkeypatch):
+    store = executor.TrialStore(tmp_path / "results", task(arm="local_feedback"), "b" * 64)
+    ops = SyntheticOperations(tmp_path, store)
+    root = store.root / "work" / store.task["trial_id"] / "a01"
+    generated, _ = ops.generate(root, None)
+    proposal = Path(generated["rtl_path"]).parent / "proposal.json"
+    evaluated, _ = ops.evaluate(proposal, 1)
+    evaluation = Path(evaluated["evaluation_path"])
+    ops.learn(proposal, evaluation)
+    live = object.__new__(runtime.LiveOperations)
+    live.task, live.store, live.stage_wall = store.task, store, 675
+    live.learner = {
+        "model": "z-ai/glm-5.3",
+        "endpoint": "https://openrouter.ai/api/v1",
+        "provider": "wafer/us",
+        "max_output_tokens": 2048,
+        "api_timeout_seconds": 300,
+        "send_seed": True,
+    }
+    calls = []
+
+    class FakeChat:
+        def __init__(self, settings):
+            assert settings.model == "z-ai/glm-5.3"
+            assert settings.key_env == "RTLOPT_LEARNER_API_KEY"
+            assert settings.openrouter_provider == "wafer/us"
+            assert settings.send_seed is True
+            assert settings.seed == 11
+            assert settings.timeout_seconds == 300
+
+        def generate(self, **kwargs):
+            evidence = json.loads(kwargs["user_prompt"])
+            assert evidence["physical_metric_deltas"] == {}
+            calls.append(kwargs)
+            return (
+                json.dumps(
+                    {
+                        "diagnosis": "Local gates pass with no physical evidence.",
+                        "lesson": "Only equivalence was tested in this fixture.",
+                        "next_transformation": "Factor repeated comparator terms before mapping.",
+                        "risk": "Preserve reset and wraparound cycle behavior.",
+                    }
+                ),
+                "stop",
+                {
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 50},
+                    "model_requested": "z-ai/glm-5.3",
+                    "model_returned": "z-ai/glm-5.3",
+                    "provider_actual": "wafer/us",
+                    "cost_usd": 0,
+                },
+            )
+
+    monkeypatch.setattr(runtime, "OpenAICompatibleChat", FakeChat)
+    reflected, _ = live.reflect(proposal, evaluation, "local-a01")
+    feedback, source = runtime.selected_feedback("local_feedback", reflected, None)
+    assert "UNVERIFIED_REFLECTIVE_STRATEGY" in feedback
+    assert source["sha256"] == reflected["feedback_sha256"]
+    recovered, _ = live.recover_reflection(proposal, evaluation, "local-a01")
+    assert recovered == reflected
+    assert len(calls) == 1
+    assert executor.usage(store)["role_usage"]["learner"] == {
+        "model": "z-ai/glm-5.3",
+        "calls": 1,
+        "tokens": 150,
+    }

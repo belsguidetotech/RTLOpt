@@ -33,7 +33,15 @@ def _quote(value: str) -> str:
     return json.dumps(value, ensure_ascii=True)
 
 
-def prepare(repo: Path, plan: Path, payload: dict, output: Path, *, repo_name: str) -> dict:
+def prepare(
+    repo: Path,
+    plan: Path,
+    payload: dict,
+    output: Path,
+    *,
+    repo_name: str,
+    require_keys: bool = True,
+) -> dict:
     if not isinstance(payload, dict):
         raise ValueError("Authorization must be a JSON object")
     authorized = payload.get("authorization")
@@ -94,9 +102,9 @@ def prepare(repo: Path, plan: Path, payload: dict, output: Path, *, repo_name: s
 
             validate_baseline(repo, design, resolved, sha)
         files[identity] = {"baseline_report": path, "baseline_sha256": sha}
-    if not os.getenv("RTLOPT_LLM_API_KEY") or not os.getenv("RTLOPT_LEARNER_API_KEY"):
+    if require_keys and not (os.getenv("RTLOPT_LLM_API_KEY") or os.getenv("OPENROUTER_API_KEY")):
         raise ValueError(
-            "GitHub Actions secrets RTLOPT_LLM_API_KEY and RTLOPT_LEARNER_API_KEY are required"
+            "Designer API key required; the approved shared key may also serve the Learner"
         )
     output.parent.mkdir(parents=True, exist_ok=True)
     with output.open("x", encoding="utf-8") as stream:
@@ -137,6 +145,11 @@ def main() -> None:
     p.add_argument("--authorization-json", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--github-repo", required=True)
+    p.add_argument(
+        "--preflight-only",
+        action="store_true",
+        help="Allow missing keys for API-free readiness only",
+    )
     args = p.parse_args()
     payload = json.loads(args.authorization_json.read_text())
     result = prepare(
@@ -145,6 +158,7 @@ def main() -> None:
         payload,
         args.output,
         repo_name=args.github_repo,
+        require_keys=not args.preflight_only,
     )
     print(json.dumps(result, sort_keys=True))
 

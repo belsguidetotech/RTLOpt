@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -43,6 +44,26 @@ from research.trial_executor import (
     readiness,
     usage,
 )
+
+
+def inference_key_env(role: str) -> str:
+    """Select an approved credential variable without persisting its value."""
+    names = {
+        "designer": ("RTLOPT_LLM_API_KEY", "OPENROUTER_API_KEY"),
+        "learner": ("RTLOPT_LEARNER_API_KEY", "RTLOPT_LLM_API_KEY", "OPENROUTER_API_KEY"),
+    }[role]
+    return next((name for name in names if os.environ.get(name)), names[0])
+
+
+def inference_max_price(resources: dict, role: str) -> dict | None:
+    pricing = resources.get("pricing")
+    if pricing is None:
+        return None
+    prefix = "learner_" if role == "learner" else ""
+    return {
+        "prompt": pricing[prefix + "input_usd_per_million"],
+        "completion": pricing[prefix + "output_usd_per_million"],
+    }
 
 
 def selected_feedback(
@@ -158,10 +179,11 @@ class LiveOperations:
         self.repo, self.output, self.task, self.design = repo, output, task, design
         self.inference, self.resources, self.store = inference, resources, store
         self.learner = learner
-        self.capture_openrouter_cost = (
+        self.is_experiment_d = (
             resources.get("authorization", {}).get("experiment_id")
             == "dac-sonnet46-glm53-four-design-v2"
         )
+        self.capture_openrouter_cost = self.is_experiment_d
         baseline = Path(resources["benchmarks"][task["design_id"]]["baseline_report"])
         self.baseline = baseline if baseline.is_absolute() else repo / baseline
         self.context = load_design_context(repo / design["manifest"], self.baseline)
@@ -197,16 +219,19 @@ class LiveOperations:
             inference_policy=policy,
             api_timeout_seconds=self.inference.get("api_timeout_seconds", 180),
             send_seed=self.inference.get("send_seed", True),
+            api_key_env=inference_key_env("designer"),
         )
         settings = ChatSettings(
             model=designer.model,
             base_url=designer.base_url,
+            key_env=designer.api_key_env,
             temperature=designer.temperature,
             seed=designer.seed,
             openrouter_provider=designer.openrouter_provider,
             timeout_seconds=designer.api_timeout_seconds,
             send_seed=self.inference.get("send_seed", True),
-            capture_openrouter_cost=self.capture_openrouter_cost,
+            capture_openrouter_cost=getattr(self, "capture_openrouter_cost", False),
+            max_price=inference_max_price(getattr(self, "resources", {}), "designer"),
         )
         designer._api_client = MeteredChat(
             OpenAICompatibleChat(settings),
@@ -242,7 +267,36 @@ class LiveOperations:
         if len(proposals) + len(failures) != 1:
             return None
         path = (proposals + failures)[0]
+        if path.is_symlink():
+            raise ExecutionError("Recovered generation receipt is a symlink")
         result = read(path)
+        if path.name == "proposal.json":
+            proposal = CandidateProposal.model_validate(result)
+            calls = path.parent / "inference_calls.json"
+            metadata = path.parent / "run_metadata.json"
+            # proposal.json is written before inference_calls/run_metadata.
+            # A crash in that window is ambiguous and must not turn into an
+            # apparently complete generation or another paid generation call.
+            if not all(p.is_file() and not p.is_symlink() for p in (calls, metadata)):
+                return None
+            inference, provenance = read(calls), read(metadata)
+            candidate = Path(proposal.rtl_path)
+            if (
+                candidate.is_symlink()
+                or candidate.resolve() != (path.parent / "candidate.v").resolve()
+                or digest(candidate) != proposal.candidate_sha256
+                or proposal.parent_sha256 != self.context.golden_rtl_files[0].sha256
+                or proposal.baseline_report_sha256 != self.context.baseline_report.sha256
+                or proposal.spec_sha256 != self.context.specification.sha256
+                or proposal.model != self.task["model"]
+                or inference.get("candidate_sha256") != proposal.candidate_sha256
+                or inference.get("candidate_id") != proposal.candidate_id
+                or inference.get("requested_model") != proposal.model
+                or inference.get("inference_complete") is not True
+                or provenance.get("candidate_id") != proposal.candidate_id
+                or provenance.get("inference_calls_sha256") != digest(calls)
+            ):
+                raise ExecutionError("Recovered generation differs from immutable provenance")
         return result, [p for p in path.parent.iterdir() if p.is_file()]
 
     def evaluate(self, proposal: Path, index: int):
@@ -289,12 +343,14 @@ class LiveOperations:
         }, [path, *[Path(r.path) for r in result.evidence]]
 
     def local_policy(self) -> EvaluationPolicy:
-        """Yosys synthesis is mandatory before any physical dispatch."""
+        """Require Yosys for D while preserving other cohorts' existing policy."""
         defaults = EvaluationPolicy()
         return defaults.model_copy(
             update={
                 "total_timeout_seconds": self.stage_wall,
-                "required_gates": (*defaults.required_gates, "generic_synthesis"),
+                "required_gates": (*defaults.required_gates, "generic_synthesis")
+                if getattr(self, "is_experiment_d", False)
+                else defaults.required_gates,
             }
         )
 
@@ -329,7 +385,7 @@ class LiveOperations:
             seed=self.task["seed_requested"],
             max_tokens=self.learner["max_output_tokens"],
             timeout_seconds=self.learner["api_timeout_seconds"],
-            key_env="RTLOPT_LEARNER_API_KEY",
+            key_env=inference_key_env("learner"),
             send_seed=self.learner.get("send_seed", True),
         )
         settings = ChatSettings(
@@ -341,7 +397,8 @@ class LiveOperations:
             seed=config.seed,
             timeout_seconds=config.timeout_seconds,
             send_seed=config.send_seed,
-            capture_openrouter_cost=self.capture_openrouter_cost,
+            capture_openrouter_cost=getattr(self, "capture_openrouter_cost", False),
+            max_price=inference_max_price(getattr(self, "resources", {}), "learner"),
         )
         chat = MeteredChat(
             OpenAICompatibleChat(settings), self.store, role="learner", model=config.model
@@ -573,6 +630,7 @@ def execute_trial(
                 if (
                     getattr(operations, "learner", None) is not None
                     and task["arm"] == "local_feedback"
+                    and index < task["max_attempts"]
                 ):
                     local = stage(
                         f"{index}:reflect_local",
@@ -634,6 +692,7 @@ def execute_trial(
                 if (
                     getattr(operations, "learner", None) is not None
                     and task["arm"] == "physical_feedback"
+                    and index < task["max_attempts"]
                 ):
                     physical_reflection = stage(
                         f"{index}:reflect_physical",
@@ -665,7 +724,17 @@ def execute_trial(
             detail = str(exc) if isinstance(exc, ExecutionError) else None
             store.append("STOPPED", reason_type=type(exc).__name__, detail=detail)
             result["blockers"] = [type(exc).__name__ + (f":{detail}" if detail else "")]
-        result.update(usage(store))
+        try:
+            result.update(usage(store))
+        except ExecutionError as exc:
+            result.update(
+                status="INVALID_EVIDENCE",
+                blockers=[type(exc).__name__],
+                budget_audited=False,
+                model_usage_audited=False,
+                measured_cost_usd=None,
+                total_tokens=None,
+            )
         result["attempts"] = attempts
         result["attempts_consumed"] = sum(
             e["event"] == "INTENT" and e["payload"]["key"].endswith(":generate")

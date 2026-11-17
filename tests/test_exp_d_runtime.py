@@ -100,6 +100,7 @@ def test_local_verification_requires_yosys_before_physical_dispatch():
 
     live = object.__new__(LiveOperations)
     live.stage_wall = 675
+    live.is_experiment_d = True
     policy = live.local_policy()
     assert set(policy.required_gates) == {
         "compilation",
@@ -108,6 +109,16 @@ def test_local_verification_requires_yosys_before_physical_dispatch():
         "generic_synthesis",
     }
     assert policy.require_formal_proof_for_ppa
+
+
+def test_other_cohorts_keep_existing_local_gate_policy():
+    from agents.schemas import EvaluationPolicy
+    from research.trial_runtime import LiveOperations
+
+    live = object.__new__(LiveOperations)
+    live.stage_wall = 675
+    live.is_experiment_d = False
+    assert live.local_policy().required_gates == EvaluationPolicy().required_gates
 
 
 @pytest.mark.parametrize(
@@ -151,7 +162,7 @@ def test_resume_refuses_changed_physical_execution_source(tmp_path, monkeypatch,
     "reported", [0, 0.125, None, -1, True, float("nan"), float("inf"), "0.125"]
 )
 @pytest.mark.parametrize("capture,openrouter", [(True, True), (False, True), (True, False)])
-def test_cost_capture_is_opt_in_and_requires_valid_openrouter_charge(
+def test_d_cost_capture_requires_openrouter_and_preserves_legacy_capture(
     monkeypatch, tmp_path, reported, capture, openrouter
 ):
     from test_research_inference import FakeResponse, FakeSession
@@ -180,8 +191,7 @@ def test_cost_capture_is_opt_in_and_requires_valid_openrouter_charge(
     )
     expected = (
         reported
-        if capture
-        and openrouter
+        if (not capture or openrouter)
         and type(reported) in (int, float)
         and reported >= 0
         and reported < float("inf")
@@ -190,13 +200,13 @@ def test_cost_capture_is_opt_in_and_requires_valid_openrouter_charge(
     assert evidence["cost_usd"] == expected
     assert usage(store)["measured_cost_usd"] == expected
     assert evidence.get("cost_basis") == (
-        "PROVIDER_REPORTED_USAGE_COST_USD" if expected is not None else None
+        "PROVIDER_REPORTED_USAGE_COST_USD" if capture and expected is not None else None
     )
     assert store.events[-1]["payload"]["cost_usd"] == expected
 
 
 def test_cost_sum_requires_a_receipt_for_every_call(tmp_path):
-    store = TrialStore(tmp_path, task(), "b" * 64)
+    store = TrialStore(tmp_path, task(experiment_id="dac-sonnet46-glm53-four-design-v2"), "b" * 64)
     assert usage(store)["measured_cost_usd"] is None
     for number, cost in enumerate((0.125, 0.25), 1):
         store.reserve_call(prompt_bytes=1, max_tokens=1)

@@ -197,7 +197,11 @@ def validate_trial_projection(root: Path, record: dict, task: dict, fingerprint:
             local = store.receipt(f"{index}:learn")
             if local is None:
                 raise ValueError("Completed evaluation lacks deterministic learner receipt")
-            if "learner_model" in task and task["arm"] == "local_feedback":
+            if (
+                "learner_model" in task
+                and task["arm"] == "local_feedback"
+                and index < task["max_attempts"]
+            ):
                 local = store.receipt(f"{index}:reflect_local")
                 if local is None:
                     raise ValueError("Completed local-feedback trial lacks learner-model receipt")
@@ -230,7 +234,11 @@ def validate_trial_projection(root: Path, record: dict, task: dict, fingerprint:
                 raise ValueError("Trial physical disposition/run differs from its receipt")
             runs.add(run)
             physical = physical_receipt
-            if "learner_model" in task and task["arm"] == "physical_feedback":
+            if (
+                "learner_model" in task
+                and task["arm"] == "physical_feedback"
+                and index < task["max_attempts"]
+            ):
                 reflection = store.receipt(f"{index}:reflect_physical")
                 if reflection is None:
                     raise ValueError(
