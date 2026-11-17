@@ -97,15 +97,9 @@ def run(repo: Path, root: Path, timeout: int = 120) -> dict:
         {
             "design_id": row["design_id"],
             "dataset": "RTLLM" if row["design_id"] == "counter_12" else "RTL-OPT",
-            "golden_rtl_lines": len((repo / row["manifest"]).parent.joinpath(
-                "verified_counter_12.v"
-                if row["design_id"] == "counter_12"
-                else "alu_64bit.v"
-                if row["design_id"] == "rtlopt_alu64"
-                else "mac.v"
-                if row["design_id"] == "rtlopt_mac"
-                else "fsm.v"
-            ).read_text().splitlines()),
+            "golden_rtl_lines": len(
+                load_design(repo / row["manifest"]).rtl_files[0].read_text().splitlines()
+            ),
             "generic_yosys_cells": row["generic_synthesis_stats"].get("total_cells"),
             "compilation": row["tool_stage_status"]["compilation"],
             "simulation": row["tool_stage_status"]["simulation"],
@@ -132,17 +126,17 @@ def run(repo: Path, root: Path, timeout: int = 120) -> dict:
         "compilation", "simulation", "generic_synthesis",
     )
     latex = [
-        r"\\begin{tabular}{llrrrrr}",
-        r"\\hline",
-        " & ".join(concise).replace("_", r"\\_") + r" \\\\",
-        r"\\hline",
+        r"\begin{tabular}{llrrrrr}",
+        r"\hline",
+        " & ".join(concise).replace("_", r"\_") + r" \\",
+        r"\hline",
     ]
     for record in table:
         latex.append(
-            " & ".join(str(record[name]).replace("_", r"\\_") for name in concise)
-            + r" \\\\"
+            " & ".join(str(record[name]).replace("_", r"\_") for name in concise)
+            + r" \\"
         )
-    latex.extend([r"\\hline", r"\\end{tabular}"])
+    latex.extend([r"\hline", r"\end{tabular}"])
     (root / "table1_golden_reference_environment.tex").write_text(
         "\n".join(latex) + "\n", encoding="utf-8"
     )
