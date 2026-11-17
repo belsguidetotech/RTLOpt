@@ -79,16 +79,12 @@ def export(source: Path, output: Path) -> dict:
                 "cases": len(group),
                 "faults": len(bad),
                 "weak_detected": sum(not r["weak_accepted"] for r in bad),
-                "eqy_sat_witnesses": sum(
-                    r["checks"]["T4.C6"]["status"] == "FAIL" for r in bad
-                ),
+                "eqy_sat_witnesses": sum(r["checks"]["T4.C6"]["status"] == "FAIL" for r in bad),
                 "all_executed_detected": sum(
                     r["observed_authoritative_check_detected_fault"] for r in bad
                 ),
                 "formally_proven_controls": sum(
-                    r["checks"]["T4.C6"]["status"] == "PASS"
-                    for r in group
-                    if not r["known_faulty"]
+                    r["checks"]["T4.C6"]["status"] == "PASS" for r in group if not r["known_faulty"]
                 ),
                 "complete_14check": all(r["full_gate_executed"] for r in group),
             }
