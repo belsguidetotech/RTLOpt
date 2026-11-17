@@ -1,0 +1,42 @@
+# NEW PRE-REGISTERED pilot. Never overwrite Cohere v1 or count historic PPA as independent trial.
+# Run only after baseline/EQY/authorization/cost preflight.
+[experiment]
+schema_version = "1.0"
+id = "dac-sonnet46-glm53-counter12-pilot-v2"
+models = ["anthropic/claude-sonnet-4.6"]
+arms = ["single_shot", "local_feedback", "physical_feedback"]
+seeds = [11]
+max_attempts_per_trial = 2
+max_physical_runs_per_trial = 2
+# Two Sonnet attempts (hypothesis/generation/repair) + at most two GLM reflections.
+max_model_calls_per_trial = 8
+max_total_tokens_per_trial = 96000
+max_eda_wall_seconds = 5400
+
+[inference]
+backend = "openrouter"
+endpoint = "https://openrouter.ai/api/v1"
+provider = "amazon-bedrock/global"
+temperature = 0.0
+send_seed = false
+api_timeout_seconds = 300
+max_hypothesis_tokens = 2048
+max_output_tokens = 8192
+
+[learner]
+backend = "openrouter"
+endpoint = "https://openrouter.ai/api/v1"
+model = "z-ai/glm-5.3"
+provider = "wafer/us"
+send_seed = true
+api_timeout_seconds = 300
+max_output_tokens = 2048
+
+[[benchmarks]]
+id = "counter_12"
+dataset = "RTLLM"
+track = "physical_optimization"
+split = "pilot"
+manifest = "benchmarks/open_source/rtllm/counter_12/design.toml"
+physical_profile = "configs/toolchains/openroad_orfs.toml"
+adapter_validated = true

@@ -1,0 +1,139 @@
+"""Validate explicit, nonsecret live-run authorization and emit a bounded TOML.
+
+This helper never reads or writes API keys. It checks user-provided benchmark
+baselines and role-specific prices before a manual GitHub Actions live dispatch.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import re
+from pathlib import Path
+
+from research.benchmark_harness import build_schedule
+from research.trial_executor import budget_manifest
+
+SHA = re.compile(r"^[0-9a-f]{64}$")
+BRANCH = re.compile(r"^physical/[A-Za-z0-9._/-]+$")
+
+
+def _number(value, label: str) -> float:
+    if type(value) not in (int, float) or not math.isfinite(value) or value < 0:
+        raise ValueError(f"{label} must be finite and nonnegative")
+    return float(value)
+
+
+def _quote(value: str) -> str:
+    if not isinstance(value, str):
+        raise ValueError("TOML string must be text")
+    return json.dumps(value, ensure_ascii=True)
+
+
+def prepare(repo: Path, plan: Path, payload: dict, output: Path, *, repo_name: str) -> dict:
+    if not isinstance(payload, dict):
+        raise ValueError("Authorization must be a JSON object")
+    authorized = payload.get("authorization")
+    if not isinstance(authorized, dict) or any(
+        authorized.get(key) is not True
+        for key in ("inference", "remote_physical", "candidate_publication")
+    ):
+        raise ValueError("Every live inference/remote/publication authorization must be true")
+    cap = _number(authorized.get("max_inference_usd"), "max_inference_usd")
+    info = payload.get("execution")
+    if not isinstance(info, dict) or info.get("github_repo") != repo_name:
+        raise ValueError("Live execution must target this exact GitHub repository")
+    branch = info.get("physical_branch")
+    if (
+        not isinstance(branch, str)
+        or not BRANCH.fullmatch(branch)
+        or ".." in branch
+        or branch.endswith("/")
+    ):
+        raise ValueError("Approved existing physical branch must be explicitly pinned")
+    schedule = build_schedule(repo, plan)
+    pricing = payload.get("pricing")
+    if not isinstance(pricing, dict):
+        raise ValueError("Provide independently verified Designer and Learner prices")
+    keys = (
+        "input_usd_per_million",
+        "output_usd_per_million",
+        "learner_input_usd_per_million",
+        "learner_output_usd_per_million",
+    )
+    rates = {key: _number(pricing.get(key), key) for key in keys}
+    budget = budget_manifest(schedule, rates)
+    if budget["estimated_inference_upper_cost_usd"] > cap:
+        raise ValueError("Planned worst-case inference allocation exceeds approved cost cap")
+    benchmarks = payload.get("benchmarks")
+    if not isinstance(benchmarks, dict):
+        raise ValueError("Reviewed baseline paths and digests are required")
+    files = {}
+    for design in schedule["immutable_inputs"]["benchmarks"]:
+        identity = design["id"]
+        entry = benchmarks.get(identity)
+        if not isinstance(entry, dict):
+            raise ValueError(f"Missing approved baseline for {identity}")
+        path = entry.get("baseline_report")
+        sha = entry.get("baseline_sha256")
+        if not isinstance(path, str) or not isinstance(sha, str) or not SHA.fullmatch(sha):
+            raise ValueError(f"Baseline path/hash not pinned for {identity}")
+        resolved = (repo / path).resolve()
+        if not resolved.is_relative_to(repo) or not resolved.is_file():
+            raise ValueError(f"Reviewed baseline must exist inside checkout for {identity}")
+        if hashlib.sha256(resolved.read_bytes()).hexdigest() != sha:
+            raise ValueError(f"Reviewed baseline SHA mismatch for {identity}")
+        files[identity] = {"baseline_report": path, "baseline_sha256": sha}
+    if not os.getenv("RTLOPT_LLM_API_KEY") or not os.getenv("RTLOPT_LEARNER_API_KEY"):
+        raise ValueError(
+            "GitHub Actions secrets RTLOPT_LLM_API_KEY and RTLOPT_LEARNER_API_KEY are required"
+        )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("x", encoding="utf-8") as stream:
+        stream.write("[authorization]\n")
+        for key in ("inference", "remote_physical", "candidate_publication"):
+            stream.write(f"{key} = true\n")
+        stream.write(f"max_inference_usd = {cap!r}\n\n[execution]\n")
+        stream.write(f"github_repo = {_quote(repo_name)}\n")
+        stream.write(f"physical_branch = {_quote(branch)}\n\n[pricing]\n")
+        for key in keys:
+            stream.write(f"{key} = {rates[key]!r}\n")
+        for identity, entry in files.items():
+            stream.write(f"\n[benchmarks.{identity}]\n")
+            stream.write(f"baseline_report = {_quote(entry['baseline_report'])}\n")
+            stream.write(f"baseline_sha256 = {_quote(entry['baseline_sha256'])}\n")
+    return {
+        "kind": "AUTHORIZED_LIVE_RESOURCES_NO_SECRETS",
+        "cohort": schedule["experiment_id"],
+        "trials": schedule["task_count"],
+        "approved_cost_cap_usd": cap,
+        "worst_case_estimated_inference_usd": budget["estimated_inference_upper_cost_usd"],
+        "physical_branch": branch,
+        "baseline_designs": sorted(files),
+    }
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--repo", type=Path, default=Path("."))
+    p.add_argument("--plan", type=Path, required=True)
+    p.add_argument("--authorization-json", type=Path, required=True)
+    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--github-repo", required=True)
+    args = p.parse_args()
+    payload = json.loads(args.authorization_json.read_text())
+    result = prepare(
+        args.repo.resolve(),
+        args.plan,
+        payload,
+        args.output,
+        repo_name=args.github_repo,
+    )
+    print(json.dumps(result, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

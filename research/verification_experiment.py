@@ -118,6 +118,49 @@ def _status(result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _formal_check(formal: dict[str, Any]) -> dict[str, Any]:
+    """Count only SHA-bound SAT witnesses as demonstrated formal inequivalence."""
+    status = _status(formal)
+    status["counterexample_artifacts"] = []
+    if formal.get("status") != "NOT_PROVEN":
+        return status
+    directory = formal.get("eqy_output_directory")
+    if not isinstance(directory, str):
+        return status
+    root = Path(directory)
+    if root.is_symlink() or not root.is_dir():
+        return status
+    witnesses = []
+    for candidate in sorted(root.rglob("trace.vcd")):
+        if (
+            candidate.is_symlink()
+            or not candidate.is_file()
+            or not candidate.resolve().is_relative_to(root.resolve())
+            or candidate.stat().st_size == 0
+        ):
+            continue
+        run_log = candidate.parent / "run.log"
+        if (
+            not run_log.is_file()
+            or run_log.is_symlink()
+            or "SAT model to VCD file" not in run_log.read_text(errors="replace")
+        ):
+            continue
+        witnesses.append({"path": str(candidate), "sha256": sha256_file(candidate)})
+    if witnesses:
+        status.update(
+            status="FAIL",
+            reason="EQY SAT counterexample witness retained; inequivalence detected",
+            counterexample_artifacts=witnesses,
+        )
+    else:
+        status.update(
+            status="NOT_RUN",
+            reason="EQY did not prove equivalence; no validated counterexample retained",
+        )
+    return status
+
+
 def pareto_check(result: EvaluationResult | None, *, cosmetic_duplicate: bool = False) -> dict:
     """Reuse the independent routed metric selector; absent evidence is unavailable."""
     if cosmetic_duplicate:
@@ -176,11 +219,13 @@ def _ports(source: Path, top: str, work: Path, name: str, timeout: float) -> tup
 
 def _frozen_inputs(repo: Path, manifest: str) -> dict[str, str]:
     reference = load_design(repo / manifest)
-    pins = (
-        "configs/toolchains/openroad_orfs.toml"
-        if reference.design_id == "counter_12"
-        else "configs/toolchains/rtlopt_alu64_orfs.toml"
-    )
+    physical_profiles = {
+        "counter_12": "configs/toolchains/openroad_orfs.toml",
+        "rtlopt_mac": "configs/toolchains/rtlopt_mac_orfs.toml",
+        "rtlopt_alu64": "configs/toolchains/rtlopt_alu64_orfs.toml",
+        "rtlopt_fsm": "configs/toolchains/rtlopt_fsm_orfs.toml",
+    }
+    pins = physical_profiles[reference.design_id]
     validate_design_contract(repo, manifest_path=manifest, pins_file=pins)
     import tomllib
 
@@ -224,6 +269,16 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
         if faulty
         else None,
         "weak_detected_faults": sum(r["weak_detected_fault"] for r in faulty),
+        "formal_sat_counterexample_faults": sum(
+            r["checks"]["T4.C6"]["status"] == "FAIL" for r in faulty
+        ),
+        "formal_proved_control_cases": sum(
+            r["checks"]["T4.C6"]["status"] == "PASS" for r in records if not r["known_faulty"]
+        ),
+        "formal_proof_attempted_cases": sum(
+            r["checks"]["T4.C6"].get("tool_status") not in (None, "NOT_RUN", "UNAVAILABLE")
+            for r in records
+        ),
         "observed_authoritative_check_detected_faults": sum(
             r["observed_authoritative_check_detected_fault"] for r in faulty
         ),
@@ -254,18 +309,32 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
             "Authoritative taxonomy supplied by operator; unavailable implementations remain explicitly unavailable",
             "Deterministic injected faults are not independent optimization trials",
             "Local simulation false acceptance is measured against known injected fault labels",
-            "No claim that unavailable formal, assertion coverage, DRC or physical checks detected a fault",
+            "Diagnostic EQY runs on every compilable mutation, including simulation failures; this does not permit PPA",
+            "Only retained EQY SAT VCD witnesses count as formal inequivalence; NOT_PROVEN alone is inconclusive",
+            "No claim that unavailable assertion coverage, DRC or physical checks detected a fault",
             "C13 measures bounded local runtime only; memory/GPU/cost utilization not measured",
         ],
     }
 
 
-def run_experiment(repo: Path, output: Path, *, timeout: float = 60) -> dict[str, Any]:
+def run_experiment(
+    repo: Path,
+    output: Path,
+    *,
+    timeout: float = 60,
+    selected_cases: list[dict[str, Any]] | None = None,
+    cohort: str = "original_eight_case",
+) -> dict[str, Any]:
     if not 0 < timeout <= 3600:
         raise ValueError("Per-stage timeout must be positive and at most 3600 seconds")
     repo = repo.resolve(strict=True)
     output = output.resolve()
-    cases = mutation_cases(repo)
+    cases = mutation_cases(repo) if selected_cases is None else selected_cases
+    if not cases or len({item["case_id"] for item in cases}) != len(cases):
+        raise ValueError("Mutation case identities must be unique and nonempty")
+    source_hashes = [hashlib.sha256(c["source"].encode()).hexdigest() for c in cases]
+    if len(set(source_hashes)) != len(source_hashes):
+        raise ValueError("Duplicate mutant RTL bytes are not independent cases")
     output.mkdir(parents=True, exist_ok=False)
     frozen_by_manifest = {
         case["manifest"]: _frozen_inputs(repo, case["manifest"]) for case in cases
@@ -273,6 +342,7 @@ def run_experiment(repo: Path, output: Path, *, timeout: float = 60) -> dict[str
     plan = {
         "schema_version": "1.0",
         "kind": "OFFLINE_VERIFICATION_PREREGISTRATION",
+        "cohort": cohort,
         "protocol_path": str(PROTOCOL_PATH),
         "protocol_sha256": sha256_file(repo / PROTOCOL_PATH),
         "implementation_sha256": sha256_file(Path(__file__)),
@@ -316,11 +386,13 @@ def run_experiment(repo: Path, output: Path, *, timeout: float = 60) -> dict[str
             raw_results.append(compilation)
             simulation = None
             if compilation["status"] == "PASS":
-                top, marker = (
-                    ("counter_12_tb", "Your Design Passed")
-                    if reference.design_id == "counter_12"
-                    else ("rtlopt_alu64_tb", "RTLRECIPE_ALU64_PASS")
-                )
+                bench_top_and_marker = {
+                    "counter_12": ("counter_12_tb", "Your Design Passed"),
+                    "rtlopt_mac": ("rtlopt_mac_tb", "RTLRECIPE_MAC_PASS"),
+                    "rtlopt_alu64": ("rtlopt_alu64_tb", "RTLRECIPE_ALU64_PASS"),
+                    "rtlopt_fsm": ("rtlopt_fsm_tb", "RTLRECIPE_FSM_PASS"),
+                }
+                top, marker = bench_top_and_marker[reference.design_id]
                 simulation = simulate_rtl(
                     config,
                     testbench_top=top,
@@ -374,15 +446,18 @@ def run_experiment(repo: Path, output: Path, *, timeout: float = 60) -> dict[str
                 checks["T2.C3"] = _status(lint_result.to_dict())
                 checks["T2.C3"]["scope"] = "Yosys structural lint only; no style completeness claim"
                 raw_results.append(lint_result.to_dict())
-            if weak_pass:
+            if compilation["status"] == "PASS":
+                # Diagnostic EQY is run on every compilable mutation, even when
+                # simulation failed. It does not grant permission for physical PPA.
                 formal = check_equivalence(
                     reference,
                     candidate_files=(candidate,),
                     log_dir=work / "formal",
                     timeout=timeout,
                 )
-                checks["T4.C6"] = _status(formal)
+                checks["T4.C6"] = _formal_check(formal)
                 raw_results.append(formal)
+            if weak_pass:
                 # Independent diagnostic synthesis; missing proof never authorizes PPA.
                 synthesis = synthesize_generic(config, log_dir=work / "synthesis", timeout=timeout)
                 checks["T5.C7"] = _status(synthesis)
@@ -442,7 +517,8 @@ def run_experiment(repo: Path, output: Path, *, timeout: float = 60) -> dict[str
             retained = []
             for path in sorted(work.rglob("*")):
                 if path.is_file() and (
-                    path.suffix in {".log", ".v", ".ys", ".eqy"} or path.name in {"PASS", "FAIL"}
+                    path.suffix in {".log", ".v", ".ys", ".eqy", ".vcd"}
+                    or path.name in {"PASS", "FAIL"}
                 ):
                     destination = evidence / path.relative_to(work)
                     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -481,6 +557,7 @@ def run_experiment(repo: Path, output: Path, *, timeout: float = 60) -> dict[str
     result = {
         "schema_version": "2.0",
         "kind": "RTLRECIPE_OFFLINE_VERIFICATION_EXPERIMENT",
+        "cohort": cohort,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "protocol_status": PROTOCOL_STATUS,
         "paper_protocol_location": str(PROTOCOL_PATH),

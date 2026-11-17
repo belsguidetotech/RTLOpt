@@ -35,6 +35,7 @@ FEEDBACK_ACCESS = {
 GIT_SHA = re.compile(r"^[0-9a-f]{40}$")
 MODEL_ID = re.compile(r"^[A-Za-z0-9._/:+\-]+$")
 SAFE_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$")
+PROVIDER_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 
 
 class PlanError(ValueError):
@@ -97,7 +98,7 @@ def _inference(config: Any) -> dict[str, Any]:
     endpoint = config.get("endpoint")
     if backend not in {"openrouter", "vllm", "direct_api"}:
         raise PlanError("Unrecognized inference backend")
-    if not isinstance(provider, str) or not SAFE_ID.fullmatch(provider):
+    if not isinstance(provider, str) or not PROVIDER_ID.fullmatch(provider):
         raise PlanError("Specify exact inference provider (not automatic routing)")
     if not isinstance(endpoint, str):
         raise PlanError("Missing inference endpoint")
@@ -122,6 +123,8 @@ def _inference(config: Any) -> dict[str, Any]:
         or not 0 <= temperature <= 2
     ):
         raise PlanError("Temperature must be numeric in [0,2]")
+    if type(config.get("send_seed", True)) is not bool:
+        raise PlanError("send_seed must be a boolean")
     return {
         "backend": backend,
         "provider": provider,
@@ -133,10 +136,45 @@ def _inference(config: Any) -> dict[str, Any]:
             if backend in {"openrouter", "direct_api"}
             else "MUST_PIN_WEIGHTS_BEFORE_EXECUTION"
         ),
+        "send_seed": config.get("send_seed", True),
+        "api_timeout_seconds": _integer(
+            config.get("api_timeout_seconds", 180), "api_timeout_seconds"
+        ),
         "max_output_tokens": _integer(config.get("max_output_tokens"), "max_output_tokens"),
         "max_hypothesis_tokens": _integer(
             config.get("max_hypothesis_tokens"), "max_hypothesis_tokens"
         ),
+    }
+
+
+def _learner(config: Any) -> dict[str, Any]:
+    """Optional separately pinned LLM Learner; absent for frozen legacy cohorts."""
+    if not isinstance(config, dict):
+        raise PlanError("[learner] must pin a model, provider and endpoint")
+    model = _model_names([config.get("model")])[0]
+    backend = config.get("backend")
+    if backend != "openrouter":
+        raise PlanError("Pilot Learner must use a pinned OpenRouter provider")
+    provider = config.get("provider")
+    if not isinstance(provider, str) or not PROVIDER_ID.fullmatch(provider):
+        raise PlanError("Learner must pin a concrete OpenRouter provider")
+    endpoint = config.get("endpoint")
+    if endpoint != "https://openrouter.ai/api/v1":
+        raise PlanError("Learner endpoint must be canonical OpenRouter API URL")
+    send_seed = config.get("send_seed", True)
+    if type(send_seed) is not bool:
+        raise PlanError("Learner send_seed must be boolean")
+    return {
+        "model": model,
+        "backend": backend,
+        "provider": provider,
+        "endpoint": endpoint,
+        "max_output_tokens": _integer(config.get("max_output_tokens"), "learner max_output_tokens"),
+        "api_timeout_seconds": _integer(
+            config.get("api_timeout_seconds", 300), "learner api_timeout_seconds"
+        ),
+        "send_seed": send_seed,
+        "strategy_only": True,
     }
 
 
@@ -287,6 +325,7 @@ def build_schedule(repo_root: Path, plan_file: Path) -> dict[str, Any]:
     arms = _names(info.get("arms"), "arms", ARMS)
     models = _model_names(info.get("models"))
     inference = _inference(config.get("inference"))
+    learner = _learner(config["learner"]) if "learner" in config else None
     raw_seeds = info.get("seeds")
     if (
         not isinstance(raw_seeds, list)
@@ -338,6 +377,7 @@ def build_schedule(repo_root: Path, plan_file: Path) -> dict[str, Any]:
         "arms": arms,
         "models": models,
         "inference": inference,
+        **({"learner": learner} if learner is not None else {}),
         "seeds": seeds,
         "attempts": tries,
         "physical_budget_for_scoring_each_arm": ppa_budget,
@@ -363,6 +403,11 @@ def build_schedule(repo_root: Path, plan_file: Path) -> dict[str, Any]:
                 "track": track,
                 "arm": arm,
                 "model": model,
+                **(
+                    {"learner_model": learner["model"], "learner_provider": learner["provider"]}
+                    if learner is not None
+                    else {}
+                ),
                 "seed_requested": seed,
                 "max_attempts": tries,
                 # Measurement budgets are identical across all arms. The no-feedback

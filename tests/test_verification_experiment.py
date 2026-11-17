@@ -13,6 +13,7 @@ from research.verification_experiment import (
     PROTOCOL_PATH,
     PROTOCOL_STATUS,
     STATUS_VOCABULARY,
+    _formal_check,
     mutation_cases,
     pareto_check,
     run_experiment,
@@ -166,3 +167,27 @@ def test_pareto_check_reuses_independent_physical_selector(monkeypatch, selectio
         verification_experiment, "classify_physical_evaluation", lambda value: result
     )
     assert pareto_check(object())["status"] == status
+
+
+def test_formal_not_proven_is_inconclusive_without_real_sat_witness(tmp_path):
+    root = tmp_path / "proof"
+    root.mkdir()
+    report = {"status": "NOT_PROVEN", "eqy_output_directory": str(root)}
+    unresolved = _formal_check(report)
+    assert unresolved["status"] == "NOT_RUN"
+    assert unresolved["tool_status"] == "NOT_PROVEN"
+    assert unresolved["counterexample_artifacts"] == []
+
+    run_dir = root / "strategies/example/induction"
+    run_dir.mkdir(parents=True)
+    (run_dir / "trace.vcd").write_text("$date\n$end\n")
+    (run_dir / "run.log").write_text("No SAT evidence\n")
+    assert _formal_check(report)["status"] == "NOT_RUN"
+    (run_dir / "run.log").write_text("Dumping SAT model to VCD file trace.vcd\n")
+    detected = _formal_check(report)
+    assert detected["status"] == "FAIL"
+    assert len(detected["counterexample_artifacts"]) == 1
+    assert (
+        detected["counterexample_artifacts"][0]["sha256"]
+        == hashlib.sha256((run_dir / "trace.vcd").read_bytes()).hexdigest()
+    )
