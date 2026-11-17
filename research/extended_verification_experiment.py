@@ -12,8 +12,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from rtlbaseline.config import load_design
 from research.verification_experiment import mutation_cases, run_experiment
+from rtlbaseline.config import load_design
 
 # Each tuple is a targeted, single-edit fault in the untouched golden RTL.
 # None of these source edits changes the golden reference or self-checking TB.
