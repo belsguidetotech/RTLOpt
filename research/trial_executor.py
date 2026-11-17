@@ -158,6 +158,8 @@ def budget_manifest(schedule: dict[str, Any], pricing: dict | None = None) -> di
             )
         if not all(type(r) in (int, float) and math.isfinite(r) and r >= 0 for r in rates):
             raise ExecutionError("Explicit nonnegative pricing required")
+        # One shared budget admits both role models: charge every allocated token
+        # at the highest verified role rate as a safe upper bound.
         estimated = tokens * max(rates) / 1_000_000
     return {
         "schema_version": SCHEMA,
@@ -538,20 +540,35 @@ def main() -> int:
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--execute", action="store_true")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--select-design",
+        choices=sorted(BENCHES),
+        help="For the frozen 36-trial schedule, execute one design per GitHub job",
+    )
     args = parser.parse_args()
     repo, output = args.repo.resolve(), args.output_dir.resolve()
     schedule = freeze(repo, args.plan, output, resume=args.resume)
+    if args.select_design and args.select_design not in {
+        task["design_id"] for task in schedule["tasks"]
+    }:
+        parser.error("Selected design is not in the frozen plan")
+    if args.select_design and args.dry_run:
+        parser.error("Do not filter preregistration; --select-design requires --execute")
+    active_tasks = [
+        task for task in schedule["tasks"]
+        if not args.select_design or task["design_id"] == args.select_design
+    ]
     resources = tomllib.loads(args.resources.read_text()) if args.resources else {}
     budget = budget_manifest(schedule, resources.get("pricing"))
     ready = readiness(repo, schedule, resources)
     projection(output / "manifests/budget.json", budget)
     projection(output / "manifests/readiness.json", ready)
     by_design = {d["design_id"]: d for d in ready["designs"]}
-    if args.execute and any(not by_design[t["design_id"]]["blockers"] for t in schedule["tasks"]):
+    if args.execute and any(not by_design[t["design_id"]]["blockers"] for t in active_tasks):
         from research.trial_runtime import execute_trials
 
-        execute_trials(repo, output, schedule, resources)
-    for task in schedule["tasks"]:
+        execute_trials(repo, output, schedule, resources, selected_design=args.select_design)
+    for task in active_tasks:
         path = output / "trials" / f"{task['trial_id']}.json"
         if not path.exists():
             blockers = by_design[task["design_id"]]["blockers"] or ["DRY_RUN_NOT_DISPATCHED"]
@@ -568,7 +585,7 @@ def main() -> int:
     )
     incomplete = any(
         read(output / "trials" / f"{task['trial_id']}.json")["status"] != "COMPLETED"
-        for task in schedule["tasks"]
+        for task in active_tasks
     )
     return 0 if args.dry_run else int(incomplete)
 
