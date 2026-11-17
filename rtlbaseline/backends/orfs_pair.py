@@ -173,6 +173,26 @@ def prepare_pair(
     ):
         raise ValueError("Candidate lacks passing, matching OSS CAD verification evidence")
     design = pins["design"]
+    if design["id"] != "counter_12" and verification.get("schema_version") != "1.1":
+        raise ValueError("Non-legacy designs require a hash-bound version 1.1 verification receipt")
+    if verification.get("schema_version") == "1.1":
+        from scripts.physical.verify_candidate import validate_design_contract
+
+        contract = validate_design_contract(
+            repo,
+            manifest_path=verification["manifest_path"],
+            pins_file=str(pins_file or "configs/toolchains/openroad_orfs.toml"),
+        )
+        if (
+            verification.get("design_contract") != contract
+            or verification.get("candidate_path") != candidate_rel
+            or verification.get("design_id") != design["id"]
+            or verification.get("top_module") != design["top_module"]
+            or verification.get("pins_sha256") != hashes["pins"]
+            or verification.get("manifest_sha256") != contract["manifest_sha256"]
+            or verification.get("testbench_sha256") != contract["testbench_sha256"]
+        ):
+            raise ValueError("Verification receipt differs from frozen design contract")
     platform = pins["physical"]["platform"]
     base_config = flow / "designs" / platform / design["id"]
     base_source = flow / "designs" / "src" / design["id"]
@@ -197,6 +217,16 @@ def prepare_pair(
         )
         (config_dir / "config.mk").write_text(wrapper, encoding="utf-8")
 
+    staged_inputs = [base_config / "config.mk", base_config / "constraint.sdc"]
+    for label in ("baseline", "candidate"):
+        nickname = f"{design['id']}_{label}"
+        staged_inputs.extend(
+            [
+                flow / "designs" / platform / nickname / "config.mk",
+                flow / "designs" / "src" / nickname / top_filename,
+            ]
+        )
+
     record = {
         "schema_version": "1.0",
         "status": "PREPARED",
@@ -211,6 +241,9 @@ def prepare_pair(
         "source_commit": pins["source"]["commit"],
         "container_image": pins["container"]["image"],
         "input_hashes": hashes,
+        "staged_inputs_sha256": {
+            str(path.relative_to(flow)): sha256_file(path) for path in staged_inputs
+        },
         "pins_file": str(pins_file or "configs/toolchains/openroad_orfs.toml"),
         "platform": platform,
         "flow_variant": pins["physical"]["flow_variant"],
@@ -265,6 +298,13 @@ def compare_pair(
     selected, candidate_rel = _relative_candidate(repo, manifest["candidate_path"])
     if (
         manifest["status"] != "PREPARED"
+        or manifest["design_id"] != pins["design"]["id"]
+        or manifest["top_module"] != pins["design"]["top_module"]
+        or manifest["platform"] != pins["physical"]["platform"]
+        or manifest["flow_variant"] != pins["physical"]["flow_variant"]
+        or manifest["clock_period_ns"] != pins["physical"]["clock_period_ns"]
+        or manifest["design_nicknames"]
+        != {label: f"{pins['design']['id']}_{label}" for label in ("baseline", "candidate")}
         or manifest.get("physical_profile", "single_clock") != profile
         or manifest["golden_rtl_sha256"] != hashes["golden"]
         or manifest["candidate_rtl_sha256"] != sha256_file(selected)
@@ -278,6 +318,9 @@ def compare_pair(
         or manifest["container_image"] != pins["container"]["image"]
     ):
         raise ValueError("Pinned paired-run inputs or verification evidence changed")
+    for name, expected in manifest.get("staged_inputs_sha256", {}).items():
+        if sha256_file(_root_file(flow, name)) != expected:
+            raise ValueError("Staged physical configuration or RTL changed after preparation")
     top_filename = f"{pins['design']['top_module']}.v"
     for label, expected in (
         ("baseline", hashes["golden"]),

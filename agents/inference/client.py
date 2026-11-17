@@ -54,6 +54,7 @@ class ChatSettings:
     timeout_seconds: float = 180.0
     require_model_match: bool = True
     send_seed: bool = True
+    capture_openrouter_cost: bool = False
 
     def __post_init__(self) -> None:
         if not self.model or not self.model.strip() or any(c.isspace() for c in self.model):
@@ -83,6 +84,8 @@ class ChatSettings:
             raise ValueError("Invalid API timeout")
         if not self.key_env.isidentifier():
             raise ValueError("Invalid API key environment-variable name")
+        if type(self.capture_openrouter_cost) is not bool:
+            raise ValueError("capture_openrouter_cost must be a boolean")
 
     @property
     def safe_endpoint(self) -> str:
@@ -182,6 +185,17 @@ class OpenAICompatibleChat:
                 safe_usage["reasoning_tokens"] = reasoning_tokens
 
         text = raw_text.strip() if isinstance(raw_text, str) else ""
+        cost = None
+        capture_cost = self.settings.capture_openrouter_cost and urlsplit(
+            self.settings.safe_endpoint
+        ).hostname in {"openrouter.ai", "www.openrouter.ai"}
+        if capture_cost and isinstance(usage, dict):
+            reported = usage.get("cost")
+            # OpenRouter documents USD charges in usage.cost. Preserve only
+            # an explicit finite value; token prices are not measurements.
+            # https://github.com/OpenRouterTeam/docs/blob/main/cookbook/administration/usage-accounting.mdx
+            if type(reported) in (int, float) and math.isfinite(reported) and reported >= 0:
+                cost = reported
         event = {
             "schema_version": "1.0",
             "created_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -208,12 +222,14 @@ class OpenAICompatibleChat:
             "finish_reason": finish,
             "usage": safe_usage,
             "latency_seconds": round(elapsed, 6),
-            "cost_usd": None,
+            "cost_usd": cost,
             "model_revision_or_weights_digest": None,
             # Keep this stable for existing audit consumers. Budget retry logic
             # can inspect finish_reason without changing the failure code.
             "outcome": "OK" if text else "EMPTY_TEXT",
         }
+        if self.settings.capture_openrouter_cost:
+            event["cost_basis"] = "PROVIDER_REPORTED_USAGE_COST_USD" if cost is not None else None
         if not text:
             raise InferenceError(
                 "Chat completion contains no text "
