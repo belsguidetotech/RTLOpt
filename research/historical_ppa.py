@@ -76,7 +76,7 @@ def audit_case(root: Path, spec: dict) -> dict:
         raise ValueError("Original GitHub artifact SHA-256 changed")
     c, v = json.loads(cbytes), json.loads(vbytes)
     if (
-        c.get("run_id") != spec["run_id"]
+        str(c.get("run_id")) != str(spec["run_id"])
         or c.get("design_id") != spec["design_id"]
         or spec["candidate"] not in c.get("candidate_path", "")
         or c.get("verification_sha256") != _digest(vbytes)
