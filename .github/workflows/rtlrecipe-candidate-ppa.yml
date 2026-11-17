@@ -97,15 +97,20 @@ jobs:
           uv run --no-sync python -m scripts.physical.orfs_job inputs-env \
             --inputs physical-evidence/inputs.json --github-env "$GITHUB_ENV"
 
+      - name: Stage mapped-netlist compatibility helper
+        run: |
+          cp scripts/physical/synth_compat.tcl OpenROAD-flow-scripts/flow/rtlrecipe_synth_compat.tcl
+          cp scripts/physical/normalize_mapped_netlist.py OpenROAD-flow-scripts/flow/rtlrecipe_normalize_mapped_netlist.py
+
       - name: Run pinned baseline physical implementation
         working-directory: OpenROAD-flow-scripts/flow
         run: |
-          OR_IMAGE="$ORFS_IMAGE" util/docker_shell make DESIGN_CONFIG="$BASELINE_CONFIG"
+          OR_IMAGE="$ORFS_IMAGE" util/docker_shell make DESIGN_CONFIG="$BASELINE_CONFIG" SYNTH_SCRIPT=/work/rtlrecipe_synth_compat.tcl
 
       - name: Run pinned candidate physical implementation
         working-directory: OpenROAD-flow-scripts/flow
         run: |
-          OR_IMAGE="$ORFS_IMAGE" util/docker_shell make DESIGN_CONFIG="$CANDIDATE_CONFIG"
+          OR_IMAGE="$ORFS_IMAGE" util/docker_shell make DESIGN_CONFIG="$CANDIDATE_CONFIG" SYNTH_SCRIPT=/work/rtlrecipe_synth_compat.tcl
 
       - name: Validate paired physical evidence
         run: |
