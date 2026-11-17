@@ -60,6 +60,9 @@ def load_designer_kwargs() -> dict:
         "seed": int(raw_seed),
     }
     if provider == "openai_compatible":
+        send_seed = os.environ.get("RTLOPT_LLM_SEND_SEED", "1")
+        if send_seed not in {"0", "1"}:
+            raise ValueError("RTLOPT_LLM_SEND_SEED must be 0 or 1")
         endpoint = os.environ.get("RTLOPT_LLM_BASE_URL")
         if not endpoint:
             raise ValueError("Set RTLOPT_LLM_BASE_URL to the concrete /v1 API endpoint")
@@ -68,6 +71,7 @@ def load_designer_kwargs() -> dict:
             api_key_env="RTLOPT_LLM_API_KEY",
             openrouter_provider=os.environ.get("RTLOPT_OPENROUTER_PROVIDER"),
             api_timeout_seconds=float(os.environ.get("RTLOPT_LLM_TIMEOUT", "180")),
+            send_seed=send_seed == "1",
         )
         # Validate routing security and endpoint at configuration load time.
         from agents.inference.client import ChatSettings
@@ -79,6 +83,7 @@ def load_designer_kwargs() -> dict:
             temperature=kwargs["temperature"],
             seed=kwargs["seed"],
             timeout_seconds=kwargs["api_timeout_seconds"],
+            send_seed=kwargs["send_seed"],
         )
     return kwargs
 

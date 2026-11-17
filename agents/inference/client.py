@@ -53,6 +53,7 @@ class ChatSettings:
     seed: int = 0
     timeout_seconds: float = 180.0
     require_model_match: bool = True
+    send_seed: bool = True
 
     def __post_init__(self) -> None:
         if not self.model or not self.model.strip() or any(c.isspace() for c in self.model):
@@ -111,9 +112,10 @@ class OpenAICompatibleChat:
             ],
             "max_tokens": max_tokens,
             "temperature": self.settings.temperature,
-            "seed": self.settings.seed,
             "stream": False,
         }
+        if self.settings.send_seed:
+            request_body["seed"] = self.settings.seed
         if self.settings.openrouter_provider:
             # No silent provider substitution or routing outside the pinned provider.
             request_body["provider"] = {
@@ -202,6 +204,7 @@ class OpenAICompatibleChat:
             "user_prompt_sha256": sha256_text(user_prompt),
             "response_sha256": sha256_text(text) if text else None,
             "max_tokens_requested": max_tokens,
+            "seed_parameter_sent": self.settings.send_seed,
             "finish_reason": finish,
             "usage": safe_usage,
             "latency_seconds": round(elapsed, 6),

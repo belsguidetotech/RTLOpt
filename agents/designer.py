@@ -82,6 +82,7 @@ class DesignerAgent(Agent):
         api_key_env: str = "RTLOPT_LLM_API_KEY",
         openrouter_provider: str | None = None,
         api_timeout_seconds: float = 180,
+        send_seed: bool = True,
         hypothesis_max_tokens: int = 2048,
         inference_policy: InferencePolicy | None = None,
     ):
@@ -111,6 +112,7 @@ class DesignerAgent(Agent):
         self.api_key_env = api_key_env
         self.openrouter_provider = openrouter_provider
         self.api_timeout_seconds = api_timeout_seconds
+        self.send_seed = send_seed
         self._api_client: OpenAICompatibleChat | None = None
         self._inference_events: list[dict[str, Any]] = []
         self._inference_stage = "unknown"
@@ -156,6 +158,7 @@ class DesignerAgent(Agent):
                         temperature=self.temperature,
                         seed=self.seed,
                         timeout_seconds=self.api_timeout_seconds,
+                        send_seed=self.send_seed,
                     )
                 )
             try:

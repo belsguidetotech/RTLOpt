@@ -1,11 +1,15 @@
 """Explicit opt-in entry point for a bounded Academy three-agent campaign.
 
-Run from the repository root on an authorized machine with Academy, Qwen,
-the selected EDA executables, and a verified baseline report available.
+Supports deterministic Learner (default), optional LLM strategy reflection,
+and conservative cosmetic-RTL repetition detection. Deterministic Evaluator,
+Learner evidence, and physical PPA selection remain authoritative.
 """
 
 import argparse
 import asyncio
+import hashlib
+import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from uuid import uuid4
@@ -28,7 +32,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-iterations", type=int, default=1)
     parser.add_argument(
         "--feedback-mode",
-        choices=("auto", "none", "local", "physical"),
+        choices=("auto", "none", "local", "local_seeded", "physical"),
         default="auto",
         help="Evidence visible to next Designer; physical scoring stays independent",
     )
@@ -37,18 +41,24 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         help="Hash-verify a prior physical replay learning record via Coordinator ledger",
     )
+    parser.add_argument(
+        "--feedback-from-local-learning",
+        type=Path,
+        help="Seed a new, explicitly non-blinded local campaign from a completed "
+        "hash-verified local Learner record",
+    )
     parser.add_argument("--technology-mapping", action="store_true")
     parser.add_argument(
         "--physical-auto",
         action="store_true",
-        help="After each local evaluation, publish candidate, run GitHub OpenROAD, replay and attach",
+        help="After each verified local evaluation, run pinned GitHub PPA, replay and attach",
     )
     parser.add_argument("--physical-allow-git-push", action="store_true")
     parser.add_argument(
         "--physical-github-repo", help="Required owner/repository, e.g. belsguidetotech/RTLOpt"
     )
     parser.add_argument(
-        "--physical-branch", help="Existing remote test/, automation/, or physical/ branch"
+        "--physical-branch", help="Existing remote test/, automation/, or physical/"
     )
     parser.add_argument(
         "--physical-pins", type=Path, default=Path("configs/toolchains/openroad_orfs.toml")
@@ -67,9 +77,29 @@ def parse_args() -> argparse.Namespace:
         help="Verify a pinned OSS CAD Suite and add its executables to this process's PATH",
     )
     parser.add_argument(
-        "--execute",
-        action="store_true",
-        help="Explicitly authorize Qwen generation and local EDA execution",
+        "--learner-mode",
+        choices=("deterministic", "reflective"),
+        default="deterministic",
+        help="Optional evidence-bound LLM strategy critic; never replaces deterministic scoring",
+    )
+    parser.add_argument("--reject-cosmetic-duplicates", action="store_true")
+    parser.add_argument("--learner-model", default=os.environ.get("RTLOPT_LEARNER_MODEL"))
+    parser.add_argument("--learner-base-url", default=os.environ.get("RTLOPT_LEARNER_BASE_URL"))
+    parser.add_argument(
+        "--learner-provider", default=os.environ.get("RTLOPT_LEARNER_OPENROUTER_PROVIDER")
+    )
+    parser.add_argument(
+        "--learner-seed", type=int, default=int(os.getenv("RTLOPT_LEARNER_SEED", "11"))
+    )
+    parser.add_argument("--learner-max-tokens", type=int, default=2048)
+    parser.add_argument("--learner-timeout-seconds", type=float, default=180.0)
+    parser.add_argument(
+        "--learner-api-key-env",
+        default="RTLOPT_LEARNER_API_KEY",
+        help="Name of the environment variable holding the learner key; not the key itself",
+    )
+    parser.add_argument(
+        "--execute", action="store_true", help="Explicit authorization for inference and EDA"
     )
     return parser.parse_args()
 
@@ -94,8 +124,34 @@ async def main() -> None:
     )
     if mode == "physical" and not args.physical_auto:
         raise ValueError("Physical-feedback arm needs --physical-auto")
-    if mode in {"none", "local"} and args.feedback_from_learning is not None:
-        raise ValueError("Blinded experimental arms cannot use --feedback-from-learning")
+    if mode in {"none", "local", "local_seeded"} and args.feedback_from_learning is not None:
+        raise ValueError("Local arms cannot use physical --feedback-from-learning")
+    if bool(args.feedback_from_local_learning) != (mode == "local_seeded"):
+        raise ValueError(
+            "--feedback-mode local_seeded requires --feedback-from-local-learning, "
+            "and this seed is not permitted in other feedback modes"
+        )
+    if args.learner_mode == "reflective" and mode == "none":
+        raise ValueError("Reflective Learner requires local or physical feedback visibility")
+
+    reflector = None
+    if args.learner_mode == "reflective":
+        from agents.reflective_learner import ReflectiveConfig, ReflectiveLearner
+
+        if not args.learner_model or not args.learner_base_url:
+            raise ValueError("Set --learner-model and --learner-base-url for reflective mode")
+        config = ReflectiveConfig(
+            model=args.learner_model,
+            base_url=args.learner_base_url,
+            provider=args.learner_provider,
+            seed=args.learner_seed,
+            max_tokens=args.learner_max_tokens,
+            timeout_seconds=args.learner_timeout_seconds,
+            key_env=args.learner_api_key_env,
+        )
+        if args.execute:
+            reflector = ReflectiveLearner(config)
+
     context = load_design_context(args.manifest, args.baseline_report)
     stages = list(EvaluationPolicy().enabled_stages)
     if args.technology_mapping:
@@ -104,6 +160,12 @@ async def main() -> None:
         stages.append("technology_mapping")
     policy = EvaluationPolicy(enabled_stages=tuple(stages))
     initial_feedback = None
+    local_seed = None
+    if args.feedback_from_local_learning is not None:
+        from agents.local_learning_replay import load_local_learning
+
+        local_seed = load_local_learning(args.feedback_from_local_learning, context=context)
+        initial_feedback = local_seed.feedback
     if args.feedback_from_learning is not None:
         from agents.physical_feedback import load_attached_feedback
 
@@ -119,11 +181,14 @@ async def main() -> None:
         success_marker=args.success_marker,
         liberty=str(args.liberty.resolve()) if args.liberty else None,
         max_iterations=args.max_iterations,
+        novelty_guard=args.reject_cosmetic_duplicates,
     )
     print(f"Design: {context.design_id}, top: {context.top_module}")
     print(f"Campaign: {args.campaign_id}, maximum attempts: {args.max_iterations}")
     print(f"Evaluation stages: {', '.join(policy.enabled_stages)}")
     print(f"Feedback visibility: {mode}")
+    print(f"Learner mode: {args.learner_mode}")
+    print(f"Cosmetic duplicate guard: {args.reject_cosmetic_duplicates}")
     if initial_feedback is not None:
         print("Next Designer iteration will receive prior hash-verified Learner feedback.")
     if args.physical_auto:
@@ -143,7 +208,73 @@ async def main() -> None:
         print("Pass --execute to launch Academy Designer, Evaluator and Learner agents.")
         return
 
-    # Imports are delayed so the non-executing validation path needs no GPU stack.
+    if reflector is not None and initial_feedback is not None:
+        if local_seed is not None:
+            evaluation_path = local_seed.evaluation_path
+            evidence_root = local_seed.source_root
+        else:
+            from agents.schemas import LearningRecord
+
+            # Physical feedback was hash-verified by load_attached_feedback.
+            prior = LearningRecord.model_validate_json(
+                args.feedback_from_learning.read_text(encoding="utf-8")
+            )
+            evidence_root = Path(args.output_dir)
+            evaluation_path = (
+                evidence_root
+                / prior.candidate_id
+                / "evaluations"
+                / prior.evaluation_id
+                / "evaluation.json"
+            )
+        initial_feedback = await asyncio.to_thread(
+            reflector.refine,
+            evaluation_path=evaluation_path,
+            deterministic_feedback=initial_feedback,
+            output_dir=evidence_root,
+            campaign_id=args.campaign_id,
+            phase="initial",
+        )
+        print("Initial feedback: LLM learning summary recorded; deterministic fallback available.")
+
+    if local_seed is not None:
+        # Reproducible audit link in the *new* campaign, not only the source
+        # attempt directory. This does not embed raw feedback, RTL or secrets.
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        record_path = args.output_dir / f"{args.campaign_id}.initial_learning_seed.json"
+        receipt_path = (
+            local_seed.source_root
+            / local_seed.candidate_id
+            / "reflections"
+            / f"{args.campaign_id}-initial.json"
+        )
+        receipt_ref = None
+        if receipt_path.is_file():
+            from agents.context import sha256_file
+
+            receipt_ref = {"path": str(receipt_path), "sha256": sha256_file(receipt_path)}
+        record = {
+            "schema_version": "1.0",
+            "mode": "SEEDED_LOCAL_FEEDBACK",
+            "source_learning": {
+                "path": str(local_seed.learning_path),
+                "sha256": local_seed.learning_sha256,
+            },
+            "source_evaluation": {
+                "path": str(local_seed.evaluation_path),
+                "sha256": local_seed.evaluation_sha256,
+            },
+            "reflection_receipt": receipt_ref,
+            "designer_feedback_sha256": hashlib.sha256(
+                initial_feedback.encode("utf-8")
+            ).hexdigest(),
+        }
+        with record_path.open("x", encoding="utf-8") as out:
+            json.dump(record, out, sort_keys=True, indent=2)
+            out.write("\n")
+        print(f"Seeded local feedback receipt: {record_path}")
+
+    # Imports are delayed so the non-executing validation path needs no Academy stack.
     from academy.exchange import LocalExchangeFactory
     from academy.manager import Manager
 
@@ -152,9 +283,9 @@ async def main() -> None:
     from agents.learner import LearnerAgent
     from agents.run_designer import load_designer_kwargs
 
+    physical_evaluations: dict[str, str] = {}
+
     async def after_local_evaluation(outcome):
-        # This callback runs before the next Designer generation; no stale
-        # pre-route Learner lesson can take precedence over real physical PPA.
         from agents.physical_automation import PhysicalAutomation, PhysicalAutomationConfig
 
         config = PhysicalAutomationConfig(
@@ -176,13 +307,43 @@ async def main() -> None:
             allow_push=True,
             workflow=args.physical_workflow,
         )
-        # Synchronous git/gh/EDA operations run off the Academy event loop.
         result = await asyncio.to_thread(PhysicalAutomation(config).run)
+        physical_evaluations[outcome.proposal.candidate_id] = result["evaluation_id"]
         print(
             f"{outcome.proposal.candidate_id}: routed {result['physical_selection']}, "
             f"GitHub run {result['run_id']}, evaluation {result['evaluation_id']}"
         )
         return result["feedback_for_designer"]
+
+    async def transform_feedback(outcome, feedback: str, physical: bool) -> str:
+        if reflector is None:
+            return feedback
+        candidate_id = outcome.proposal.candidate_id
+        if physical:
+            evidence_id = physical_evaluations[candidate_id]
+            from agents.physical_feedback import load_attached_feedback
+
+            learning_path = (
+                Path(args.output_dir) / candidate_id / "learning" / evidence_id / "learning.json"
+            )
+            verified_feedback = load_attached_feedback(
+                learning_path, context=context, output_dir=args.output_dir
+            )
+            if verified_feedback != feedback:
+                raise ValueError("Reflector received unverified physical feedback")
+        else:
+            evidence_id = outcome.evaluation.evaluation_id
+        evaluation_path = (
+            Path(args.output_dir) / candidate_id / "evaluations" / evidence_id / "evaluation.json"
+        )
+        return await asyncio.to_thread(
+            reflector.refine,
+            evaluation_path=evaluation_path,
+            deterministic_feedback=feedback,
+            output_dir=args.output_dir,
+            campaign_id=args.campaign_id,
+            phase="physical" if physical else "local",
+        )
 
     with ThreadPoolExecutor() as executor:
         async with await Manager.from_exchange_factory(
@@ -198,6 +359,7 @@ async def main() -> None:
                 initial_feedback=initial_feedback,
                 post_evaluation=after_local_evaluation if args.physical_auto else None,
                 feedback_mode=mode,
+                feedback_transform=transform_feedback if reflector is not None else None,
             ):
                 print(
                     f"{outcome.proposal.candidate_id}: {outcome.disposition}, "

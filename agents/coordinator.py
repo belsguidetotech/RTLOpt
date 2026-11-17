@@ -13,6 +13,7 @@ from agents.candidate_handoff import EVALUATABLE_STATUSES, build_evaluation_requ
 from agents.context import sha256_file
 from agents.learning_engine import LearningEngine
 from agents.physical_selection import classify_physical_evaluation, pareto_front
+from agents.rtl_novelty import find_cosmetic_duplicate
 from agents.schemas import (
     CandidateProposal,
     DesignContext,
@@ -58,6 +59,7 @@ class RTLOptCoordinator:
         success_marker: str,
         liberty: str | None = None,
         max_iterations: int = 3,
+        novelty_guard: bool = False,
     ) -> None:
         if not 1 <= max_iterations <= 100:
             raise ValueError("max_iterations must be between 1 and 100")
@@ -78,6 +80,7 @@ class RTLOptCoordinator:
         self.success_marker = success_marker
         self.liberty = liberty
         self.max_iterations = max_iterations
+        self.novelty_guard = novelty_guard
         liberty_hash = sha256_file(Path(liberty)) if liberty is not None else None
         campaign_settings = {
             "design_context": context.model_dump(mode="json"),
@@ -86,6 +89,8 @@ class RTLOptCoordinator:
             "success_marker": success_marker,
             "liberty_sha256": liberty_hash,
         }
+        if novelty_guard:
+            campaign_settings["novelty_guard"] = True
         self._campaign_signature = hashlib.sha256(
             json.dumps(campaign_settings, sort_keys=True).encode("utf-8")
         ).hexdigest()
@@ -417,6 +422,22 @@ class RTLOptCoordinator:
             outcome = IterationOutcome(proposal, None, None, "SKIPPED", proposal.status)
             self._record(outcome)
             return outcome
+        if getattr(self, "novelty_guard", False):
+            prior = find_cosmetic_duplicate(
+                proposal_path.parent / "candidate.v",
+                output_dir=self.output_dir,
+                top_module=self.context.top_module,
+            )
+            if prior is not None:
+                outcome = IterationOutcome(
+                    proposal,
+                    None,
+                    None,
+                    "REPEATED",
+                    f"LIKELY_COSMETIC_DUPLICATE_OF:{prior}",
+                )
+                self._record(outcome)
+                return outcome
         if proposal.candidate_sha256 in self._seen_candidate_hashes:
             outcome = IterationOutcome(proposal, None, None, "REPEATED", "Identical RTL seen")
             self._record(outcome)
@@ -505,6 +526,7 @@ class RTLOptCoordinator:
         initial_feedback: str | None = None,
         post_evaluation: Callable[[IterationOutcome], Awaitable[str]] | None = None,
         feedback_mode: str = "auto",
+        feedback_transform: Callable[[IterationOutcome, str, bool], Awaitable[str]] | None = None,
     ) -> list[IterationOutcome]:
         """Bounded run with explicit evidence visibility for DAC ablations.
 
@@ -512,7 +534,7 @@ class RTLOptCoordinator:
         blinded from the next Designer in the none/local arms. Existing callers
         retain the auto behavior. A local-only run cannot claim physical feedback.
         """
-        if feedback_mode not in {"auto", "none", "local", "physical"}:
+        if feedback_mode not in {"auto", "none", "local", "local_seeded", "physical"}:
             raise CoordinatorError("Unknown feedback mode")
         mode = (
             ("physical" if post_evaluation is not None else "local")
@@ -521,6 +543,10 @@ class RTLOptCoordinator:
         )
         if mode in {"none", "local"} and initial_feedback is not None:
             raise CoordinatorError("A blinded arm cannot start with prior feedback")
+        if mode == "local_seeded" and not initial_feedback:
+            raise CoordinatorError(
+                "A seeded local campaign requires hash-verified initial feedback"
+            )
         if mode == "physical" and post_evaluation is None:
             raise CoordinatorError("Physical feedback requires independent routed scoring")
         # Mark each STARTED event with the feedback visibility contract.
@@ -532,8 +558,47 @@ class RTLOptCoordinator:
                 designer=designer, evaluator=evaluator, learner=learner, feedback=feedback
             )
             outcomes.append(outcome)
+            if outcome.disposition == "REPEATED" and getattr(self, "novelty_guard", False):
+                # A repeated design consumes an attempt but never burns EDA/PPA.
+                # Keep the deterministic feedback context and ask for a genuinely
+                # different structure, unless feedback is experimentally blinded.
+                if mode != "none":
+                    previous = feedback or ""
+                    feedback = (
+                        previous[:1470] + "\nNOVELTY: This candidate was a cosmetic repeat; change "
+                        "the synthesized hardware structure, not Verilog formatting."
+                    )[:2048]
+                continue
             if outcome.disposition != "EVALUATED" or outcome.learning is None:
                 break
+            evaluation = outcome.evaluation
+            local_verified = (
+                evaluation is not None
+                and evaluation.overall_status == "VERIFIED"
+                and evaluation.formal_equivalence.status == "PROVED"
+                and all(
+                    evaluation.stages.get(name) is not None
+                    and evaluation.stages[name].status == "PASS"
+                    for name in (
+                        "compilation",
+                        "functional_simulation",
+                        "generic_synthesis",
+                    )
+                )
+            )
+
+            if post_evaluation is not None and not local_verified:
+                # Local Learner diagnostics are allowed for recovery but physical
+                # PPA must never run on a candidate that failed any local gate.
+                feedback = None if mode == "none" else outcome.learning.feedback_for_designer
+                if feedback_transform is not None and feedback is not None:
+                    # Summarize every finished evaluation, including the last
+                    # iteration, so its lesson can seed a *future* campaign.
+                    feedback = await feedback_transform(outcome, feedback, False)
+                    if not isinstance(feedback, str) or not 0 < len(feedback) <= 2048:
+                        raise CoordinatorError("Feedback transform returned invalid local feedback")
+                continue
+
             routed_feedback: str | None = None
             if post_evaluation is not None:
                 # All experimental arms are scored with the same physical flow;
@@ -545,8 +610,15 @@ class RTLOptCoordinator:
                     )
             if mode == "none":
                 feedback = None
-            elif mode == "local":
+            elif mode in {"local", "local_seeded"}:
                 feedback = outcome.learning.feedback_for_designer
             else:
                 feedback = routed_feedback
+            if feedback_transform is not None and feedback is not None:
+                # Reflect on this result even when the campaign ends here.
+                feedback = await feedback_transform(
+                    outcome, feedback, post_evaluation is not None and mode == "physical"
+                )
+                if not isinstance(feedback, str) or not 0 < len(feedback) <= 2048:
+                    raise CoordinatorError("Feedback transform returned invalid feedback")
         return outcomes
