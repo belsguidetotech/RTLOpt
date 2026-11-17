@@ -21,7 +21,9 @@ def test_pilot_roles_budgets_and_three_independent_trial_slots():
     plan = build_schedule(REPO, PILOT)
     assert plan["task_count"] == 3
     assert {t["arm"] for t in plan["tasks"]} == {
-        "single_shot", "local_feedback", "physical_feedback"
+        "single_shot",
+        "local_feedback",
+        "physical_feedback",
     }
     frozen = plan["immutable_inputs"]
     assert frozen["models"] == ["anthropic/claude-sonnet-4.6"]
@@ -81,11 +83,17 @@ def test_individual_designer_and_learner_calls_metered_and_fail_closed(tmp_path)
     assert stats["budget_audited"]
 
     store.append(
-        "MODEL_CALL_RESERVED", number=3, role="learner", model="z-ai/glm-5.3",
-        allocated_tokens=100, max_output_tokens=50,
+        "MODEL_CALL_RESERVED",
+        number=3,
+        role="learner",
+        model="z-ai/glm-5.3",
+        allocated_tokens=100,
+        max_output_tokens=50,
     )
     store.append(
-        "MODEL_CALL_FINISHED", number=3, role="designer",
+        "MODEL_CALL_FINISHED",
+        number=3,
+        role="designer",
         model="anthropic/claude-sonnet-4.6",
         usage={"prompt_tokens": 2, "completion_tokens": 5},
     )
@@ -99,16 +107,28 @@ def test_individual_designer_and_learner_calls_metered_and_fail_closed(tmp_path)
 )
 def test_actual_local_recovery_does_not_double_dispatch_after_valid_receipt(tmp_path):
     pass_case = execute_case(
-        REPO, tmp_path, fault="after_compile", strategy="stateful",
-        repetition=1, timeout=60,
+        REPO,
+        tmp_path,
+        fault="after_compile",
+        strategy="stateful",
+        repetition=1,
+        timeout=60,
     )
     repeat_case = execute_case(
-        REPO, tmp_path, fault="after_compile", strategy="stateless",
-        repetition=1, timeout=60,
+        REPO,
+        tmp_path,
+        fault="after_compile",
+        strategy="stateless",
+        repetition=1,
+        timeout=60,
     )
     tamper_case = execute_case(
-        REPO, tmp_path, fault="tampered_simulation_evidence",
-        strategy="stateful", repetition=1, timeout=60,
+        REPO,
+        tmp_path,
+        fault="tampered_simulation_evidence",
+        strategy="stateful",
+        repetition=1,
+        timeout=60,
     )
     assert pass_case["status"] == "COMPLETED_VERIFIED_LOCAL_GATES"
     assert pass_case["duplicated_actual_eda_commands"] == 0
@@ -123,9 +143,7 @@ def test_historical_comparison_requires_matching_actual_sha(tmp_path):
     (root / "physical-evidence/verification").mkdir(parents=True)
     c = root / "physical-evidence/comparison.json"
     v = root / "physical-evidence/verification/verification.json"
-    verify = {
-        "status": "PASS", "candidate_sha256": "a" * 64, "golden_sha256": "b" * 64
-    }
+    verify = {"status": "PASS", "candidate_sha256": "a" * 64, "golden_sha256": "b" * 64}
     v.write_text(json.dumps(verify), encoding="utf-8")
     m = {}
     for key, base, cand, unit in (
@@ -134,23 +152,32 @@ def test_historical_comparison_requires_matching_actual_sha(tmp_path):
         ("setup_wns_ns", 4, 5, "ns"),
     ):
         m[key] = {
-            "status": "COMPARABLE", "endpoint": "post_route",
-            "settings_sha256": "s" * 64, "baseline": base, "candidate": cand,
+            "status": "COMPARABLE",
+            "endpoint": "post_route",
+            "settings_sha256": "s" * 64,
+            "baseline": base,
+            "candidate": cand,
             "absolute_change": cand - base,
             "relative_change_pct": 100 * (cand - base) / base,
             "unit": unit,
         }
     compare = {
-        "status": "PASS", "run_id": "123", "design_id": "rtlopt_mac",
+        "status": "PASS",
+        "run_id": "123",
+        "design_id": "rtlopt_mac",
         "candidate_path": "physical/candidates/sampleaaaa.v",
-        "candidate_rtl_sha256": "a" * 64, "golden_rtl_sha256": "b" * 64,
+        "candidate_rtl_sha256": "a" * 64,
+        "golden_rtl_sha256": "b" * 64,
         "verification_sha256": hashlib.sha256(v.read_bytes()).hexdigest(),
-        "settings_sha256": "s" * 64, "metrics": m,
+        "settings_sha256": "s" * 64,
+        "metrics": m,
         "energy": {"status": "NOT_MEASURED"},
     }
     c.write_text(json.dumps(compare), encoding="utf-8")
     spec = {
-        "run_id": 123, "design_id": "rtlopt_mac", "candidate": "aaaa",
+        "run_id": 123,
+        "design_id": "rtlopt_mac",
+        "candidate": "aaaa",
         "comparison_sha256": hashlib.sha256(c.read_bytes()).hexdigest(),
         "verification_sha256": hashlib.sha256(v.read_bytes()).hexdigest(),
     }
