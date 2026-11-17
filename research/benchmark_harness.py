@@ -35,6 +35,7 @@ FEEDBACK_ACCESS = {
 GIT_SHA = re.compile(r"^[0-9a-f]{40}$")
 MODEL_ID = re.compile(r"^[A-Za-z0-9._/:+\-]+$")
 SAFE_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$")
+PROVIDER_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 
 
 class PlanError(ValueError):
@@ -97,7 +98,7 @@ def _inference(config: Any) -> dict[str, Any]:
     endpoint = config.get("endpoint")
     if backend not in {"openrouter", "vllm", "direct_api"}:
         raise PlanError("Unrecognized inference backend")
-    if not isinstance(provider, str) or not SAFE_ID.fullmatch(provider):
+    if not isinstance(provider, str) or not PROVIDER_ID.fullmatch(provider):
         raise PlanError("Specify exact inference provider (not automatic routing)")
     if not isinstance(endpoint, str):
         raise PlanError("Missing inference endpoint")
@@ -155,7 +156,7 @@ def _learner(config: Any) -> dict[str, Any]:
     if backend != "openrouter":
         raise PlanError("Pilot Learner must use a pinned OpenRouter provider")
     provider = config.get("provider")
-    if not isinstance(provider, str) or not SAFE_ID.fullmatch(provider):
+    if not isinstance(provider, str) or not PROVIDER_ID.fullmatch(provider):
         raise PlanError("Learner must pin a concrete OpenRouter provider")
     endpoint = config.get("endpoint")
     if endpoint != "https://openrouter.ai/api/v1":
