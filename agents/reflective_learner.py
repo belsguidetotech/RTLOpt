@@ -90,10 +90,13 @@ class ReflectiveConfig:
     max_tokens: int = 2048
     timeout_seconds: float = 180
     key_env: str = "RTLOPT_LEARNER_API_KEY"
+    send_seed: bool = True
 
     def __post_init__(self) -> None:
         if not 256 <= self.max_tokens <= 16384:
             raise ValueError("Learner max_tokens must be 256..16384")
+        if type(self.send_seed) is not bool:
+            raise ValueError("Learner send_seed must be bool")
         if not 0 <= self.seed < 2**32:
             raise ValueError("Learner seed must be uint32")
         ChatSettings(
@@ -104,6 +107,7 @@ class ReflectiveConfig:
             temperature=0.0,
             seed=self.seed,
             timeout_seconds=self.timeout_seconds,
+            send_seed=self.send_seed,
         )
 
 
@@ -119,6 +123,7 @@ class ReflectiveLearner:
                 temperature=0.0,
                 seed=config.seed,
                 timeout_seconds=config.timeout_seconds,
+                send_seed=config.send_seed,
             )
         )
 
