@@ -119,3 +119,66 @@ jobs:
           path: ${{ runner.temp }}/dac-history/report/
           if-no-files-found: warn
           retention-days: 30
+
+  formal-equivalence-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+      - run: uv python install 3.14
+      - run: uv sync --locked --python 3.14 --group dev
+      - name: Download the same checksum-pinned OSS CAD Suite as paired PPA
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-11-10/oss-cad-suite-linux-x64-20261110.tgz \
+            -o "$RUNNER_TEMP/oss-cad-suite.tgz"
+          echo "9571b5e82a20d7710d3452704644927b0df0068ae7258e944f9fc03b3940bb8f  $RUNNER_TEMP/oss-cad-suite.tgz" \
+            | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/oss-cad-suite.tgz" -C "$RUNNER_TEMP"
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
+          command -v iverilog && command -v yosys && command -v eqy
+      - name: Execute eight mutation cases with actual EQY equivalence attempts
+        run: |
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
+          mkdir -p "$RUNNER_TEMP/sonnet-glm-formal"
+          {
+            echo "commit=$GITHUB_SHA"
+            echo "run_id=$GITHUB_RUN_ID"
+            eqy --version || true
+            yosys -V
+          } > "$RUNNER_TEMP/sonnet-glm-formal/host.txt" 2>&1
+          uv run --no-sync python -m research.verification_experiment \
+            --repo . --output "$RUNNER_TEMP/sonnet-glm-formal/verification" \
+            --timeout 90 --execute
+      - name: Export actual 14-check coverage table
+        if: always()
+        run: |
+          python - <<'PY'
+          import csv
+          import json
+          import os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "sonnet-glm-formal"
+          source = root / "verification/verification.json"
+          if not source.is_file():
+              raise SystemExit("No completed EQY verification evidence; inspect uploaded logs")
+          summary = json.loads(source.read_text())["summary"]["coverage"]
+          fields = ("check_id", "family", "applicable", "pass", "fail", "not_run",
+                    "unavailable", "not_applicable")
+          with (root / "table4_eqy_verification_coverage.csv").open("x", newline="") as handle:
+              writer = csv.DictWriter(handle, fieldnames=fields)
+              writer.writeheader()
+              for check_id, result in sorted(summary.items()):
+                  writer.writerow({"check_id": check_id, **{
+                      field: result.get(field) for field in fields if field != "check_id"
+                  }})
+          PY
+      - name: Upload formal/verification evidence even if a gate fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dac-sonnet-glm-eqy-verification
+          path: ${{ runner.temp }}/sonnet-glm-formal/
+          if-no-files-found: warn
+          retention-days: 30
