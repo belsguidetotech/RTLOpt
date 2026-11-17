@@ -40,9 +40,21 @@ def _csv(path: Path, rows: list[dict], fields: list[str]) -> None:
 
 def _latex(path: Path, rows: list[dict], fields: list[str]) -> None:
     def tex(value: object) -> str:
-        return str(value).replace("\\", r"\textbackslash{}").replace("_", r"\_").replace("%", r"\%").replace("&", r"\&")
+        return (
+            str(value)
+            .replace("\\", r"\textbackslash{}")
+            .replace("_", r"\_")
+            .replace("%", r"\%")
+            .replace("&", r"\&")
+        )
+
     spec = "l" + "r" * (len(fields) - 1)
-    lines = [rf"\begin{{tabular}}{{{spec}}}", r"\hline", " & ".join(tex(f) for f in fields) + r" \\", r"\hline"]
+    lines = [
+        rf"\begin{{tabular}}{{{spec}}}",
+        r"\hline",
+        " & ".join(tex(f) for f in fields) + r" \\",
+        r"\hline",
+    ]
     lines.extend(" & ".join(tex(r.get(f, "")) for f in fields) + r" \\" for r in rows)
     lines += [r"\hline", r"\end{tabular}"]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -77,7 +89,9 @@ def _bar_svg(
                 f'<text x="790" y="{y}" font-family="Arial" font-size="13" text-anchor="end" fill="#142a42">{escape(label)}</text>',
             ]
         )
-    out.append(f'<text x="24" y="{height-25}" font-family="Arial" font-size="11" fill="#56677a">{escape(footnote)}</text>')
+    out.append(
+        f'<text x="24" y="{height - 25}" font-family="Arial" font-size="11" fill="#56677a">{escape(footnote)}</text>'
+    )
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
@@ -98,13 +112,19 @@ def export(*, recovery: Path, formal: Path, historical: Path, output: Path) -> d
     attempts = recover["records"]
     formal_rows = verification["records"]
     historic = cases["rows"]
-    if len(attempts) != 30 or len({(a["fault"], a["strategy"], a["repetition"]) for a in attempts}) != 30:
+    if (
+        len(attempts) != 30
+        or len({(a["fault"], a["strategy"], a["repetition"]) for a in attempts}) != 30
+    ):
         raise ValueError("Expected thirty unique real local recovery executions")
     if len(formal_rows) != 8 or len({c["case_id"] for c in formal_rows}) != 8:
         raise ValueError("Expected eight unique preregistered mutation cases")
     if len(historic) != 3 or len({p["run_id"] for p in historic}) != 3:
         raise ValueError("Expected three distinct historical physical pairs")
-    if not all(row["formal_and_local_status"] == "PASS" and row["physical_status"] == "PASS" for row in historic):
+    if not all(
+        row["formal_and_local_status"] == "PASS" and row["physical_status"] == "PASS"
+        for row in historic
+    ):
         raise ValueError("Unverified historical physical result is not eligible")
     for row in formal_rows:
         if row["checks"]["T4.C6"]["status"] == "FAIL":
@@ -130,7 +150,9 @@ def export(*, recovery: Path, formal: Path, historical: Path, output: Path) -> d
                     "strategy": strategy,
                     "runs": len(group),
                     "actual_eda_commands": sum(r["actual_eda_commands"] for r in group),
-                    "repeated_eda_commands": sum(r["duplicated_actual_eda_commands"] for r in group),
+                    "repeated_eda_commands": sum(
+                        r["duplicated_actual_eda_commands"] for r in group
+                    ),
                     "safe_evidence_blocks": sum(r["safety_block"] for r in group),
                     "eda_failures": sum(r["status"] == "EDA_FAILURE" for r in group),
                 }
@@ -168,13 +190,30 @@ def export(*, recovery: Path, formal: Path, historical: Path, output: Path) -> d
     weak_detect = sum(not r["weak_accepted"] for r in faulty)
     observed_detect = sum(r["observed_authoritative_check_detected_fault"] for r in faulty)
     formal_conclusive = sum(r["checks"]["T4.C6"]["status"] == "FAIL" for r in faulty)
-    duplicates = {s: sum(r["duplicated_actual_eda_commands"] for r in attempts if r["strategy"] == s) for s in ("stateful", "stateless")}
-    blocks = {s: sum(r["safety_block"] for r in attempts if r["strategy"] == s) for s in ("stateful", "stateless")}
+    duplicates = {
+        s: sum(r["duplicated_actual_eda_commands"] for r in attempts if r["strategy"] == s)
+        for s in ("stateful", "stateless")
+    }
+    blocks = {
+        s: sum(r["safety_block"] for r in attempts if r["strategy"] == s)
+        for s in ("stateful", "stateless")
+    }
     (artifacts / "figure3b_real_local_eda_replay.svg").write_text(
         _bar_svg(
             "Restart cost: real local EDA invocations",
             "Five injected restart/evidence scenarios, three repeats each; 30 Icarus/Yosys workflows",
-            [("Stateful resume", duplicates["stateful"], str(duplicates["stateful"])+" duplicate commands"), ("Stateless replay", duplicates["stateless"], str(duplicates["stateless"])+" duplicate commands")],
+            [
+                (
+                    "Stateful resume",
+                    duplicates["stateful"],
+                    str(duplicates["stateful"]) + " duplicate commands",
+                ),
+                (
+                    "Stateless replay",
+                    duplicates["stateless"],
+                    str(duplicates["stateless"]) + " duplicate commands",
+                ),
+            ],
             max(1, max(duplicates.values())),
             footnote=f"Stateful blocks {blocks['stateful']} invalid-evidence reuses; this is not remote ORFS recovery.",
         ),
@@ -184,7 +223,15 @@ def export(*, recovery: Path, formal: Path, historical: Path, output: Path) -> d
         _bar_svg(
             "Fault detection in the eight-case RTL mutation study",
             "Known faulty RTL cases: weak screening vs executed additional checks",
-            [("Compile + frozen simulation", weak_detect, f"{weak_detect}/{n} faults"), ("All executed, evidenced checks", observed_detect, f"{observed_detect}/{n} faults"), ("EQY counterexample alone", formal_conclusive, f"{formal_conclusive}/{n} faults")],
+            [
+                ("Compile + frozen simulation", weak_detect, f"{weak_detect}/{n} faults"),
+                (
+                    "All executed, evidenced checks",
+                    observed_detect,
+                    f"{observed_detect}/{n} faults",
+                ),
+                ("EQY counterexample alone", formal_conclusive, f"{formal_conclusive}/{n} faults"),
+            ],
             max(1, n),
             footnote="Missing formal/physical/energy checks are not counted as successes or detected faults.",
         ),
@@ -215,14 +262,19 @@ def export(*, recovery: Path, formal: Path, historical: Path, output: Path) -> d
         "independent_cross_design_trials": 0,
         "activity_based_energy_results": 0,
         "source_sha256": {
-            "local_recovery": _sha(rfile), "eqy_verification": _sha(ffile),
+            "local_recovery": _sha(rfile),
+            "eqy_verification": _sha(ffile),
             "historical_comparisons": _sha(hfile),
         },
     }
     (output / "offline_results_audit.json").write_text(
         json.dumps(stats, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8"
     )
-    status = "EQY false acceptance diagnosed" if formal_conclusive else "EQY evidence collected but no SAT witness fault counted"
+    status = (
+        "EQY false acceptance diagnosed"
+        if formal_conclusive
+        else "EQY evidence collected but no SAT witness fault counted"
+    )
     lines = [
         "# RTLRecipe offline paper evidence audit",
         "",
@@ -230,7 +282,7 @@ def export(*, recovery: Path, formal: Path, historical: Path, output: Path) -> d
         "",
         f"- **Local EDA recovery:** {len(attempts)} real-tool runs; stateful {duplicates['stateful']} vs stateless {duplicates['stateless']} duplicate commands; stateful safety blocks {blocks['stateful']}.",
         f"- **RTL mutation audit:** {n} faulty among {len(formal_rows)} cases; weak screening detected {weak_detect}/{n}, all executed checks detected {observed_detect}/{n}, and EQY retained {formal_conclusive} SAT counterexample-bearing formal mismatches.",
-        f"- **Controls:** {stats['formal_control_proofs']} formally proven equivalent among {len(formal_rows)-n} control cases.",
+        f"- **Controls:** {stats['formal_control_proofs']} formally proven equivalent among {len(formal_rows) - n} control cases.",
         f"- **Formal interpretation:** {status}; a generic NOT_PROVEN without a verified SAT witness is inconclusive.",
         f"- **Complete fourteen-check suite:** {'yes' if stats['full_14_check_suite_complete'] else 'no: assertion/physical/energy gates remain unexecuted or unavailable'}.",
         f"- **Historical PPA:** {len(historic)} verified paired cases (MAC Pareto improvement; two ALU area/power vs timing tradeoffs). They are not independent agent ablation trials.",
@@ -249,7 +301,7 @@ def export(*, recovery: Path, formal: Path, historical: Path, output: Path) -> d
         "- figures/figure_historical_paired_ppa.svg",
         "- offline_results_audit.json with source SHA-256",
     ]
-    (output / "offline_paper_report.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
+    (output / "offline_paper_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return stats
 
 
@@ -260,7 +312,17 @@ def main() -> int:
     p.add_argument("--historical", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     args = p.parse_args()
-    print(json.dumps(export(recovery=args.recovery, formal=args.formal, historical=args.historical, output=args.output), sort_keys=True))
+    print(
+        json.dumps(
+            export(
+                recovery=args.recovery,
+                formal=args.formal,
+                historical=args.historical,
+                output=args.output,
+            ),
+            sort_keys=True,
+        )
+    )
     return 0
 
 
