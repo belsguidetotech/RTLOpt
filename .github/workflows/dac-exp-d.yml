@@ -134,6 +134,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
       - run: uv sync --locked --python 3.14 --group dev
+      - name: Install Ghostscript for vector PDF export
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ghostscript
+          gs --version
       - uses: actions/download-artifact@v4
         with:
           pattern: dac-exp-d-${{ inputs.execute && 'live' || 'rehearsal' }}-*
