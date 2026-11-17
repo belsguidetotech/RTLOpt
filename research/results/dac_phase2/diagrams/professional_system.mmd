@@ -1,0 +1,21 @@
+flowchart LR
+  Spec["Frozen spec, RTL golden, constraints and PDK"] --> Coord["Coordinator<br/>preregistered task and budget"]
+  Coord --> Designer["Designer<br/>candidate RTL and inference trace"]
+  Designer --> Gates["Evaluator<br/>compile, simulation, formal, synthesis"]
+  Gates --> Decision{"Evidence valid?"}
+  Decision -->|No| Reject["Reject / safe block<br/>record failure"]
+  Decision -->|Yes| Scoring["Paired routed PPA<br/>baseline and candidate"]
+  Gates --> Local["Verified pre-layout feedback"]
+  Local -->|"local and physical arms"| Learner["Learner<br/>verified lessons"]
+  Scoring -->|"physical arm only"| Learner
+  Learner -->|"budget permits"| Coord
+  Scoring --> Outcome["Per-attempt PPA and provenance"]
+  Reject --> Outcome
+  Outcome --> Ledger[("Append-only ledger<br/>hashes and GitHub run IDs")]
+  Designer --> Ledger
+  Gates --> Ledger
+  Learner --> Ledger
+  Coord --> Ledger
+  Ledger --> Report["Audited trials<br/>Tables I-V and Figures 2-4"]
+  Outcome --> Report
+  Guard["Equal attempts / calls / tokens / scoring<br/>feedback blinding by arm"] -.-> Coord
