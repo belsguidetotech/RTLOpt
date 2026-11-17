@@ -106,8 +106,7 @@ def build_table_v(
                 schedule["input_fingerprint_sha256"],
             )
     summaries = {
-        (row["design_id"], row["arm"], row["model"]): row
-        for row in trial_summary(records)
+        (row["design_id"], row["arm"], row["model"]): row for row in trial_summary(records)
     }
     grouped: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
     for task in schedule["tasks"]:
@@ -115,7 +114,9 @@ def build_table_v(
     records_by_id = {record["trial_id"]: record for record in records}
     output: list[dict[str, Any]] = []
     for (design, arm, model), group in sorted(grouped.items()):
-        observed = [records_by_id[task["trial_id"]] for task in group if task["trial_id"] in records_by_id]
+        observed = [
+            records_by_id[task["trial_id"]] for task in group if task["trial_id"] in records_by_id
+        ]
         summary = summaries.get((design, arm, model), {})
         state = ready.get(design)
         if state is None:
@@ -134,7 +135,9 @@ def build_table_v(
                 "planned_trials": len(group),
                 "audited_completed_trials": count,
                 "missing_trial_records": len(group) - len(observed),
-                "blocked_not_executed": sum(r.get("status") == "BLOCKED_NOT_EXECUTED" for r in observed),
+                "blocked_not_executed": sum(
+                    r.get("status") == "BLOCKED_NOT_EXECUTED" for r in observed
+                ),
                 "other_incomplete_trials": len(observed)
                 - count
                 - sum(r.get("status") == "BLOCKED_NOT_EXECUTED" for r in observed),
@@ -153,8 +156,10 @@ def build_table_v(
                 "measured_cost_usd": summary.get("measured_cost_usd"),
                 "offline_readiness": state.get("status", "UNKNOWN"),
                 "readiness_blockers": ";".join(state.get("blockers", [])),
-                "evidence_status": "PARTIAL_AUDITED_COHORT" if count and count < len(group)
-                else "AUDITED_COHORT" if count == len(group)
+                "evidence_status": "PARTIAL_AUDITED_COHORT"
+                if count and count < len(group)
+                else "AUDITED_COHORT"
+                if count == len(group)
                 else "NO_AUDITED_OBSERVATIONS",
             }
         )
