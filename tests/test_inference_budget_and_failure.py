@@ -227,3 +227,60 @@ def test_designer_success_records_both_stage_budgets(monkeypatch, tmp_path: Path
     assert [e["stage"] for e in record["events"]] == ["hypothesis", "rtl_generation"]
     assert [e["max_tokens_requested"] for e in record["events"]] == [1024, 4096]
     assert [call[1]["json"]["max_tokens"] for call in session.calls] == [1024, 4096]
+
+
+@pytest.mark.parametrize(
+    "cost,expected",
+    [(0.0123, 0.0123), (0, 0), (None, None), (-1, None), (True, None), ("0.1", None)],
+)
+def test_provider_reported_cost_is_preserved_without_invention(monkeypatch, cost, expected):
+    monkeypatch.setenv("RTLOPT_LLM_API_KEY", "test-key")
+    response = FakeResponse("A hypothesis", finish="stop")
+    response.body["usage"]["cost"] = cost
+    _, _, evidence = _chat(FakeSession([response])).generate(
+        system_prompt="system", user_prompt="user", max_tokens=1024
+    )
+    assert evidence["cost_usd"] == expected
+
+
+@pytest.mark.parametrize("rejection", ["model", "finish"])
+def test_billable_rejected_response_keeps_usage_receipt(monkeypatch, rejection):
+    monkeypatch.setenv("RTLOPT_LLM_API_KEY", "never-persist-this-key")
+    response = FakeResponse("An output", finish="stop", completion_tokens=42)
+    response.body["usage"]["cost"] = 0.002
+    if rejection == "model":
+        response.body["model"] = "other/model"
+    else:
+        response.body["choices"][0]["finish_reason"] = "content_filter"
+    with pytest.raises(InferenceError) as caught:
+        _chat(FakeSession([response])).generate(
+            system_prompt="system", user_prompt="user", max_tokens=1024
+        )
+    assert caught.value.event["usage"]["completion_tokens"] == 42
+    assert caught.value.event["cost_usd"] == 0.002
+    assert caught.value.code in {"MODEL_MISMATCH", "UNEXPECTED_TERMINATION"}
+    assert "never-persist-this-key" not in json.dumps(caught.value.event)
+
+
+def test_openrouter_price_ceiling_uses_dollars_per_million(monkeypatch):
+    monkeypatch.setenv("RTLOPT_LLM_API_KEY", "test-key")
+    session = FakeSession([FakeResponse("A hypothesis", finish="stop")])
+    chat = OpenAICompatibleChat(
+        ChatSettings(
+            model="test/model",
+            base_url="https://openrouter.ai/api/v1",
+            openrouter_provider="pinned/provider",
+            max_price={"prompt": 3.0, "completion": 15.0},
+        ),
+        session=session,
+    )
+    chat.generate(system_prompt="s", user_prompt="u", max_tokens=1024)
+    provider = session.calls[0][1]["json"]["provider"]
+    assert provider["max_price"] == {"prompt": 3.0, "completion": 15.0}
+    assert provider["allow_fallbacks"] is False
+    with pytest.raises(ValueError, match="price ceilings"):
+        ChatSettings(
+            model="test/model",
+            base_url="https://api.example/v1",
+            max_price={"prompt": -1, "completion": 15},
+        )
