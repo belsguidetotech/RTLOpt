@@ -8,6 +8,7 @@ evidence is independently attached. Input and tool evidence are hash-bound.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import shutil
@@ -90,6 +91,60 @@ def run(repo: Path, root: Path, timeout: int = 120) -> dict:
     (root / "baseline_input_audit.json").write_text(
         json.dumps(audit, indent=2, sort_keys=True, allow_nan=False) + "\n",
         encoding="utf-8",
+    )
+    # Table I is an offline environment/provenance table, NOT physical PPA.
+    table = [
+        {
+            "design_id": row["design_id"],
+            "dataset": "RTLLM" if row["design_id"] == "counter_12" else "RTL-OPT",
+            "golden_rtl_lines": len((repo / row["manifest"]).parent.joinpath(
+                "verified_counter_12.v"
+                if row["design_id"] == "counter_12"
+                else "alu_64bit.v"
+                if row["design_id"] == "rtlopt_alu64"
+                else "mac.v"
+                if row["design_id"] == "rtlopt_mac"
+                else "fsm.v"
+            ).read_text().splitlines()),
+            "generic_yosys_cells": row["generic_synthesis_stats"].get("total_cells"),
+            "compilation": row["tool_stage_status"]["compilation"],
+            "simulation": row["tool_stage_status"]["simulation"],
+            "generic_synthesis": row["tool_stage_status"]["generic_synthesis"],
+            "mapped_area_um2": "UNAVAILABLE",
+            "postroute_area_um2": "UNAVAILABLE",
+            "postroute_setup_wns_ns": "UNAVAILABLE",
+            "postroute_power_mw": "UNAVAILABLE",
+            "activity_based_energy": "UNAVAILABLE",
+            "golden_rtl_sha256": row["golden_rtl_sha256"],
+            "baseline_report_sha256": row["baseline_sha256"],
+        }
+        for row in rows
+    ]
+    fields = list(table[0])
+    with (root / "table1_golden_reference_environment.csv").open(
+        "x", encoding="utf-8", newline=""
+    ) as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(table)
+    concise = (
+        "design_id", "dataset", "golden_rtl_lines", "generic_yosys_cells",
+        "compilation", "simulation", "generic_synthesis",
+    )
+    latex = [
+        r"\\begin{tabular}{llrrrrr}",
+        r"\\hline",
+        " & ".join(concise).replace("_", r"\\_") + r" \\\\",
+        r"\\hline",
+    ]
+    for record in table:
+        latex.append(
+            " & ".join(str(record[name]).replace("_", r"\\_") for name in concise)
+            + r" \\\\"
+        )
+    latex.extend([r"\\hline", r"\\end{tabular}"])
+    (root / "table1_golden_reference_environment.tex").write_text(
+        "\n".join(latex) + "\n", encoding="utf-8"
     )
     return audit
 
