@@ -284,9 +284,9 @@ def test_d_lifetime_key_cap_rejects_reset_or_excess(monkeypatch):
 def test_d_orchestrator_blocks_costly_call_before_external_effect(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
+    import research.live_resource_config as resource
     from agents.inference.client import InferenceError
     from research.trial_executor import MeteredChat
-    import research.live_resource_config as resource
 
     class FakeClient:
         settings = SimpleNamespace(
@@ -313,8 +313,8 @@ def test_d_orchestrator_blocks_costly_call_before_external_effect(tmp_path, monk
 def test_d_orchestrator_admits_call_only_with_shared_provider_credit(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from research.trial_executor import MeteredChat
     import research.live_resource_config as resource
+    from research.trial_executor import MeteredChat
 
     class FakeClient:
         settings = SimpleNamespace(
