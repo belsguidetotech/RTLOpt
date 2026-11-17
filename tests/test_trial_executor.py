@@ -415,6 +415,10 @@ class SyntheticOperations:
             "evaluation_id": record.evaluation_id,
         }, [path]
 
+    def recover_physical(self, proposal):
+        self.counts["recover_physical"] += 1
+        raise executor.ExecutionError("SYNTHETIC_TEST: no confirmed remote run to reconcile")
+
     def physical(self, proposal):
         self.counts["physical"] += 1
         path, result = self._evaluation(proposal, self.counts["physical"], physical=True)
@@ -623,3 +627,77 @@ def test_tampered_prior_evidence_invalidates_completed_projection(tmp_path):
     persisted = executor.read(store.root / "trials" / f"{store.task['trial_id']}.json")
     assert persisted["status"] == "INCOMPLETE"
     assert dict(operations.counts) == original_counts
+
+
+@pytest.mark.parametrize(
+    "stage,run_id,allowed",
+    (
+        ("MISSING", None, False),
+        ("NEW", None, False),
+        ("VERIFIED", None, False),
+        ("PUBLISHED", None, False),
+        ("DISPATCH_INTENT", None, False),
+        ("DISPATCHED", None, False),
+        ("DISPATCHED", 123, True),
+        ("DOWNLOADED", 123, True),
+        ("ATTACHED", 123, True),
+    ),
+)
+def test_live_physical_recovery_requires_confirmed_run_identity(
+    tmp_path, monkeypatch, stage, run_id, allowed
+):
+    proposal = tmp_path / "candidate" / "proposal.json"
+    proposal.parent.mkdir()
+    live = object.__new__(runtime.LiveOperations)
+    live.task = {"trial_id": "a" * 20}
+    session = (
+        proposal.parent
+        / "physical_automation"
+        / (live.task["trial_id"] + "-physical")
+        / "session.json"
+    )
+    if stage != "MISSING":
+        session.parent.mkdir(parents=True)
+        session.write_text(
+            json.dumps({"stage": stage, "run_id": run_id, "published_sha": "a" * 40})
+        )
+    calls = []
+
+    def physical(self, candidate):
+        calls.append(candidate)
+        return {"run_id": 123}, []
+
+    monkeypatch.setattr(runtime.LiveOperations, "physical", physical)
+    if allowed:
+        assert live.recover_physical(proposal)[0]["run_id"] == 123
+        assert calls == [proposal]
+    else:
+        with pytest.raises(executor.ExecutionError, match="physical|Physical"):
+            live.recover_physical(proposal)
+        assert calls == []
+
+
+def test_interrupted_physical_intent_never_redispatches_on_trial_resume(tmp_path):
+    store = executor.TrialStore(tmp_path / "results", task(), "b" * 64)
+    ops = SyntheticOperations(tmp_path, store)
+    original = ops.physical
+
+    def interrupted_after_dispatch(proposal):
+        ops.counts["physical"] += 1
+        raise RuntimeError("SYNTHETIC_TEST: remote dispatch may have succeeded")
+
+    ops.physical = interrupted_after_dispatch
+    first = runtime.execute_trial(store, ops, origin=ORIGIN)
+    assert first["status"] == "INCOMPLETE"
+    assert first["physical_runs_reserved"] == 1
+    assert ops.counts["physical"] == 1
+
+    ops.physical = original
+    resumed = runtime.execute_trial(
+        executor.TrialStore(store.root, store.task, "b" * 64), ops, origin=ORIGIN
+    )
+    assert resumed["status"] == "INCOMPLETE"
+    assert resumed["physical_runs_reserved"] == 1
+    assert resumed["confirmatory_eligible"] is False
+    assert ops.counts["physical"] == 1
+    assert ops.counts["recover_physical"] == 1

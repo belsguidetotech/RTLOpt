@@ -11,6 +11,7 @@ from research.dac_report import (
     VectorFigure,
     _evidence_rows,
     table,
+    recovery_summary,
     trial_summary,
     validate_completed_trial,
     wilson,
@@ -177,3 +178,50 @@ def test_secondary_outcomes_remain_unavailable_for_unexecuted_trials():
     ):
         assert row[key] is None
     assert "per_consumed_attempt" in row["candidate_acceptance_rate_definition"]
+
+
+def test_recovery_table_separates_completed_rejected_blocked_and_recomputed_evidence():
+    def episode(strategy, repetition, status, integrity):
+        return {
+            "fault": "tampered_evidence",
+            "strategy": strategy,
+            "repetition": repetition,
+            "synthetic": True,
+            "terminal_status": status,
+            "completion": status in {"COMPLETE_SYNTHETIC_WORKLOAD", "CORRECTNESS_REJECTED"},
+            "evidence_integrity": integrity,
+            "recovery_wall_seconds": 0.012,
+            "duplicated_local_gate_calls": 0,
+            "duplicated_physical_dispatches": 0,
+            "wasted_calls": 0,
+        }
+
+    rows = [
+        episode("stateful", 1, "BLOCKED", "REJECTED_TAMPERED"),
+        episode("stateless", 1, "COMPLETE_SYNTHETIC_WORKLOAD", "NEW_EVIDENCE_AFTER_DISCARD"),
+        episode("stateful", 2, "CORRECTNESS_REJECTED", "VALIDATED"),
+    ]
+    results = {row["strategy"]: row for row in recovery_summary(rows)}
+    assert results["stateful"]["completed_workloads"] == 0
+    assert results["stateful"]["correctness_rejections"] == 1
+    assert results["stateful"]["safety_blocks"] == 1
+    assert results["stateless"]["completed_workloads"] == 1
+    assert results["stateless"]["safety_blocks"] == 0
+    assert results["stateless"]["recomputed_after_evidence_discard"] == 1
+    assert results["stateless"]["evidence_integrity"] == "NEW_EVIDENCE_AFTER_DISCARD"
+
+
+def test_recovery_table_refuses_contradictory_completed_flag():
+    with pytest.raises(ValueError, match="completion contradicts"):
+        recovery_summary(
+            [
+                {
+                    "fault": "tampered_evidence",
+                    "strategy": "stateful",
+                    "repetition": 1,
+                    "synthetic": True,
+                    "terminal_status": "BLOCKED",
+                    "completion": True,
+                }
+            ]
+        )

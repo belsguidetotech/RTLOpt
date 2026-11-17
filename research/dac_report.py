@@ -243,11 +243,34 @@ def recovery_summary(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         groups[key[:2]].append(row)
     result = []
     for (fault, strategy), rows in sorted(groups.items()):
+        accepted_terminals = {"COMPLETE_SYNTHETIC_WORKLOAD", "CORRECTNESS_REJECTED"}
+        blocked_terminals = {"BLOCKED", "BLOCKED_PARTIAL_EVIDENCE"}
+        if any(
+            row["terminal_status"] not in accepted_terminals | blocked_terminals
+            or row["completion"] is not (row["terminal_status"] in accepted_terminals)
+            for row in rows
+        ):
+            raise ValueError("Recovery completion contradicts the terminal status")
         item = {
             "fault": fault,
             "strategy": strategy,
             "timing_repetitions": len(rows),
             "completed_or_safely_rejected": sum(row["completion"] for row in rows),
+            "completed_workloads": sum(
+                row["terminal_status"] == "COMPLETE_SYNTHETIC_WORKLOAD" for row in rows
+            ),
+            "correctness_rejections": sum(
+                row["terminal_status"] == "CORRECTNESS_REJECTED" for row in rows
+            ),
+            "safety_blocks": sum(
+                row["terminal_status"] in blocked_terminals for row in rows
+            ),
+            "recomputed_after_evidence_discard": sum(
+                row.get("evidence_integrity") == "NEW_EVIDENCE_AFTER_DISCARD" for row in rows
+            ),
+            "evidence_integrity": ";".join(
+                sorted({row.get("evidence_integrity", "UNKNOWN") for row in rows})
+            ),
             "terminal_status": ";".join(sorted({row["terminal_status"] for row in rows})),
             "median_recovery_wall_ms": median(row["recovery_wall_seconds"] for row in rows) * 1000,
             "median_duplicated_local_gate_calls": median(
@@ -644,6 +667,11 @@ def generate(*, repo: Path, results: Path, schedule_path: Path) -> dict[str, Any
             "strategy",
             "timing_repetitions",
             "completed_or_safely_rejected",
+            "completed_workloads",
+            "correctness_rejections",
+            "safety_blocks",
+            "recomputed_after_evidence_discard",
+            "evidence_integrity",
             "terminal_status",
             "median_recovery_wall_ms",
             "median_duplicated_local_gate_calls",

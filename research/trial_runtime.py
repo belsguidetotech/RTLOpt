@@ -288,6 +288,50 @@ class LiveOperations:
             Path(result["session_path"]),
         ]
 
+    def recover_physical(self, proposal: Path):
+        """Resume only a previously recorded remote run; never dispatch on ambiguity.
+
+        A trial INTENT can survive a crash before PhysicalAutomation has saved
+        its own session. Invoking physical() in that state would dispatch a
+        second GitHub Actions run. Refuse recovery until an operator reconciles
+        the original run ID in the pinned physical automation session.
+        """
+        session_path = (
+            proposal.parent
+            / "physical_automation"
+            / (self.task["trial_id"] + "-physical")
+            / "session.json"
+        )
+        if session_path.is_symlink() or not session_path.is_file():
+            raise ExecutionError(
+                "Ambiguous physical intent: no saved remote run ID; manual reconciliation required"
+            )
+        try:
+            session = json.loads(session_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ExecutionError("Invalid persisted physical session") from exc
+        if not isinstance(session, dict) or session.get("stage") not in {
+            "DISPATCHED",
+            "SUCCEEDED",
+            "DOWNLOADED",
+            "REPLAYED",
+            "ATTACHED",
+        }:
+            raise ExecutionError(
+                "Ambiguous physical dispatch state; do not submit another physical run"
+            )
+        if (
+            type(session.get("run_id")) is not int
+            or session["run_id"] <= 0
+            or not isinstance(session.get("published_sha"), str)
+            or not session["published_sha"]
+        ):
+            raise ExecutionError("Physical recovery requires a recorded run ID and revision")
+        # PhysicalAutomation.run validates the saved input digest, exact GitHub
+        # run/commit, artifacts and provenance before it returns a receipt.
+        # At DISPATCHED or later it cannot dispatch a new run.
+        return self.physical(proposal)
+
 
 def execute_trial(store: TrialStore, operations, *, origin="NEW_PREREGISTERED_TRIAL") -> dict:
     """Execute stages once; partial stages need authoritative reconciliation."""
@@ -387,7 +431,9 @@ def execute_trial(store: TrialStore, operations, *, origin="NEW_PREREGISTERED_TR
                 if reservations >= task["max_physical_runs_for_scoring"] and not pending:
                     continue
                 physical = stage(
-                    key, lambda: operations.physical(path), lambda: operations.physical(path)
+                    key,
+                    lambda: operations.physical(path),
+                    lambda: operations.recover_physical(path),
                 )
                 run = str(physical["run_id"])
                 if run in used_runs:
