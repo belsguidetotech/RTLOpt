@@ -1,0 +1,141 @@
+name: DAC Sonnet-GLM Live Trials (Manual Only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      cohort:
+        description: "Frozen prospective experiment protocol"
+        required: true
+        type: choice
+        options:
+          - pilot
+          - generalization
+      select_design:
+        description: "For 36-trial generalization, optionally execute one design per job"
+        required: false
+        type: choice
+        options:
+          - all
+          - counter_12
+          - rtlopt_mac
+          - rtlopt_alu64
+          - rtlopt_fsm
+        default: all
+      authorization_json:
+        description: "Approved nonsecret JSON: authorization, pricing, baselines with SHA, physical branch"
+        required: true
+        type: string
+      confirm_paid_and_remote_execution:
+        description: "Explicitly permit paid API calls, GitHub publication and paired physical runs"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  live:
+    if: ${{ inputs.confirm_paid_and_remote_execution }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    concurrency:
+      group: dac-sonnet-glm-live-${{ github.repository }}-${{ inputs.cohort }}-${{ inputs.select_design }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RTLOPT_LLM_API_KEY: ${{ secrets.RTLOPT_LLM_API_KEY || secrets.OPENROUTER_API_KEY }}
+      RTLOPT_LEARNER_API_KEY: ${{ secrets.RTLOPT_LEARNER_API_KEY || secrets.RTLOPT_LLM_API_KEY || secrets.OPENROUTER_API_KEY }}
+      APPROVED_JSON: ${{ inputs.authorization_json }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+      - run: uv python install 3.14
+      - run: uv sync --locked --python 3.14 --group dev
+      - name: Install pinned local formal/simulation/synthesis tools
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-11-10/oss-cad-suite-linux-x64-20261110.tgz \
+            -o "$RUNNER_TEMP/oss-cad-suite.tgz"
+          echo "9571b5e82a20d7710d3452704644927b0df0068ae7258e944f9fc03b3940bb8f  $RUNNER_TEMP/oss-cad-suite.tgz" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/oss-cad-suite.tgz" -C "$RUNNER_TEMP"
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
+          command -v eqy && command -v yosys && command -v iverilog
+          command -v gh
+      - name: Validate operator resource authorization, models and baseline hashes
+        run: |
+          mkdir -p "$RUNNER_TEMP/dac-sonnet-glm-live"
+          printf '%s' "$APPROVED_JSON" > "$RUNNER_TEMP/live-authorization.json"
+          if [[ "${{ inputs.cohort }}" == "pilot" ]]; then
+            echo "PLAN=configs/experiments/dac_sonnet_glm_counter12_pilot_v2.toml" >> "$GITHUB_ENV"
+          else
+            echo "PLAN=configs/experiments/dac_sonnet_glm_generalization_v2.toml" >> "$GITHUB_ENV"
+          fi
+      - name: Approve no-secret TOML and verify existing physical branch
+        run: |
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
+          uv run --no-sync python -m research.live_resource_config \
+            --repo . --plan "$PLAN" \
+            --authorization-json "$RUNNER_TEMP/live-authorization.json" \
+            --output "$RUNNER_TEMP/approved-resources.toml" \
+            --github-repo "$GITHUB_REPOSITORY" \
+            > "$RUNNER_TEMP/dac-sonnet-glm-live/authorization-summary.json"
+          BRANCH="$(uv run --no-sync python -c 'import tomllib,os; print(tomllib.load(open(os.environ["RUNNER_TEMP"]+"/approved-resources.toml","rb"))["execution"]["physical_branch"])')"
+          gh api "repos/$GITHUB_REPOSITORY/branches/$BRANCH" --jq .commit.sha \
+            > "$RUNNER_TEMP/dac-sonnet-glm-live/physical-branch-sha.txt"
+      - name: Freeze source, model requests, budget and preflight gate
+        run: |
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
+          uv run --no-sync python -m research.trial_executor \
+            --plan "$PLAN" --output-dir "$RUNNER_TEMP/dac-sonnet-glm-live/results" \
+            --resources "$RUNNER_TEMP/approved-resources.toml" --dry-run \
+            > "$RUNNER_TEMP/dac-sonnet-glm-live/preflight.json"
+          uv run --no-sync python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "dac-sonnet-glm-live/results/manifests"
+          report = json.loads((root / "readiness.json").read_text())
+          selected = os.getenv("SELECTED_DESIGN", "all")
+          checked = [d for d in report["designs"] if selected == "all" or d["design_id"] == selected]
+          if not checked or any(d["blockers"] for d in checked):
+              raise SystemExit("Live execution blocked: see uploaded readiness.json; no model calls sent")
+          PY
+        env:
+          SELECTED_DESIGN: ${{ inputs.select_design }}
+      - name: Execute preregistered live trial (secrets never serialized)
+        run: |
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
+          ARGS=()
+          if [[ "${{ inputs.cohort }}" == "generalization" && "${{ inputs.select_design }}" != "all" ]]; then
+            ARGS+=(--select-design "${{ inputs.select_design }}")
+          fi
+          uv run --no-sync python -m research.trial_executor \
+            --plan "$PLAN" --output-dir "$RUNNER_TEMP/dac-sonnet-glm-live/results" \
+            --resources "$RUNNER_TEMP/approved-resources.toml" --execute --resume "${ARGS[@]}"
+      - name: Regenerate Tables I-IV or Table V solely from real validated trial ledgers
+        if: always()
+        run: |
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
+          RESULTS="$RUNNER_TEMP/dac-sonnet-glm-live/results"
+          if [[ -f "$RESULTS/manifests/pilot_schedule.json" ]]; then
+            if [[ "${{ inputs.cohort }}" == "pilot" ]]; then
+              uv run --no-sync python -m research.dac_report \
+                --repo . --results "$RESULTS" \
+                --schedule "$RESULTS/manifests/pilot_schedule.json"
+            else
+              uv run --no-sync python -m research.generalization_table \
+                --schedule "$RESULTS/manifests/pilot_schedule.json" \
+                --readiness "$RESULTS/manifests/readiness.json" \
+                --trial-results "$RESULTS" \
+                --output-dir "$RUNNER_TEMP/dac-sonnet-glm-live/table5"
+            fi
+          fi
+      - name: Retain model, formal, physical and missing-evidence receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dac-sonnet-glm-live-trials
+          path: ${{ runner.temp }}/dac-sonnet-glm-live/
+          if-no-files-found: warn
+          retention-days: 30
