@@ -18,7 +18,6 @@ from agents.evaluation_engine import EvaluationEngine
 from agents.inference.client import ChatSettings, OpenAICompatibleChat
 from agents.inference.policy import InferencePolicy
 from agents.learning_engine import LearningEngine
-from agents.reflective_learner import ReflectiveConfig, ReflectiveLearner
 from agents.physical_automation import (
     GENERIC_WORKFLOW,
     PhysicalAutomation,
@@ -26,6 +25,7 @@ from agents.physical_automation import (
 )
 from agents.physical_feedback import load_attached_feedback
 from agents.physical_selection import classify_physical_evaluation
+from agents.reflective_learner import ReflectiveConfig, ReflectiveLearner
 from agents.rtl_novelty import cosmetic_fingerprint
 from agents.schemas import CandidateProposal, EvaluationPolicy, EvaluationResult, LearningRecord
 from research.collect import collect
