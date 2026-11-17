@@ -1,0 +1,281 @@
+{
+  "budget": {
+    "candidate_attempts": 72,
+    "estimated_inference_upper_cost_usd": null,
+    "kind": "PLANNED_MAXIMA_NOT_MEASUREMENTS",
+    "max_eda_wall_seconds": 194400,
+    "max_model_calls": 288,
+    "max_output_token_allocation": 1327104,
+    "max_paired_physical_runs": 72,
+    "max_physical_implementations": 144,
+    "max_total_allocated_tokens": 3456000,
+    "physical_cost_usd": null,
+    "pricing_status": "UNAVAILABLE_NOT_ZERO",
+    "schema_version": "1.0",
+    "seed_determinism": "REQUESTED_NOT_GUARANTEED",
+    "total_measured_cost_usd": null,
+    "trials": 36
+  },
+  "executed_independent_trials": 0,
+  "freeze_resume_and_four_bundle_reconciliation": "PASS",
+  "input_fingerprint_sha256": "1e7436597e01ab7adcd3cd0e6fc9a2a9c5ac45f22db0e047768c2013106df660",
+  "kind": "EXPERIMENT_D_NO_SPEND_REHEARSAL",
+  "measured_inference_cost_usd": null,
+  "model_calls": 0,
+  "physical_measurements": null,
+  "planned_independent_trial_slots": 36,
+  "protocol_sha256": "93db23a65127cabd88cf58ce66bf43dc35b47e1e44a693e4f2d1e8707fadd02c",
+  "readiness": {
+    "designs": [
+      {
+        "blockers": [
+          "D_AUTHORIZATION_REQUIRED:experiment_id",
+          "D_AUTHORIZATION_REQUIRED:input_fingerprint_sha256",
+          "D_AUTHORIZATION_REQUIRED:pricing_verified",
+          "D_AUTHORIZATION_REQUIRED:providers_verified",
+          "D_AUTHORIZATION_REQUIRED:github_secrets_verified",
+          "D_AUTHORIZATION_REQUIRED:max_paired_physical_runs",
+          "D_AUTHORIZATION_REQUIRED:max_remote_physical_usd",
+          "UNAVAILABLE_TOOL:eqy",
+          "NOT_AUTHORIZED:inference",
+          "NOT_AUTHORIZED:remote_physical",
+          "NOT_AUTHORIZED:candidate_publication",
+          "MISSING_REMOTE_PHYSICAL_BRANCH",
+          "MISSING_GITHUB_REPOSITORY",
+          "MISSING_APPROVED_INFERENCE_COST_CAP",
+          "MISSING_VERIFIED_PRICING_FOR_COST_ADMISSION"
+        ],
+        "contract": {
+          "config_sha256": "4a6aaf02a1d61ba4bbebd675f6638697fb7d01f6b7051ef5b2cb6933a2a08fa2",
+          "design_id": "counter_12",
+          "golden_path": "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v",
+          "golden_sha256": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04",
+          "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+          "manifest_sha256": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+          "physical_profile": "single_clock",
+          "pins": "configs/toolchains/openroad_orfs.toml",
+          "pins_sha256": "73549398608faf8a8fe36079f745344d2074bd237791ee2cd8e69041e4555d32",
+          "sdc_sha256": "ea5827b2eb55245ae31012928e9e97effe0f32e5b99b46dbb0651ea2205b3c9b",
+          "testbench_sha256": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+          "top_module": "verified_counter_12"
+        },
+        "design_id": "counter_12",
+        "status": "BLOCKED"
+      },
+      {
+        "blockers": [
+          "D_AUTHORIZATION_REQUIRED:experiment_id",
+          "D_AUTHORIZATION_REQUIRED:input_fingerprint_sha256",
+          "D_AUTHORIZATION_REQUIRED:pricing_verified",
+          "D_AUTHORIZATION_REQUIRED:providers_verified",
+          "D_AUTHORIZATION_REQUIRED:github_secrets_verified",
+          "D_AUTHORIZATION_REQUIRED:max_paired_physical_runs",
+          "D_AUTHORIZATION_REQUIRED:max_remote_physical_usd",
+          "UNAVAILABLE_TOOL:eqy",
+          "NOT_AUTHORIZED:inference",
+          "NOT_AUTHORIZED:remote_physical",
+          "NOT_AUTHORIZED:candidate_publication",
+          "MISSING_REMOTE_PHYSICAL_BRANCH",
+          "MISSING_GITHUB_REPOSITORY",
+          "MISSING_APPROVED_INFERENCE_COST_CAP",
+          "MISSING_VERIFIED_PRICING_FOR_COST_ADMISSION"
+        ],
+        "contract": {
+          "config_sha256": "eaed2946e6d2df6312d95835d7a28042d5bca35c60524fbbb6a4eba689fcefef",
+          "design_id": "rtlopt_mac",
+          "golden_path": "benchmarks/open_source/rtlopt/mac/mac.v",
+          "golden_sha256": "ceb3269d9a39da722bc97d46c2d5c2cdcc3f2ac3f17cba6e9e96605bebf75c6e",
+          "manifest": "benchmarks/open_source/rtlopt/mac/design.toml",
+          "manifest_sha256": "24bd27f4ec9f0313fc9d9859fa7cfe9888ffcf0a693a21a7455cca94243c9dd7",
+          "physical_profile": "single_clock",
+          "pins": "configs/toolchains/rtlopt_mac_orfs.toml",
+          "pins_sha256": "920c11fbedccb3afad29eac004f70a694cad988f35f6d1c78ffbaa4217695e49",
+          "sdc_sha256": "e2f4b44480f33c18b2ac3ce7b253c29cc5082a689c129677d6b6f6035310b2d0",
+          "testbench_sha256": "1a5331de5b29669d5cf3f2768b91f05dd816e811c56c0c7c2edf009b6d1565dd",
+          "top_module": "mac"
+        },
+        "design_id": "rtlopt_mac",
+        "status": "BLOCKED"
+      },
+      {
+        "blockers": [
+          "D_AUTHORIZATION_REQUIRED:experiment_id",
+          "D_AUTHORIZATION_REQUIRED:input_fingerprint_sha256",
+          "D_AUTHORIZATION_REQUIRED:pricing_verified",
+          "D_AUTHORIZATION_REQUIRED:providers_verified",
+          "D_AUTHORIZATION_REQUIRED:github_secrets_verified",
+          "D_AUTHORIZATION_REQUIRED:max_paired_physical_runs",
+          "D_AUTHORIZATION_REQUIRED:max_remote_physical_usd",
+          "UNAVAILABLE_TOOL:eqy",
+          "NOT_AUTHORIZED:inference",
+          "NOT_AUTHORIZED:remote_physical",
+          "NOT_AUTHORIZED:candidate_publication",
+          "MISSING_REMOTE_PHYSICAL_BRANCH",
+          "MISSING_GITHUB_REPOSITORY",
+          "MISSING_APPROVED_INFERENCE_COST_CAP",
+          "MISSING_VERIFIED_PRICING_FOR_COST_ADMISSION"
+        ],
+        "contract": {
+          "config_sha256": "a5554f0d84f6e6cdb82f68cdb4fe606365ca5a2d12cebbc7340ad2719357878c",
+          "design_id": "rtlopt_alu64",
+          "golden_path": "benchmarks/open_source/rtlopt/alu_64bit/alu_64bit.v",
+          "golden_sha256": "ebeb308e82a39e2c12b45a87466638240f0a079f1d0e3ee2bf38c55e687a09f6",
+          "manifest": "benchmarks/open_source/rtlopt/alu_64bit/design.toml",
+          "manifest_sha256": "b9ab1bac2557a5f05342ca630802cb2826614b1677eb3b74cb2988c7083669fb",
+          "physical_profile": "combinational_io",
+          "pins": "configs/toolchains/rtlopt_alu64_orfs.toml",
+          "pins_sha256": "3f2fa402f5f68abb699d8382ac148ebbf8a0e3f8face8e19f338be8271394d44",
+          "sdc_sha256": "3c23bcc6fa4638dd58f97bbd1ed1158a688c4877c6453134cf6e1fbb38bcbc38",
+          "testbench_sha256": "0979078427383554a44b4edc4d066f437eaf2b026a9398811c19885fb603e94f",
+          "top_module": "alu_64bit"
+        },
+        "design_id": "rtlopt_alu64",
+        "status": "BLOCKED"
+      },
+      {
+        "blockers": [
+          "D_AUTHORIZATION_REQUIRED:experiment_id",
+          "D_AUTHORIZATION_REQUIRED:input_fingerprint_sha256",
+          "D_AUTHORIZATION_REQUIRED:pricing_verified",
+          "D_AUTHORIZATION_REQUIRED:providers_verified",
+          "D_AUTHORIZATION_REQUIRED:github_secrets_verified",
+          "D_AUTHORIZATION_REQUIRED:max_paired_physical_runs",
+          "D_AUTHORIZATION_REQUIRED:max_remote_physical_usd",
+          "UNAVAILABLE_TOOL:eqy",
+          "NOT_AUTHORIZED:inference",
+          "NOT_AUTHORIZED:remote_physical",
+          "NOT_AUTHORIZED:candidate_publication",
+          "MISSING_REMOTE_PHYSICAL_BRANCH",
+          "MISSING_GITHUB_REPOSITORY",
+          "MISSING_APPROVED_INFERENCE_COST_CAP",
+          "MISSING_VERIFIED_PRICING_FOR_COST_ADMISSION"
+        ],
+        "contract": {
+          "config_sha256": "a49be9cc47bf6968d3ec343cc6640cbb04fb9bbb68ac6a7607c91896d898bc9d",
+          "design_id": "rtlopt_fsm",
+          "golden_path": "benchmarks/open_source/rtlopt/fsm/fsm.v",
+          "golden_sha256": "285c544c48a267772bff7dfd1fdf845ad914eafa56b96be9bf00d712bb3a584e",
+          "manifest": "benchmarks/open_source/rtlopt/fsm/design.toml",
+          "manifest_sha256": "39263dfe80b6d6e7866694bbe1eaa6b8f202146a79e1cd89a9be07fffa83f656",
+          "physical_profile": "single_clock",
+          "pins": "configs/toolchains/rtlopt_fsm_orfs.toml",
+          "pins_sha256": "92bc84dd1db78e8e376eeea008ec60bc407cbff70796b11202dfaf20b3578186",
+          "sdc_sha256": "ac9e50b7578fa9c092914ddcd7cf8e476fbcac8a30aaa3786be56c4985319bcd",
+          "testbench_sha256": "737f750c0d052e5a267b674f4f05a455b56483e11f4e31aa6ea41be1d3c82530",
+          "top_module": "fsm"
+        },
+        "design_id": "rtlopt_fsm",
+        "status": "BLOCKED"
+      }
+    ],
+    "kind": "OFFLINE_READINESS_ONLY",
+    "schema_version": "1.0",
+    "tools": {
+      "eqy": null,
+      "gh": "/opt/homebrew/bin/gh",
+      "iverilog": "/opt/homebrew/bin/iverilog",
+      "openroad": null,
+      "vvp": "/opt/homebrew/bin/vvp",
+      "yosys": "/opt/homebrew/bin/yosys"
+    }
+  },
+  "reference_baseline_audits": [
+    {
+      "baseline_physical_metrics_admitted": false,
+      "baseline_sha256": "f02e80b68b6682da46945e4cb98df4886d105cee813830d3dd7f2882d22fda9d",
+      "contract": {
+        "config_sha256": "4a6aaf02a1d61ba4bbebd675f6638697fb7d01f6b7051ef5b2cb6933a2a08fa2",
+        "design_id": "counter_12",
+        "golden_path": "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v",
+        "golden_sha256": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04",
+        "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+        "manifest_sha256": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "physical_profile": "single_clock",
+        "pins": "configs/toolchains/openroad_orfs.toml",
+        "pins_sha256": "73549398608faf8a8fe36079f745344d2074bd237791ee2cd8e69041e4555d32",
+        "sdc_sha256": "ea5827b2eb55245ae31012928e9e97effe0f32e5b99b46dbb0651ea2205b3c9b",
+        "testbench_sha256": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "top_module": "verified_counter_12"
+      },
+      "design_id": "counter_12",
+      "local_gates": "PASS",
+      "physical_scoring_policy": "REBUILD_MATCHED_BASELINE_AND_CANDIDATE_IN_SAME_PAIRED_RUN",
+      "reported_physical_status": "NOT_MEASURED"
+    },
+    {
+      "baseline_physical_metrics_admitted": false,
+      "baseline_sha256": "033b6e6fa815858bf714924e10f27edb1075efeadc03a82dfb71714c64f37732",
+      "contract": {
+        "config_sha256": "eaed2946e6d2df6312d95835d7a28042d5bca35c60524fbbb6a4eba689fcefef",
+        "design_id": "rtlopt_mac",
+        "golden_path": "benchmarks/open_source/rtlopt/mac/mac.v",
+        "golden_sha256": "ceb3269d9a39da722bc97d46c2d5c2cdcc3f2ac3f17cba6e9e96605bebf75c6e",
+        "manifest": "benchmarks/open_source/rtlopt/mac/design.toml",
+        "manifest_sha256": "24bd27f4ec9f0313fc9d9859fa7cfe9888ffcf0a693a21a7455cca94243c9dd7",
+        "physical_profile": "single_clock",
+        "pins": "configs/toolchains/rtlopt_mac_orfs.toml",
+        "pins_sha256": "920c11fbedccb3afad29eac004f70a694cad988f35f6d1c78ffbaa4217695e49",
+        "sdc_sha256": "e2f4b44480f33c18b2ac3ce7b253c29cc5082a689c129677d6b6f6035310b2d0",
+        "testbench_sha256": "1a5331de5b29669d5cf3f2768b91f05dd816e811c56c0c7c2edf009b6d1565dd",
+        "top_module": "mac"
+      },
+      "design_id": "rtlopt_mac",
+      "local_gates": "PASS",
+      "physical_scoring_policy": "REBUILD_MATCHED_BASELINE_AND_CANDIDATE_IN_SAME_PAIRED_RUN",
+      "reported_physical_status": "NOT_MEASURED"
+    },
+    {
+      "baseline_physical_metrics_admitted": false,
+      "baseline_sha256": "e2292d7a0629012f7bf958a91062b17e20ed5dec321a1f00a0230ffe3b22d72b",
+      "contract": {
+        "config_sha256": "a5554f0d84f6e6cdb82f68cdb4fe606365ca5a2d12cebbc7340ad2719357878c",
+        "design_id": "rtlopt_alu64",
+        "golden_path": "benchmarks/open_source/rtlopt/alu_64bit/alu_64bit.v",
+        "golden_sha256": "ebeb308e82a39e2c12b45a87466638240f0a079f1d0e3ee2bf38c55e687a09f6",
+        "manifest": "benchmarks/open_source/rtlopt/alu_64bit/design.toml",
+        "manifest_sha256": "b9ab1bac2557a5f05342ca630802cb2826614b1677eb3b74cb2988c7083669fb",
+        "physical_profile": "combinational_io",
+        "pins": "configs/toolchains/rtlopt_alu64_orfs.toml",
+        "pins_sha256": "3f2fa402f5f68abb699d8382ac148ebbf8a0e3f8face8e19f338be8271394d44",
+        "sdc_sha256": "3c23bcc6fa4638dd58f97bbd1ed1158a688c4877c6453134cf6e1fbb38bcbc38",
+        "testbench_sha256": "0979078427383554a44b4edc4d066f437eaf2b026a9398811c19885fb603e94f",
+        "top_module": "alu_64bit"
+      },
+      "design_id": "rtlopt_alu64",
+      "local_gates": "PASS",
+      "physical_scoring_policy": "REBUILD_MATCHED_BASELINE_AND_CANDIDATE_IN_SAME_PAIRED_RUN",
+      "reported_physical_status": "NOT_MEASURED"
+    },
+    {
+      "baseline_physical_metrics_admitted": false,
+      "baseline_sha256": "64d2bcd6663bcd1f4c9fffd2179b527fa5ea1b3de26b9667e1eacfdf80836f47",
+      "contract": {
+        "config_sha256": "a49be9cc47bf6968d3ec343cc6640cbb04fb9bbb68ac6a7607c91896d898bc9d",
+        "design_id": "rtlopt_fsm",
+        "golden_path": "benchmarks/open_source/rtlopt/fsm/fsm.v",
+        "golden_sha256": "285c544c48a267772bff7dfd1fdf845ad914eafa56b96be9bf00d712bb3a584e",
+        "manifest": "benchmarks/open_source/rtlopt/fsm/design.toml",
+        "manifest_sha256": "39263dfe80b6d6e7866694bbe1eaa6b8f202146a79e1cd89a9be07fffa83f656",
+        "physical_profile": "single_clock",
+        "pins": "configs/toolchains/rtlopt_fsm_orfs.toml",
+        "pins_sha256": "92bc84dd1db78e8e376eeea008ec60bc407cbff70796b11202dfaf20b3578186",
+        "sdc_sha256": "ac9e50b7578fa9c092914ddcd7cf8e476fbcac8a30aaa3786be56c4985319bcd",
+        "testbench_sha256": "737f750c0d052e5a267b674f4f05a455b56483e11f4e31aa6ea41be1d3c82530",
+        "top_module": "fsm"
+      },
+      "design_id": "rtlopt_fsm",
+      "local_gates": "PASS",
+      "physical_scoring_policy": "REBUILD_MATCHED_BASELINE_AND_CANDIDATE_IN_SAME_PAIRED_RUN",
+      "reported_physical_status": "NOT_MEASURED"
+    }
+  ],
+  "remote_physical_dispatches": 0,
+  "tools": {
+    "eqy": null,
+    "gh": "/opt/homebrew/bin/gh",
+    "iverilog": "/opt/homebrew/bin/iverilog",
+    "openroad": null,
+    "vvp": "/opt/homebrew/bin/vvp",
+    "yosys": "/opt/homebrew/bin/yosys"
+  }
+}
