@@ -315,12 +315,24 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def run_experiment(repo: Path, output: Path, *, timeout: float = 60) -> dict[str, Any]:
+def run_experiment(
+    repo: Path,
+    output: Path,
+    *,
+    timeout: float = 60,
+    selected_cases: list[dict[str, Any]] | None = None,
+    cohort: str = "original_eight_case",
+) -> dict[str, Any]:
     if not 0 < timeout <= 3600:
         raise ValueError("Per-stage timeout must be positive and at most 3600 seconds")
     repo = repo.resolve(strict=True)
     output = output.resolve()
-    cases = mutation_cases(repo)
+    cases = mutation_cases(repo) if selected_cases is None else selected_cases
+    if not cases or len({item["case_id"] for item in cases}) != len(cases):
+        raise ValueError("Mutation case identities must be unique and nonempty")
+    source_hashes = [hashlib.sha256(c["source"].encode()).hexdigest() for c in cases]
+    if len(set(source_hashes)) != len(source_hashes):
+        raise ValueError("Duplicate mutant RTL bytes are not independent cases")
     output.mkdir(parents=True, exist_ok=False)
     frozen_by_manifest = {
         case["manifest"]: _frozen_inputs(repo, case["manifest"]) for case in cases
@@ -328,6 +340,7 @@ def run_experiment(repo: Path, output: Path, *, timeout: float = 60) -> dict[str
     plan = {
         "schema_version": "1.0",
         "kind": "OFFLINE_VERIFICATION_PREREGISTRATION",
+        "cohort": cohort,
         "protocol_path": str(PROTOCOL_PATH),
         "protocol_sha256": sha256_file(repo / PROTOCOL_PATH),
         "implementation_sha256": sha256_file(Path(__file__)),
@@ -371,11 +384,13 @@ def run_experiment(repo: Path, output: Path, *, timeout: float = 60) -> dict[str
             raw_results.append(compilation)
             simulation = None
             if compilation["status"] == "PASS":
-                top, marker = (
-                    ("counter_12_tb", "Your Design Passed")
-                    if reference.design_id == "counter_12"
-                    else ("rtlopt_alu64_tb", "RTLRECIPE_ALU64_PASS")
-                )
+                bench_top_and_marker = {
+                    "counter_12": ("counter_12_tb", "Your Design Passed"),
+                    "rtlopt_mac": ("rtlopt_mac_tb", "RTLRECIPE_MAC_PASS"),
+                    "rtlopt_alu64": ("rtlopt_alu64_tb", "RTLRECIPE_ALU64_PASS"),
+                    "rtlopt_fsm": ("rtlopt_fsm_tb", "RTLRECIPE_FSM_PASS"),
+                }
+                top, marker = bench_top_and_marker[reference.design_id]
                 simulation = simulate_rtl(
                     config,
                     testbench_top=top,
@@ -540,6 +555,7 @@ def run_experiment(repo: Path, output: Path, *, timeout: float = 60) -> dict[str
     result = {
         "schema_version": "2.0",
         "kind": "RTLRECIPE_OFFLINE_VERIFICATION_EXPERIMENT",
+        "cohort": cohort,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "protocol_status": PROTOCOL_STATUS,
         "paper_protocol_location": str(PROTOCOL_PATH),
