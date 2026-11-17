@@ -172,6 +172,10 @@ async def main() -> None:
         initial_feedback = load_attached_feedback(
             args.feedback_from_learning, context=context, output_dir=args.output_dir
         )
+    from agents.run_designer import load_designer_kwargs
+
+    designer_kwargs = load_designer_kwargs()
+    inference_policy = designer_kwargs.get("inference_policy")
     coordinator = RTLOptCoordinator(
         campaign_id=args.campaign_id,
         context=context,
@@ -182,6 +186,10 @@ async def main() -> None:
         liberty=str(args.liberty.resolve()) if args.liberty else None,
         max_iterations=args.max_iterations,
         novelty_guard=args.reject_cosmetic_duplicates,
+        continue_after_inference_failure=(
+            inference_policy.continue_after_failure if inference_policy is not None else False
+        ),
+        inference_policy_sha256=inference_policy.sha256 if inference_policy is not None else None,
     )
     print(f"Design: {context.design_id}, top: {context.top_module}")
     print(f"Campaign: {args.campaign_id}, maximum attempts: {args.max_iterations}")
@@ -281,7 +289,6 @@ async def main() -> None:
     from agents.designer import DesignerAgent
     from agents.evaluator import EvaluatorAgent
     from agents.learner import LearnerAgent
-    from agents.run_designer import load_designer_kwargs
 
     physical_evaluations: dict[str, str] = {}
 
@@ -349,10 +356,10 @@ async def main() -> None:
         async with await Manager.from_exchange_factory(
             factory=LocalExchangeFactory(), executors=executor
         ) as manager:
-            designer = await manager.launch(DesignerAgent(**load_designer_kwargs()))
+            designer = await manager.launch(DesignerAgent(**designer_kwargs))
             evaluator = await manager.launch(EvaluatorAgent())
             learner = await manager.launch(LearnerAgent())
-            for outcome in await coordinator.run_campaign(
+            outcomes = await coordinator.run_campaign(
                 designer=designer,
                 evaluator=evaluator,
                 learner=learner,
@@ -360,13 +367,19 @@ async def main() -> None:
                 post_evaluation=after_local_evaluation if args.physical_auto else None,
                 feedback_mode=mode,
                 feedback_transform=transform_feedback if reflector is not None else None,
-            ):
+            )
+            for outcome in outcomes:
+                candidate_id = outcome.proposal.candidate_id if outcome.proposal else "NO_CANDIDATE"
                 print(
-                    f"{outcome.proposal.candidate_id}: {outcome.disposition}, "
+                    f"{candidate_id}: {outcome.disposition}, "
                     "evaluation="
                     f"{outcome.evaluation.overall_status if outcome.evaluation else 'NOT_RUN'}, "
-                    f"learning={outcome.learning.next_action if outcome.learning else 'NOT_RUN'}"
+                    f"learning={outcome.learning.next_action if outcome.learning else 'NOT_RUN'}, "
+                    f"reason={outcome.reason or 'NONE'}"
                 )
+
+            if outcomes and all(item.disposition == "INFERENCE_FAILED" for item in outcomes):
+                raise SystemExit("Campaign exhausted: all attempts failed during inference")
 
 
 if __name__ == "__main__":

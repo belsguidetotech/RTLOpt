@@ -1,0 +1,20 @@
+schema_version: 1
+# Must not exceed the selected model AND endpoint's advertised output limit.
+# Override RTLOPT_INFERENCE_POLICY to select a stricter model profile.
+model:
+  max_output_tokens: 64000
+recovery:
+  continue_campaign_after_inference_failure: true
+stages:
+  default:
+    budgets: [4096, 8192]
+  hypothesis:
+    budgets: [4096, 8192]
+  rtl_generation:
+    budgets: [16384, 32768]
+  rtl_repair:
+    budgets: [12288, 32768]
+  evaluation_analysis:
+    budgets: [4096, 8192]
+  learning:
+    budgets: [4096, 8192]
