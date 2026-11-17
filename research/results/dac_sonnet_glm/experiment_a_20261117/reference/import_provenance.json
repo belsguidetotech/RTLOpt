@@ -1,0 +1,27 @@
+{
+  "archive_digest_verified": true,
+  "archive_sha256": "fcff39008425fa3a9e6e6ebda93f1646b2d1c56ca2b7db50935f9b3aaf4a7cd5",
+  "baseline_sha256": "f02e80b68b6682da46945e4cb98df4886d105cee813830d3dd7f2882d22fda9d",
+  "evidence_sha256": {
+    "baseline_report.json": "f02e80b68b6682da46945e4cb98df4886d105cee813830d3dd7f2882d22fda9d",
+    "compilation.log": "8c06f1547178b5d1759623354a51e1b21ac0d1f025a20f68e2c94cf50d718859",
+    "generic_netlist.json": "30ced1396c45152f4823a810fd622ed57cf041855bb706713d78bd0b7a8f95dc",
+    "generic_synthesis.log": "03ba198df2d1ca5dc1a565a5b6465cc2f6f916f3e7a0a12d691136fc06ecdfbe",
+    "generic_synthesis.ys": "96c76c14c05ff73ac6dfa2b20cab2642f4ca93e6ecea08696b3497ffa54f563e",
+    "simulation_compile.log": "93477af7e6953a1bb910b4e434a5a76b2a8d4223b748de005d78514048d113cf",
+    "simulation_run.log": "ff77fd2fea030c47e5c1b56f3e492e8154ea3b0fbd3c264d216717b7532feff3"
+  },
+  "kind": "IMPORTED_COUNTER12_GENERIC_BASELINE_NOT_PHYSICAL_PPA",
+  "note": "Paired scoring must independently rerun golden and candidate using pinned ORFS.",
+  "physical_ppa_status": "NOT_MEASURED",
+  "source_artifact_id": 14357450044,
+  "source_artifact_name": "dac-sonnet-glm-four-golden-reference-baselines",
+  "source_commit": "b9b71e513093ef122f73dbcbaf7766aa48dbfe60",
+  "source_run_url": "https://github.com/belsguidetotech/RTLOpt/actions/runs/44145473400",
+  "validated_input_hashes": {
+    "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+    "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+    "benchmarks/open_source/rtllm/counter_12/design_description.txt": "7619e91759a69d54556766ecf5d370345a9445d279108aa38700258a9cbdfc0e",
+    "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04"
+  }
+}

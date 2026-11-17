@@ -211,6 +211,9 @@ def readiness(repo: Path, schedule: dict[str, Any], resources: dict) -> dict[str
                 if digest(path) != baseline_hash:
                     raise ExecutionError("Baseline hash not authorized")
                 load_design_context(repo / design["manifest"], path)
+                from research.experiment_a_preflight import validate_baseline_inputs
+
+                validate_baseline_inputs(repo, repo / design["manifest"], path)
             except (OSError, ValueError, TypeError):
                 blockers.append("INVALID_OR_CHANGED_BASELINE")
         for tool in ("iverilog", "vvp", "yosys", "eqy", "gh"):
@@ -219,6 +222,14 @@ def readiness(repo: Path, schedule: dict[str, Any], resources: dict) -> dict[str
         for permission in ("inference", "remote_physical", "candidate_publication"):
             if resources.get("authorization", {}).get(permission) is not True:
                 blockers.append(f"NOT_AUTHORIZED:{permission}")
+        if not (os.getenv("RTLOPT_LLM_API_KEY") or os.getenv("OPENROUTER_API_KEY")):
+            blockers.append("MISSING_DESIGNER_API_KEY")
+        if schedule["immutable_inputs"].get("learner") and not (
+            os.getenv("RTLOPT_LEARNER_API_KEY")
+            or os.getenv("RTLOPT_LLM_API_KEY")
+            or os.getenv("OPENROUTER_API_KEY")
+        ):
+            blockers.append("MISSING_LEARNER_API_KEY")
         if not resources.get("execution", {}).get("physical_branch"):
             blockers.append("MISSING_REMOTE_PHYSICAL_BRANCH")
         if not resources.get("execution", {}).get("github_repo"):
@@ -441,6 +452,7 @@ class MeteredChat:
             role=self.role,
             model=self.model,
             usage=evidence.get("usage", {}),
+            cost_usd=evidence.get("cost_usd"),
             artifacts=self.store.refs([path]),
         )
 
@@ -448,6 +460,11 @@ class MeteredChat:
 def usage(store: TrialStore) -> dict:
     reserved = [e for e in store.events if e["event"] == "MODEL_CALL_RESERVED"]
     finished = [e for e in store.events if e["event"] == "MODEL_CALL_FINISHED"]
+    for event in finished:
+        for ref in event["payload"].get("artifacts", []):
+            path = Path(ref["path"])
+            if path.is_symlink() or not path.is_file() or digest(path) != ref["sha256"]:
+                raise ExecutionError("Missing or tampered inference receipt")
     valid = len(reserved) == len(finished) and all(
         all(
             type(e["payload"]["usage"].get(k)) is int and e["payload"]["usage"][k] >= 0
@@ -486,10 +503,10 @@ def usage(store: TrialStore) -> dict:
             "model", payload.get("model")
         ) != payload.get("model"):
             raise ExecutionError("Model differs between reservation and receipt")
-        if (
-            receipt is None
-            or type(receipt["payload"].get("usage", {}).get("prompt_tokens")) is not int
-            or type(receipt["payload"].get("usage", {}).get("completion_tokens")) is not int
+        if receipt is None or any(
+            type(receipt["payload"].get("usage", {}).get(key)) is not int
+            or receipt["payload"]["usage"][key] < 0
+            for key in ("prompt_tokens", "completion_tokens")
         ):
             target["tokens"] = None
         elif target["tokens"] is not None:
@@ -497,7 +514,16 @@ def usage(store: TrialStore) -> dict:
                 receipt["payload"]["usage"]["prompt_tokens"]
                 + receipt["payload"]["usage"]["completion_tokens"]
             )
+    costs = [event["payload"].get("cost_usd") for event in finished]
+    cost_audited = len(reserved) == len(finished) and all(
+        type(cost) in (int, float) and math.isfinite(cost) and cost >= 0 for cost in costs
+    )
+    # Zero is known only when no calls were dispatched. Missing provider billing
+    # metadata remains unavailable; token pricing estimates are not invoices.
+    measured_cost = sum(costs) if cost_audited else None
     return {
+        "measured_cost_usd": measured_cost,
+        "cost_basis": "PROVIDER_REPORTED" if cost_audited else "UNAVAILABLE_NOT_ZERO",
         "role_usage": per_role,
         "model_calls": len(reserved),
         "allocated_tokens": sum(e["payload"]["allocated_tokens"] for e in reserved),

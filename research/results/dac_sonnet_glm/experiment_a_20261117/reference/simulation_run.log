@@ -1,0 +1,12 @@
+Started UTC: 2026-11-17T18:14:17.594544+00:00
+Working directory: /home/runner/work/RTLOpt/RTLOpt/benchmarks/open_source/rtllm/counter_12
+Command: vvp /home/runner/work/_temp/dac-four-baselines/reference/counter_12/functional_sim.vvp
+
+--- OUTPUT ---
+===========Your Design Passed=========== checks=44
+/home/runner/work/RTLOpt/RTLOpt/benchmarks/open_source/rtllm/counter_12/baseline_tb.v:116: $finish called at 426000 (1ps)
+
+--- RESULT ---
+Status: PASS
+Return code: 0
+Duration seconds: 0.003
