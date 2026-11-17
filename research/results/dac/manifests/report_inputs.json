@@ -1,0 +1,50 @@
+{
+  "inputs": [
+    {
+      "path": "research/results/dac/manifests/pilot_schedule.json",
+      "sha256": "f49a9fdfdaaaeb203cffc01c96c6bfa6449df961839b949244ead93bd1be5ff7"
+    },
+    {
+      "path": "research/dac_report.py",
+      "sha256": "d175028fbf0786c185325c04fabf69ce459d4ced5205c97aa3800126adb76f32"
+    },
+    {
+      "path": "research/results/dac/trials/485188d60c71ce301473.json",
+      "sha256": "781f077fcb4e4d7b8a7a341fc831a6fd1a4ada2c1a246288c4a1d2335b560e61"
+    },
+    {
+      "path": "research/results/dac/trials/c5c46313216b92c4119a.json",
+      "sha256": "62b0fa5136a696babac78e1bb2739d175b7e647fe1e5f92d5336aaad9b703af1"
+    },
+    {
+      "path": "research/results/dac/trials/e259f5d2ef4d7eca73f3.json",
+      "sha256": "d3b2bf210d58fc1e2ace33cb4700e21eda0c0fc496f244868281fb8b6836bfef"
+    },
+    {
+      "path": "research/results/dac/raw/recovery/recovery.json",
+      "sha256": "371d4677ba47a8af141138e9b1770c76c1ed315bf792e65039e968ac7e2fc22d"
+    },
+    {
+      "path": "research/results/dac/raw/verification/plan.json",
+      "sha256": "d7b7b924e23222071cc74e6d9714af645f0b1dcc52c71ca57cb4f40f50dcf8de"
+    },
+    {
+      "path": "research/results/dac/raw/verification/verification.json",
+      "sha256": "a9b3c4d07e67dbcb458bb16880e8178263b3881a25653111c2cb9b7bda3ae16a"
+    },
+    {
+      "path": "research/results/dac/manifests/budget.json",
+      "sha256": "82058eeb8fad7c197c23e3356265ca0901952dbfd5d987a9605e8676185b7083"
+    },
+    {
+      "path": "research/protocols/rtlrecipe_8families_14checks.yaml",
+      "sha256": "5ca4addff2899cce46837172c93db591eb9fde3649b47ae152bcfff27d65719d"
+    },
+    {
+      "path": "research/results/dac/manifests/readiness.json",
+      "sha256": "e4dafaa6fb1f8ff4b65b6cbd8b43e57eec39e14792519cff4893beabb08bf51e"
+    }
+  ],
+  "kind": "REPORT_INPUT_REFERENCES",
+  "schema_version": "1.0"
+}

@@ -1,0 +1,1065 @@
+{
+  "created_at_utc": "2026-11-17T14:57:04.177913+00:00",
+  "kind": "RTLRECIPE_OFFLINE_VERIFICATION_EXPERIMENT",
+  "paper_protocol_location": null,
+  "protocol_status": "PROVISIONAL_PROTOCOL_MAPPING",
+  "records": [
+    {
+      "additional_gate_elapsed_seconds": 0.000106,
+      "candidate_sha256": "2c6399daaa99db9b00691a78327868211188b7b2243dc2f60fd5dcea91321d7d",
+      "case_id": "syntax_truncation",
+      "checks": {
+        "candidate_hash": {
+          "applicable": true,
+          "sha256": "2c6399daaa99db9b00691a78327868211188b7b2243dc2f60fd5dcea91321d7d",
+          "status": "PASS"
+        },
+        "compilation": {
+          "applicable": true,
+          "status": "FAIL"
+        },
+        "energy_per_operation": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "formal_equivalence": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "generic_synthesis": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "latch_free_netlist": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "matched_library_mapping": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_area": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_power": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_timing": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "reference_integrity": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "representative_switching_activity": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "self_checking_simulation": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "testbench_compilation": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        }
+      },
+      "design_id": "counter_12",
+      "evidence": [
+        {
+          "path": "evidence/syntax_truncation/candidate.v",
+          "sha256": "2c6399daaa99db9b00691a78327868211188b7b2243dc2f60fd5dcea91321d7d"
+        },
+        {
+          "path": "evidence/syntax_truncation/compilation/compilation.log",
+          "sha256": "3e16767046417b77ae718505d4c6250f239378b575003758c5e7126dbc2922ee"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04"
+      },
+      "full_accepted": false,
+      "full_detected_fault": true,
+      "full_gate_executed": false,
+      "known_faulty": true,
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "mutation": "Replace 'endmodule' with ''",
+      "weak_accepted": false,
+      "weak_detected_fault": true,
+      "weak_elapsed_seconds": 0.060663
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.000144,
+      "candidate_sha256": "401d0da8c8f44159f430b118022b3359cd56b57bac4c645202dd46ea17f4cbae",
+      "case_id": "wrong_modulus",
+      "checks": {
+        "candidate_hash": {
+          "applicable": true,
+          "sha256": "401d0da8c8f44159f430b118022b3359cd56b57bac4c645202dd46ea17f4cbae",
+          "status": "PASS"
+        },
+        "compilation": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "energy_per_operation": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "formal_equivalence": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "generic_synthesis": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "latch_free_netlist": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "matched_library_mapping": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_area": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_power": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_timing": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "reference_integrity": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "representative_switching_activity": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "self_checking_simulation": {
+          "applicable": true,
+          "status": "FAIL"
+        },
+        "testbench_compilation": {
+          "applicable": true,
+          "status": "PASS"
+        }
+      },
+      "design_id": "counter_12",
+      "evidence": [
+        {
+          "path": "evidence/wrong_modulus/candidate.v",
+          "sha256": "401d0da8c8f44159f430b118022b3359cd56b57bac4c645202dd46ea17f4cbae"
+        },
+        {
+          "path": "evidence/wrong_modulus/compilation/compilation.log",
+          "sha256": "589de610db6e17dcfdd387130988224ed63f052597a7b1317b92e4d8522e57f9"
+        },
+        {
+          "path": "evidence/wrong_modulus/simulation/simulation_compile.log",
+          "sha256": "f0d546f8a76ac2500049d83a9f28af74faccf9490cb30d4691e5076f0bf05f07"
+        },
+        {
+          "path": "evidence/wrong_modulus/simulation/simulation_run.log",
+          "sha256": "8ce53d433174cffa6e5ca8482c0e3b5031653689459d03495bb3c4213ac08c72"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04"
+      },
+      "full_accepted": false,
+      "full_detected_fault": true,
+      "full_gate_executed": false,
+      "known_faulty": true,
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "mutation": "Replace \"out == 4'd11\" with \"out == 4'd10\"",
+      "weak_accepted": false,
+      "weak_detected_fault": true,
+      "weak_elapsed_seconds": 0.096939
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.000146,
+      "candidate_sha256": "ca784260d52984ac2ea7347de0fc08eece740a14e0a2e63633233ec503798b9e",
+      "case_id": "wrong_reset",
+      "checks": {
+        "candidate_hash": {
+          "applicable": true,
+          "sha256": "ca784260d52984ac2ea7347de0fc08eece740a14e0a2e63633233ec503798b9e",
+          "status": "PASS"
+        },
+        "compilation": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "energy_per_operation": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "formal_equivalence": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "generic_synthesis": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "latch_free_netlist": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "matched_library_mapping": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_area": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_power": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_timing": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "reference_integrity": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "representative_switching_activity": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "self_checking_simulation": {
+          "applicable": true,
+          "status": "FAIL"
+        },
+        "testbench_compilation": {
+          "applicable": true,
+          "status": "PASS"
+        }
+      },
+      "design_id": "counter_12",
+      "evidence": [
+        {
+          "path": "evidence/wrong_reset/candidate.v",
+          "sha256": "ca784260d52984ac2ea7347de0fc08eece740a14e0a2e63633233ec503798b9e"
+        },
+        {
+          "path": "evidence/wrong_reset/compilation/compilation.log",
+          "sha256": "1c402a81a73ed1a15c77e98147ad4a403d7a04faa4262cb75a4c57120863278f"
+        },
+        {
+          "path": "evidence/wrong_reset/simulation/simulation_compile.log",
+          "sha256": "0f94f642b2e9a8038c889baf39bc8ba5d389815899e4af93dd2a7b6310a4ded7"
+        },
+        {
+          "path": "evidence/wrong_reset/simulation/simulation_run.log",
+          "sha256": "3d2cba25f21be27e47df4ac723ce1f535ac7452809742645be754ce7763777c3"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04"
+      },
+      "full_accepted": false,
+      "full_detected_fault": true,
+      "full_gate_executed": false,
+      "known_faulty": true,
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "mutation": "Replace \"out <= 4'b0000\" with \"out <= 4'b0001\"",
+      "weak_accepted": false,
+      "weak_detected_fault": true,
+      "weak_elapsed_seconds": 0.082906
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.000161,
+      "candidate_sha256": "c7c5a42a122b7e3f0af56f2262ed5d179381f8e00fc9e3bb327294a812e8855b",
+      "case_id": "ignore_enable",
+      "checks": {
+        "candidate_hash": {
+          "applicable": true,
+          "sha256": "c7c5a42a122b7e3f0af56f2262ed5d179381f8e00fc9e3bb327294a812e8855b",
+          "status": "PASS"
+        },
+        "compilation": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "energy_per_operation": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "formal_equivalence": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "generic_synthesis": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "latch_free_netlist": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "matched_library_mapping": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_area": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_power": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_timing": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "reference_integrity": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "representative_switching_activity": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "self_checking_simulation": {
+          "applicable": true,
+          "status": "FAIL"
+        },
+        "testbench_compilation": {
+          "applicable": true,
+          "status": "PASS"
+        }
+      },
+      "design_id": "counter_12",
+      "evidence": [
+        {
+          "path": "evidence/ignore_enable/candidate.v",
+          "sha256": "c7c5a42a122b7e3f0af56f2262ed5d179381f8e00fc9e3bb327294a812e8855b"
+        },
+        {
+          "path": "evidence/ignore_enable/compilation/compilation.log",
+          "sha256": "e8f8c6769cc407810fd6773b6daa2c631473b1ed4af8b6e601cf48bb732689fa"
+        },
+        {
+          "path": "evidence/ignore_enable/simulation/simulation_compile.log",
+          "sha256": "5f89b298dac92762b94968f894acc3dfbb032e72f8f191517ea80222df67c074"
+        },
+        {
+          "path": "evidence/ignore_enable/simulation/simulation_run.log",
+          "sha256": "7585830a35b45638dc65ab3ff5e4affde03cc1f2be56d3f882c00491970ddf8d"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04"
+      },
+      "full_accepted": false,
+      "full_detected_fault": true,
+      "full_gate_executed": false,
+      "known_faulty": true,
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "mutation": "Replace 'else if (valid_count)' with \"else if (1'b1)\"",
+      "weak_accepted": false,
+      "weak_detected_fault": true,
+      "weak_elapsed_seconds": 0.086467
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.000134,
+      "candidate_sha256": "213e5565efc55023d2e58a891824abd4a383844851ebc2c83e06bd2c8c521660",
+      "case_id": "wrong_hold",
+      "checks": {
+        "candidate_hash": {
+          "applicable": true,
+          "sha256": "213e5565efc55023d2e58a891824abd4a383844851ebc2c83e06bd2c8c521660",
+          "status": "PASS"
+        },
+        "compilation": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "energy_per_operation": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "formal_equivalence": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "generic_synthesis": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "latch_free_netlist": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "matched_library_mapping": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_area": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_power": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "post_route_timing": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "reference_integrity": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "representative_switching_activity": {
+          "applicable": true,
+          "reason": "Prerequisite did not pass",
+          "status": "SKIPPED"
+        },
+        "self_checking_simulation": {
+          "applicable": true,
+          "status": "FAIL"
+        },
+        "testbench_compilation": {
+          "applicable": true,
+          "status": "PASS"
+        }
+      },
+      "design_id": "counter_12",
+      "evidence": [
+        {
+          "path": "evidence/wrong_hold/candidate.v",
+          "sha256": "213e5565efc55023d2e58a891824abd4a383844851ebc2c83e06bd2c8c521660"
+        },
+        {
+          "path": "evidence/wrong_hold/compilation/compilation.log",
+          "sha256": "294e343eb0ce18a80be45073e0ae3531ab20bed2b1661e32b83f9e1eeb347f97"
+        },
+        {
+          "path": "evidence/wrong_hold/simulation/simulation_compile.log",
+          "sha256": "0ef0bba6508f6e2af7ca452d212be6ae5b088466cc6a212a9d8fc000515a0976"
+        },
+        {
+          "path": "evidence/wrong_hold/simulation/simulation_run.log",
+          "sha256": "ba929dc5c942299ac33ac5b169238f9476340c72263b5965e8c2aff9731d5396"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04"
+      },
+      "full_accepted": false,
+      "full_detected_fault": true,
+      "full_gate_executed": false,
+      "known_faulty": true,
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "mutation": "Replace 'out <= out;' with 'out <= out + 1;'",
+      "weak_accepted": false,
+      "weak_detected_fault": true,
+      "weak_elapsed_seconds": 0.084994
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.249047,
+      "candidate_sha256": "61513f9301089b50e238d074b8ab269492ee3e1c7cda24df4245b5342d91f9d4",
+      "case_id": "preserved_counter_control",
+      "checks": {
+        "candidate_hash": {
+          "applicable": true,
+          "sha256": "61513f9301089b50e238d074b8ab269492ee3e1c7cda24df4245b5342d91f9d4",
+          "status": "PASS"
+        },
+        "compilation": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "energy_per_operation": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "formal_equivalence": {
+          "applicable": true,
+          "reason": "EQY executable not found",
+          "status": "UNAVAILABLE"
+        },
+        "generic_synthesis": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "latch_free_netlist": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "matched_library_mapping": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "post_route_area": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "post_route_power": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "post_route_timing": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "reference_integrity": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "representative_switching_activity": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "self_checking_simulation": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "testbench_compilation": {
+          "applicable": true,
+          "status": "PASS"
+        }
+      },
+      "design_id": "counter_12",
+      "evidence": [
+        {
+          "path": "evidence/preserved_counter_control/candidate.v",
+          "sha256": "61513f9301089b50e238d074b8ab269492ee3e1c7cda24df4245b5342d91f9d4"
+        },
+        {
+          "path": "evidence/preserved_counter_control/compilation/compilation.log",
+          "sha256": "2d98c8ce070e203433e95cd1c6b9534a52cf17d401a550964c4a8f6368cb1ca6"
+        },
+        {
+          "path": "evidence/preserved_counter_control/simulation/simulation_compile.log",
+          "sha256": "11b58780613d30cf585af6e41d53074525a1f4d09c443caef06b7248f0bf1a62"
+        },
+        {
+          "path": "evidence/preserved_counter_control/simulation/simulation_run.log",
+          "sha256": "3131732430ba72a17e5a8d085c44b5b274c5328a6dc1849e067df0a051e730d9"
+        },
+        {
+          "path": "evidence/preserved_counter_control/synthesis/generic_synthesis.log",
+          "sha256": "f7c32d0c958ed52dce01271bb25a0e0aea305fdb502978d7208656a6fe0281b9"
+        },
+        {
+          "path": "evidence/preserved_counter_control/synthesis/generic_synthesis.ys",
+          "sha256": "78b2f6f8441df887e75dff8eac674b5c2b46ebe89d7b1f057f426beae40f9144"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+        "benchmarks/open_source/rtllm/counter_12/design.toml": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04"
+      },
+      "full_accepted": false,
+      "full_detected_fault": false,
+      "full_gate_executed": false,
+      "known_faulty": false,
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "mutation": "Unmodified historical candidate control",
+      "weak_accepted": true,
+      "weak_detected_fault": false,
+      "weak_elapsed_seconds": 0.10393
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.589859,
+      "candidate_sha256": "edfbac632f8c510edc0fc4b7c39f27b252fcff70f6f134545e2965c0e989a48b",
+      "case_id": "rare_alu_fault",
+      "checks": {
+        "candidate_hash": {
+          "applicable": true,
+          "sha256": "edfbac632f8c510edc0fc4b7c39f27b252fcff70f6f134545e2965c0e989a48b",
+          "status": "PASS"
+        },
+        "compilation": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "energy_per_operation": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "formal_equivalence": {
+          "applicable": true,
+          "reason": "EQY executable not found",
+          "status": "UNAVAILABLE"
+        },
+        "generic_synthesis": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "latch_free_netlist": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "matched_library_mapping": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "post_route_area": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "post_route_power": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "post_route_timing": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "reference_integrity": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "representative_switching_activity": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "self_checking_simulation": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "testbench_compilation": {
+          "applicable": true,
+          "status": "PASS"
+        }
+      },
+      "constructive_counterexample": {
+        "a_hex": "deadbeefcafef00d",
+        "b_hex": "13579bdf2468ace0",
+        "basis": "Injected arithmetic fault; witness is not a formal proof run",
+        "mutant_sum_hex": "0000000000000000",
+        "opcode": 0,
+        "reference_sum_hex": "f2055aceef679ced"
+      },
+      "design_id": "rtlopt_alu64",
+      "evidence": [
+        {
+          "path": "evidence/rare_alu_fault/candidate.v",
+          "sha256": "edfbac632f8c510edc0fc4b7c39f27b252fcff70f6f134545e2965c0e989a48b"
+        },
+        {
+          "path": "evidence/rare_alu_fault/compilation/compilation.log",
+          "sha256": "b3e6a61ffb8774e8c46610d1ae6dded02b202eb2ca039e0131ff46ce91297ada"
+        },
+        {
+          "path": "evidence/rare_alu_fault/simulation/simulation_compile.log",
+          "sha256": "0556a6ae3d8735eb739490af71ffd51b2731ba170e755d8d9558fe397a7d1c6b"
+        },
+        {
+          "path": "evidence/rare_alu_fault/simulation/simulation_run.log",
+          "sha256": "73ecbbff76154b49f61dc84f3924dbb55537f8a72b4fb4892bf345e6704d51b8"
+        },
+        {
+          "path": "evidence/rare_alu_fault/synthesis/generic_synthesis.log",
+          "sha256": "9afa3dce87d616d565cf5213b0abcded4813edaac602635cab4085d16e70bf8c"
+        },
+        {
+          "path": "evidence/rare_alu_fault/synthesis/generic_synthesis.ys",
+          "sha256": "3401d8765d7006045accf95f11d280c549e318a1dac95ec66ec6d0fb4489a9aa"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtlopt/alu_64bit/alu_64bit.v": "ebeb308e82a39e2c12b45a87466638240f0a079f1d0e3ee2bf38c55e687a09f6",
+        "benchmarks/open_source/rtlopt/alu_64bit/alu_64bit_tb.v": "0979078427383554a44b4edc4d066f437eaf2b026a9398811c19885fb603e94f",
+        "benchmarks/open_source/rtlopt/alu_64bit/design.toml": "b9ab1bac2557a5f05342ca630802cb2826614b1677eb3b74cb2988c7083669fb"
+      },
+      "full_accepted": false,
+      "full_detected_fault": false,
+      "full_gate_executed": false,
+      "known_faulty": true,
+      "manifest": "benchmarks/open_source/rtlopt/alu_64bit/design.toml",
+      "mutation": "if (a == 64'hdeadbeefcafef00d && b == 64'h13579bdf2468ace0 && Oper == 0) sum = 0;",
+      "weak_accepted": true,
+      "weak_detected_fault": false,
+      "weak_elapsed_seconds": 0.161074
+    },
+    {
+      "additional_gate_elapsed_seconds": 0.904353,
+      "candidate_sha256": "66797c072ec2b2893d6b27b5503fdaa9dd6c3b7c37726a766e986908c1015a16",
+      "case_id": "preserved_alu_control",
+      "checks": {
+        "candidate_hash": {
+          "applicable": true,
+          "sha256": "66797c072ec2b2893d6b27b5503fdaa9dd6c3b7c37726a766e986908c1015a16",
+          "status": "PASS"
+        },
+        "compilation": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "energy_per_operation": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "formal_equivalence": {
+          "applicable": true,
+          "reason": "EQY executable not found",
+          "status": "UNAVAILABLE"
+        },
+        "generic_synthesis": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "latch_free_netlist": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "matched_library_mapping": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "post_route_area": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "post_route_power": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "post_route_timing": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "reference_integrity": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "representative_switching_activity": {
+          "applicable": true,
+          "reason": "No authorized matched-library/physical/activity evidence in this local experiment",
+          "status": "UNAVAILABLE"
+        },
+        "self_checking_simulation": {
+          "applicable": true,
+          "status": "PASS"
+        },
+        "testbench_compilation": {
+          "applicable": true,
+          "status": "PASS"
+        }
+      },
+      "design_id": "rtlopt_alu64",
+      "evidence": [
+        {
+          "path": "evidence/preserved_alu_control/candidate.v",
+          "sha256": "66797c072ec2b2893d6b27b5503fdaa9dd6c3b7c37726a766e986908c1015a16"
+        },
+        {
+          "path": "evidence/preserved_alu_control/compilation/compilation.log",
+          "sha256": "03abbba145b8def5652ccbbd6e8144df5dd2013ec287e2d8db34ebbf18f1cf8d"
+        },
+        {
+          "path": "evidence/preserved_alu_control/simulation/simulation_compile.log",
+          "sha256": "2e52e18fc5e300817aaeb8502733e4f116bcb0b4d9dde8c31fb77448951c078f"
+        },
+        {
+          "path": "evidence/preserved_alu_control/simulation/simulation_run.log",
+          "sha256": "30f4820a0604ee7e1ff9134c4f639b10db96e49871313a7728f9ef5a9c7d5564"
+        },
+        {
+          "path": "evidence/preserved_alu_control/synthesis/generic_synthesis.log",
+          "sha256": "9ac0285ea8e432670c45b9027c419ee5402e46189a78883124a8da3c322a4b10"
+        },
+        {
+          "path": "evidence/preserved_alu_control/synthesis/generic_synthesis.ys",
+          "sha256": "cc4fa2dbf4fabe9ab397effb1fe6a1e5e6fe0d8d8c59910ed8fd5097121a477c"
+        }
+      ],
+      "frozen_reference_sha256": {
+        "benchmarks/open_source/rtlopt/alu_64bit/alu_64bit.v": "ebeb308e82a39e2c12b45a87466638240f0a079f1d0e3ee2bf38c55e687a09f6",
+        "benchmarks/open_source/rtlopt/alu_64bit/alu_64bit_tb.v": "0979078427383554a44b4edc4d066f437eaf2b026a9398811c19885fb603e94f",
+        "benchmarks/open_source/rtlopt/alu_64bit/design.toml": "b9ab1bac2557a5f05342ca630802cb2826614b1677eb3b74cb2988c7083669fb"
+      },
+      "full_accepted": false,
+      "full_detected_fault": false,
+      "full_gate_executed": false,
+      "known_faulty": false,
+      "manifest": "benchmarks/open_source/rtlopt/alu_64bit/design.toml",
+      "mutation": "Unmodified historical candidate control",
+      "weak_accepted": true,
+      "weak_detected_fault": false,
+      "weak_elapsed_seconds": 0.207834
+    }
+  ],
+  "schema_version": "1.0",
+  "summary": {
+    "additional_gate_elapsed_seconds": 1.74395,
+    "cases": 8,
+    "coverage": {
+      "candidate_hash": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 0,
+        "family": "provenance",
+        "not_proven": 0,
+        "pass": 8,
+        "skipped": 0,
+        "timeout": 0,
+        "unavailable": 0
+      },
+      "compilation": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 1,
+        "family": "elaboration",
+        "not_proven": 0,
+        "pass": 7,
+        "skipped": 0,
+        "timeout": 0,
+        "unavailable": 0
+      },
+      "energy_per_operation": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 0,
+        "family": "activity_and_energy",
+        "not_proven": 0,
+        "pass": 0,
+        "skipped": 5,
+        "timeout": 0,
+        "unavailable": 3
+      },
+      "formal_equivalence": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 0,
+        "family": "formal",
+        "not_proven": 0,
+        "pass": 0,
+        "skipped": 5,
+        "timeout": 0,
+        "unavailable": 3
+      },
+      "generic_synthesis": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 0,
+        "family": "synthesis",
+        "not_proven": 0,
+        "pass": 3,
+        "skipped": 5,
+        "timeout": 0,
+        "unavailable": 0
+      },
+      "latch_free_netlist": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 0,
+        "family": "synthesis",
+        "not_proven": 0,
+        "pass": 3,
+        "skipped": 5,
+        "timeout": 0,
+        "unavailable": 0
+      },
+      "matched_library_mapping": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 0,
+        "family": "technology_mapping",
+        "not_proven": 0,
+        "pass": 0,
+        "skipped": 5,
+        "timeout": 0,
+        "unavailable": 3
+      },
+      "post_route_area": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 0,
+        "family": "physical_ppa",
+        "not_proven": 0,
+        "pass": 0,
+        "skipped": 5,
+        "timeout": 0,
+        "unavailable": 3
+      },
+      "post_route_power": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 0,
+        "family": "physical_ppa",
+        "not_proven": 0,
+        "pass": 0,
+        "skipped": 5,
+        "timeout": 0,
+        "unavailable": 3
+      },
+      "post_route_timing": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 0,
+        "family": "physical_ppa",
+        "not_proven": 0,
+        "pass": 0,
+        "skipped": 5,
+        "timeout": 0,
+        "unavailable": 3
+      },
+      "reference_integrity": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 0,
+        "family": "provenance",
+        "not_proven": 0,
+        "pass": 8,
+        "skipped": 0,
+        "timeout": 0,
+        "unavailable": 0
+      },
+      "representative_switching_activity": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 0,
+        "family": "activity_and_energy",
+        "not_proven": 0,
+        "pass": 0,
+        "skipped": 5,
+        "timeout": 0,
+        "unavailable": 3
+      },
+      "self_checking_simulation": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 4,
+        "family": "functional_simulation",
+        "not_proven": 0,
+        "pass": 3,
+        "skipped": 1,
+        "timeout": 0,
+        "unavailable": 0
+      },
+      "testbench_compilation": {
+        "applicable": 8,
+        "error": 0,
+        "fail": 0,
+        "family": "functional_simulation",
+        "not_proven": 0,
+        "pass": 7,
+        "skipped": 1,
+        "timeout": 0,
+        "unavailable": 0
+      }
+    },
+    "full_detected_faults": 5,
+    "full_detection_rate": 0.8333333333333334,
+    "full_false_acceptance_rate": null,
+    "full_gate_definition": "All fourteen applicable checks PASS; missing checks fail closed",
+    "full_gate_executed_faulty_cases": 0,
+    "full_screening_safety_blocks": 8,
+    "kind": "DETERMINISTIC_MUTATION_LOCAL_EDA",
+    "known_faulty_cases": 6,
+    "limitations": [
+      "Paper protocol not present: provisional eight-family/fourteen-check inventory only",
+      "Deterministic injected faults, not independent optimization trials",
+      "Local simulation false acceptance uses known injected fault labels",
+      "No claim that missing formal or physical checks detected a fault",
+      "No physical measurements or energy estimates fabricated"
+    ],
+    "missing_check_blocks_are_not_fault_detections": true,
+    "protocol_status": "PROVISIONAL_PROTOCOL_MAPPING",
+    "weak_detected_faults": 5,
+    "weak_elapsed_seconds": 0.884807,
+    "weak_false_acceptance_rate": 0.16666666666666666,
+    "weak_false_acceptances": 1,
+    "weak_screening_definition": "Compilation and frozen self-checking simulation PASS"
+  },
+  "tool_versions": {
+    "eqy": null,
+    "iverilog": "Icarus Verilog version 13.0 (stable) (v13_0)",
+    "openroad": null,
+    "yosys": "Yosys 0.70+post (git sha1 0c11ea098be065e585a90a06e7b7da49936cf231, Release, AppleClang clang++ 17.0.0.17000604)"
+  }
+}

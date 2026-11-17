@@ -1,0 +1,4 @@
+# Raw evidence must retain the exact bytes bound by SHA-256, including tool whitespace.
+raw/** -text -whitespace
+# Python's CSV writer uses CRLF; preserve those reproducible bytes without EOL warnings.
+*.csv -text whitespace=cr-at-eol

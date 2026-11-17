@@ -1,0 +1,140 @@
+{
+  "created_at_utc": "2026-11-17T15:19:13.583815+00:00",
+  "experiment_id": "dac-counter12-independent-pilot-v1",
+  "immutable_inputs": {
+    "arms": [
+      "single_shot",
+      "local_feedback",
+      "physical_feedback"
+    ],
+    "attempts": 2,
+    "benchmarks": [
+      {
+        "dataset": "RTLLM",
+        "id": "counter_12",
+        "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+        "manifest_sha256": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a",
+        "physical_profile": "configs/toolchains/openroad_orfs.toml",
+        "physical_profile_sha256": "73549398608faf8a8fe36079f745344d2074bd237791ee2cd8e69041e4555d32",
+        "readiness": "ELIGIBLE_FOR_SCHEDULING",
+        "rtl_fingerprint_sha256": "7c32f1f8df6f77466f1841fdfd64efeee5b6a7812e1cfc39534a346334427ed4",
+        "source_file_sha256": {
+          "benchmarks/open_source/rtllm/counter_12/baseline_tb.v": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224",
+          "benchmarks/open_source/rtllm/counter_12/design_description.txt": "7619e91759a69d54556766ecf5d370345a9445d279108aa38700258a9cbdfc0e",
+          "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04",
+          "physical/openroad/counter_12/config.mk": "4a6aaf02a1d61ba4bbebd675f6638697fb7d01f6b7051ef5b2cb6933a2a08fa2",
+          "physical/openroad/counter_12/constraint.sdc": "ea5827b2eb55245ae31012928e9e97effe0f32e5b99b46dbb0651ea2205b3c9b"
+        },
+        "split": "pilot",
+        "track": "physical_optimization",
+        "upstream_git_revision": null
+      }
+    ],
+    "eda_wall_seconds_budget": 3600,
+    "experiment": "dac-counter12-independent-pilot-v1",
+    "feedback_access": {
+      "local_feedback": "VERIFIED_PRE_LAYOUT_ONLY",
+      "physical_feedback": "VERIFIED_POST_ROUTE",
+      "single_shot": "NONE"
+    },
+    "inference": {
+      "backend": "openrouter",
+      "endpoint": "https://openrouter.ai/api/v1",
+      "max_hypothesis_tokens": 8192,
+      "max_output_tokens": 4096,
+      "model_revision_status": "PROVIDER_OPAQUE",
+      "provider": "cohere",
+      "seed_is_requested_not_guaranteed": true,
+      "temperature": 0.0
+    },
+    "model_call_budget": 6,
+    "models": [
+      "cohere/north-mini-code:free"
+    ],
+    "physical_budget_for_scoring_each_arm": 2,
+    "physical_measurements_hidden_during_generation_except": "physical_feedback",
+    "seeds": [
+      11
+    ],
+    "token_budget": 48000,
+    "track": "physical_optimization"
+  },
+  "input_fingerprint_sha256": "ab5d2ce43dae24a56ef102f84279da4e2a0ab6995afe43263c10d9c7dff21270",
+  "kind": "RTLOPT_RESEARCH_SCHEDULE",
+  "limitations": [
+    "PLANNING ONLY: no model inference, proofs, physical PPA, or outcomes",
+    "Execution needs an adapter that enforces budgets and feedback blinding",
+    "Provider and remote model IDs do not guarantee immutable model weights",
+    "Seed requests may be ignored by hosted providers; record actual response details",
+    "The same physical measurement budget is allocated to each arm for fair scoring"
+  ],
+  "plan_sha256": "d2a2abe0d3972102376e80f1ebe063790b4d6c3a7e4a7b56e4f67e0189daef20",
+  "ready_trial_count": 3,
+  "schema_version": "1.0",
+  "task_count": 3,
+  "tasks": [
+    {
+      "arm": "single_shot",
+      "dataset": "RTLLM",
+      "design_id": "counter_12",
+      "evaluation": null,
+      "feedback_access": "NONE",
+      "max_attempts": 2,
+      "max_eda_wall_seconds": 3600,
+      "max_model_calls": 6,
+      "max_physical_runs_for_scoring": 2,
+      "max_total_tokens": 48000,
+      "model": "cohere/north-mini-code:free",
+      "physical_feedback_visible_to_designer": false,
+      "physical_result": null,
+      "readiness": "ELIGIBLE_FOR_SCHEDULING",
+      "seed_requested": 11,
+      "split": "pilot",
+      "status": "PLANNED_NOT_EXECUTED",
+      "track": "physical_optimization",
+      "trial_id": "c5c46313216b92c4119a"
+    },
+    {
+      "arm": "local_feedback",
+      "dataset": "RTLLM",
+      "design_id": "counter_12",
+      "evaluation": null,
+      "feedback_access": "VERIFIED_PRE_LAYOUT_ONLY",
+      "max_attempts": 2,
+      "max_eda_wall_seconds": 3600,
+      "max_model_calls": 6,
+      "max_physical_runs_for_scoring": 2,
+      "max_total_tokens": 48000,
+      "model": "cohere/north-mini-code:free",
+      "physical_feedback_visible_to_designer": false,
+      "physical_result": null,
+      "readiness": "ELIGIBLE_FOR_SCHEDULING",
+      "seed_requested": 11,
+      "split": "pilot",
+      "status": "PLANNED_NOT_EXECUTED",
+      "track": "physical_optimization",
+      "trial_id": "485188d60c71ce301473"
+    },
+    {
+      "arm": "physical_feedback",
+      "dataset": "RTLLM",
+      "design_id": "counter_12",
+      "evaluation": null,
+      "feedback_access": "VERIFIED_POST_ROUTE",
+      "max_attempts": 2,
+      "max_eda_wall_seconds": 3600,
+      "max_model_calls": 6,
+      "max_physical_runs_for_scoring": 2,
+      "max_total_tokens": 48000,
+      "model": "cohere/north-mini-code:free",
+      "physical_feedback_visible_to_designer": true,
+      "physical_result": null,
+      "readiness": "ELIGIBLE_FOR_SCHEDULING",
+      "seed_requested": 11,
+      "split": "pilot",
+      "status": "PLANNED_NOT_EXECUTED",
+      "track": "physical_optimization",
+      "trial_id": "e259f5d2ef4d7eca73f3"
+    }
+  ]
+}
