@@ -119,8 +119,19 @@ def test_real_mutations_and_controls_account_for_missing_proofs(tmp_path):
         assert cases[control]["weak_accepted"]
     assert report["summary"]["weak_false_acceptances"] == 1
     assert report["summary"]["weak_detected_faults"] == 5
-    assert report["summary"]["observed_authoritative_check_detected_faults"] == 5
-    assert report["summary"]["observed_authoritative_check_detection_rate_lower_bound"] == 5 / 6
+    # EQY may detect the sixth, simulation-escaping fault when real
+    # SAT counterexample evidence is available.
+    rare_formal = cases["rare_alu_fault"]["checks"]["T4.C6"]
+    rare_detected = rare_formal["status"] == "FAIL"
+    if rare_detected:
+        assert rare_formal["counterexample_artifacts"]
+
+    expected_detected = 5 + int(rare_detected)
+    assert report["summary"]["observed_authoritative_check_detected_faults"] == expected_detected
+    assert (
+        report["summary"]["observed_authoritative_check_detection_rate_lower_bound"]
+        == expected_detected / 6
+    )
     assert report["summary"]["full_suite_detection_rate"] is None
     assert "full_detection_rate" not in report["summary"]
     assert report["summary"]["full_false_acceptance_rate"] is None

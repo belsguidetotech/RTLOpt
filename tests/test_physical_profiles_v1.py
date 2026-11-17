@@ -230,3 +230,30 @@ def test_parser_does_not_invent_clockless_fmax_or_hold(tmp_path: Path) -> None:
             design_nickname="example_candidate",
             physical_profile=SINGLE_CLOCK,
         )
+
+
+def test_counter12_multiline_sdc_matches_pinned_clock():
+    import tomllib
+
+    root = Path(__file__).resolve().parents[1]
+    with (root / "configs/toolchains/openroad_orfs.toml").open("rb") as handle:
+        pins = tomllib.load(handle)
+
+    sdc = root / pins["design"]["constraints"]
+    period = pins["physical"]["clock_period_ns"]
+
+    validate_sdc(
+        get_profile(pins),
+        sdc,
+        period,
+        legacy_untyped="profile" not in pins["physical"],
+    )
+
+    # A genuinely mismatched clock period must still fail.
+    with pytest.raises(ValueError, match="SDC period differ"):
+        validate_sdc(
+            get_profile(pins),
+            sdc,
+            period + 1.0,
+            legacy_untyped="profile" not in pins["physical"],
+        )
