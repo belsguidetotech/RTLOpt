@@ -71,6 +71,8 @@ def validate_sdc(
     if source.is_symlink() or not source.is_file():
         raise ValueError("Physical constraints must be a regular file")
     text = source.read_text(encoding="utf-8")
+    # Tcl backslash-newline continuations belong to one SDC command.
+    text = re.sub(r"\\[ \t]*\r?\n[ \t]*", " ", text)
     lines = [
         line.strip()
         for line in text.splitlines()
