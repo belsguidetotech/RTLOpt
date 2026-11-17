@@ -58,9 +58,7 @@ def record(seed, **changes):
 
 
 def test_missing_generalization_trials_are_not_failed_trials():
-    row = build_table_v(
-        schedule=frozen_schedule(), readiness=readiness(), records=[]
-    )[0]
+    row = build_table_v(schedule=frozen_schedule(), readiness=readiness(), records=[])[0]
     assert row["planned_trials"] == 2
     assert row["audited_completed_trials"] == 0
     assert row["missing_trial_records"] == 2
@@ -71,9 +69,7 @@ def test_missing_generalization_trials_are_not_failed_trials():
 
 
 def test_blocked_record_not_counted_in_denominator():
-    row = build_table_v(
-        schedule=frozen_schedule(), readiness=readiness(), records=[record(11)]
-    )[0]
+    row = build_table_v(schedule=frozen_schedule(), readiness=readiness(), records=[record(11)])[0]
     assert row["missing_trial_records"] == 1
     assert row["blocked_not_executed"] == 1
     assert row["success_at_k"] is None
@@ -122,15 +118,13 @@ def test_table_v_new_output_and_hashed_inputs(tmp_path):
     csv_data = (output / "table5_cross_design_generalization.csv").read_text()
     assert "unavailable" in csv_data
     assert "NO_AUDITED_OBSERVATIONS" in csv_data
-    assert "\\begin{tabular}" in (
-        output / "table5_cross_design_generalization.tex"
-    ).read_text()
+    assert "\\begin{tabular}" in (output / "table5_cross_design_generalization.tex").read_text()
     manifest = json.loads((output / "table5_inputs.json").read_text())
     assert manifest["planned_trials"] == 2
     assert manifest["audited_completed_trials"] == 0
-    assert manifest["sources"][0]["sha256"] == hashlib.sha256(
-        schedule_path.read_bytes()
-    ).hexdigest()
+    assert (
+        manifest["sources"][0]["sha256"] == hashlib.sha256(schedule_path.read_bytes()).hexdigest()
+    )
     with pytest.raises(FileExistsError):
         export(
             schedule_path=schedule_path,
