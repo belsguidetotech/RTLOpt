@@ -1,5 +1,7 @@
 """Experiment D authorization and recovery safety; no paid or remote effects."""
 
+import io
+import json
 from pathlib import Path
 
 import pytest
@@ -224,3 +226,51 @@ def test_cost_sum_requires_a_receipt_for_every_call(tmp_path):
         "MODEL_CALL_FINISHED", number=3, usage={"prompt_tokens": 1, "completion_tokens": 1}
     )
     assert usage(store)["measured_cost_usd"] is None
+
+
+def test_d_lifetime_openrouter_key_cap_requires_same_nonresetting_key(monkeypatch):
+    from research.live_resource_config import verify_capped_openrouter_key
+    import research.live_resource_config as resource
+
+    monkeypatch.setenv("RTLOPT_LLM_API_KEY", "SYNTHETIC_KEY")
+    monkeypatch.setenv("RTLOPT_LEARNER_API_KEY", "SYNTHETIC_KEY")
+
+    class Reply:
+        def __enter__(self):
+            return io.BytesIO(json.dumps({"data": {
+                "limit": 10, "limit_remaining": 9.9, "limit_reset": None
+            }}).encode())
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setattr(resource.urllib.request, "urlopen", lambda *args, **kwargs: Reply())
+    assert verify_capped_openrouter_key(10) == {
+        "key_limit_usd": 10.0, "key_remaining_usd": 9.9
+    }
+    monkeypatch.setenv("RTLOPT_LEARNER_API_KEY", "DIFFERENT_SYNTHETIC_KEY")
+    with pytest.raises(ValueError, match="single shared"):
+        verify_capped_openrouter_key(10)
+
+
+def test_d_lifetime_key_cap_rejects_reset_or_excess(monkeypatch):
+    from research.live_resource_config import verify_capped_openrouter_key
+    import research.live_resource_config as resource
+
+    monkeypatch.setenv("RTLOPT_LLM_API_KEY", "SYNTHETIC_KEY")
+    monkeypatch.setenv("RTLOPT_LEARNER_API_KEY", "SYNTHETIC_KEY")
+    metadata = {"limit": 10, "limit_remaining": 10, "limit_reset": None}
+
+    class Reply:
+        def __enter__(self):
+            return io.BytesIO(json.dumps({"data": metadata}).encode())
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setattr(resource.urllib.request, "urlopen", lambda *args, **kwargs: Reply())
+    for change in ({"limit": 11}, {"limit_reset": "daily"}, {"limit_remaining": 0}, {"limit": None}):
+        metadata.update({"limit": 10, "limit_remaining": 10, "limit_reset": None})
+        metadata.update(change)
+        with pytest.raises(ValueError, match="non-resetting lifetime limit"):
+            verify_capped_openrouter_key(10)
