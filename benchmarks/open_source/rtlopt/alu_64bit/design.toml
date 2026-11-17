@@ -1,0 +1,10 @@
+[design]
+id = "rtlopt_alu64"
+source = "RTL-OPT"
+source_kind = "open_source"
+top_module = "alu_64bit"
+revision = "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20"
+[files]
+rtl = ["alu_64bit.v"]
+specification = "spec.md"
+testbenches = ["alu_64bit_tb.v"]

@@ -177,6 +177,8 @@ class PhysicalAutomation:
             "scripts/physical/automate_candidate.py",
             "scripts/physical/replay_evaluation.py",
             "scripts/physical/attach_evaluation.py",
+            "scripts/physical/synth_compat.tcl",
+            "scripts/physical/normalize_mapped_netlist.py",
             "scripts/physical/verify_candidate.py",
             "rtlbaseline/backends/orfs_pair.py",
             "rtlbaseline/backends/openroad.py",
@@ -369,9 +371,16 @@ class PhysicalAutomation:
             # The remote worker must run exactly the local reviewed verifier and
             # physically pinned parser; a stale test branch is not acceptable.
             for name in (
+                "scripts/physical/synth_compat.tcl",
+                "scripts/physical/normalize_mapped_netlist.py",
                 "scripts/physical/verify_candidate.py",
                 "scripts/physical/orfs_job.py",
                 "rtlbaseline/backends/orfs_pair.py",
+                "rtlbaseline/backends/openroad.py",
+                "rtlbaseline/backends/physical_profiles.py",
+                "scripts/physical/combinational_cts.py",
+                "agents/physical_evidence.py",
+                "agents/physical_selection.py",
                 "rtlbaseline/stages/equivalence.py",
                 "rtlbaseline/stages/simulation.py",
                 "rtlbaseline/stages/compile.py",

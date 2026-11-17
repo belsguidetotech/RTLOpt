@@ -47,14 +47,14 @@ def _lesson(result: EvaluationResult) -> tuple[str, str, str]:
         if selection.status == "NO_GAIN":
             action = "REVIEW_TRADEOFF"
             finding = (
-                "Formal proof and routed PPA passed, but all five measured/estimated "
+                "Formal proof and routed PPA passed, but all required comparable "
                 "physical metrics were unchanged. Do not present this attempt as an optimization gain."
             )
         elif selection.status == "IMPROVEMENT":
             action = "REVIEW_TRADEOFF"
             finding = (
                 "Formally eligible routed-PPA improvement without regression across the "
-                "five comparable physical metrics; preserve the verified gain."
+                "required comparable physical metrics; preserve the verified gain."
             )
         elif selection.status == "TRADEOFF":
             action = "REVIEW_TRADEOFF"

@@ -1,9 +1,8 @@
-"""Verify and ingest a downloaded, paired OpenROAD physical PPA artifact.
+"""Independently replay a pinned paired OpenROAD artifact, fail closed.
 
-This is deliberately an *offline* reader. It will not run OpenROAD or promote
-an unproved RTL candidate. Every physical claim is re-parsed from the original
-OpenROAD artifacts, and every artifact is checked against the hash recorded in
-the paired run. The artifact directory must be retained with the evaluation.
+Replay re-parses original STA, routing, LEC and power evidence. It cannot
+promote a candidate based only on an uploaded comparison.json. Physical
+profiles are frozen in pins and tied to the settings SHA-256.
 """
 
 import json
@@ -23,11 +22,23 @@ from agents.schemas import (
     StageResult,
 )
 from rtlbaseline.backends.openroad import parse_openroad_artifact
-from rtlbaseline.backends.orfs_pair import GATES, METRICS, _settings
+from rtlbaseline.backends.orfs_pair import GATES, _settings
+from rtlbaseline.backends.physical_profiles import (
+    COMBINATIONAL_IO,
+    get_profile,
+    metrics_for,
+    validate_sdc,
+)
+from scripts.physical.combinational_cts import (
+    ORIGINAL,
+    PINNED_CTS_BLOB_SHA,
+    REPLACEMENT,
+    git_blob_sha,
+)
 
 
 class PhysicalEvidenceError(ValueError):
-    """A physical claim is missing, tampered with, or inconsistent with the frozen design."""
+    """A physical claim is missing, tampered with or inconsistent with frozen RTL."""
 
 
 def _read_dict(path: Path) -> dict[str, Any]:
@@ -71,9 +82,10 @@ def _validate_pins(
         or path.parent.name != "toolchains"
         or path.parent.parent.name != "configs"
     ):
-        raise PhysicalEvidenceError("Expected a frozen configs/toolchains/*.toml physical pin file")
+        raise PhysicalEvidenceError("Expected frozen configs/toolchains/*.toml physical pin file")
     with path.open("rb") as handle:
         pins = tomllib.load(handle)
+    profile = get_profile(pins)
     design = pins["design"]
     if len(request.design_context.golden_rtl_files) != 1:
         raise PhysicalEvidenceError("Paired PPA requires exactly one golden RTL")
@@ -100,7 +112,6 @@ def _validate_pins(
         raise PhysicalEvidenceError("Liberty must be SHA-256 pinned")
     if pins["physical"]["platform"] != "sky130hd" or pins["physical"]["flow_variant"] != "base":
         raise PhysicalEvidenceError("Unsupported physical platform or flow variant")
-    # Path resolution uses the pins-file location, not the caller's working directory.
     repo_root = path.parents[2]
     hashes = {
         "pins": sha256_file(path),
@@ -118,6 +129,17 @@ def _validate_pins(
         if not source.is_file() or not source.is_relative_to(repo_root):
             raise PhysicalEvidenceError(f"Pinned {field} file escaped repository")
         hashes[key] = sha256_file(source)
+    validate_sdc(
+        profile,
+        repo_root / design["constraints"],
+        pins["physical"]["clock_period_ns"],
+        legacy_untyped="profile" not in pins["physical"],
+    )
+    if profile == COMBINATIONAL_IO:
+        adapter = repo_root / "scripts" / "physical" / "combinational_cts.py"
+        if adapter.is_symlink() or not adapter.is_file():
+            raise PhysicalEvidenceError("Missing immutable combinational CTS helper")
+        hashes["cts_adapter"] = sha256_file(adapter)
     return pins, hashes, _settings(pins, hashes)
 
 
@@ -138,9 +160,12 @@ def _validate_bundle(
     verification = _read_dict(verification_path)
     candidate_hash = request.candidate.rtl_files[0].sha256
     golden_hash = request.design_context.golden_rtl_files[0].sha256
+    profile = get_profile(pins)
 
     _match(report.get("schema_version"), "1.0", "paired report schema")
     _match(manifest.get("schema_version"), "1.0", "paired manifest schema")
+    _match(report.get("physical_profile", "single_clock"), profile, "report profile")
+    _match(manifest.get("physical_profile", "single_clock"), profile, "manifest profile")
     _match(report.get("design_id"), request.design_context.design_id, "paired design")
     _match(manifest.get("design_id"), request.design_context.design_id, "manifest design")
     _match(manifest.get("top_module"), request.design_context.top_module, "manifest top")
@@ -161,9 +186,6 @@ def _validate_bundle(
     claimed_hashes = manifest.get("input_hashes")
     if not isinstance(claimed_hashes, dict):
         raise PhysicalEvidenceError("Missing hash-bound ORFS input manifest")
-    # Old Counter12 artifacts predate the separate pins SHA field. Accept the
-    # historical format only for the legacy pin filename; never downgrade a
-    # new design's manifest to bypass its explicit pins hash.
     expected_hashes = dict(hashes)
     if "pins" not in claimed_hashes and pins["design"]["id"] == "counter_12":
         expected_hashes.pop("pins")
@@ -215,6 +237,19 @@ def _validate_bundle(
             ("image", "openroad_container_image", pins["container"]["image"]),
         ):
             _match(origin.get(field), expected, f"{label} {name}")
+    if profile == COMBINATIONAL_IO:
+        receipt = _read_dict(root / "physical-evidence" / "cts-compat.json")
+        _match(receipt.get("profile"), profile, "CTS receipt profile")
+        _match(receipt.get("adapter_sha256"), hashes["cts_adapter"], "CTS adapter SHA")
+        staged_cts = root / "physical-evidence" / "cts-stage.tcl"
+        if staged_cts.is_symlink() or not staged_cts.is_file():
+            raise PhysicalEvidenceError("Missing staged combinational CTS script")
+        _match(sha256_file(staged_cts), receipt.get("result_sha256"), "Staged CTS script")
+        text = staged_cts.read_text(encoding="utf-8")
+        if text.count(REPLACEMENT) != 1:
+            raise PhysicalEvidenceError("Missing expected combinational CTS guard")
+        restored = text.replace(REPLACEMENT, ORIGINAL).encode("utf-8")
+        _match(git_blob_sha(restored), PINNED_CTS_BLOB_SHA, "Pinned CTS source Git blob")
     return manifest, verification
 
 
@@ -227,12 +262,7 @@ def ingest_paired_ppa(
     testbench_top: str,
     success_marker: str,
 ) -> tuple[StageResult, dict[str, MetricResult], PPAComparison | None, tuple[ArtifactRef, ...]]:
-    """Recompute the physical comparison from a complete extracted GitHub artifact.
-
-    Returns a typed physical stage, measured candidate metrics, like-for-like
-    comparisons, and references to immutable source evidence. Malformed or
-    tampered evidence raises PhysicalEvidenceError and never yields improvement.
-    """
+    """Recompute every comparable metric against original routed files."""
     root_arg = Path(artifact_root)
     if root_arg.is_symlink():
         raise PhysicalEvidenceError("Physical evidence root must not be a symlink")
@@ -247,6 +277,8 @@ def ingest_paired_ppa(
         raise PhysicalEvidenceError("Physical comparison must be inside its artifact bundle")
     report = _read_dict(comparison_file)
     pins, hashes, settings = _validate_pins(request, Path(pins_path))
+    profile = get_profile(pins)
+    required_metrics = metrics_for(profile)
     manifest, _ = _validate_bundle(
         request, report, root, pins, hashes, settings, testbench_top, success_marker
     )
@@ -261,14 +293,13 @@ def ingest_paired_ppa(
     if not isinstance(originals, dict):
         raise PhysicalEvidenceError("Missing original physical evidence")
     for label in ("baseline", "candidate"):
-        # The parser requires logs, timing report, netlist, SDC and GDS; missing
-        # files cause an error rather than letting the comparison look successful.
         item = parse_openroad_artifact(
             flow,
             top_module=request.design_context.top_module,
             design_nickname=names[label],
             platform=pins["physical"]["platform"],
             flow_variant=pins["physical"]["flow_variant"],
+            physical_profile=profile,
         )
         for key, current in item["physical_ppa"]["evidence"].items():
             path = Path(current["path"])
@@ -286,6 +317,11 @@ def ingest_paired_ppa(
             originals[label]["physical_ppa"]["status"],
             f"{label} physical status",
         )
+        _match(
+            item["physical_ppa"].get("physical_profile", "single_clock"),
+            profile,
+            f"{label} physical profile",
+        )
         _equal_numeric(
             item["physical_ppa"]["clock_period_ns"],
             pins["physical"]["clock_period_ns"],
@@ -300,10 +336,16 @@ def ingest_paired_ppa(
         artifact_ref(root / "physical-evidence" / "inputs.json"),
         artifact_ref(root / "physical-evidence" / "verification" / "verification.json"),
     ]
+    if profile == COMBINATIONAL_IO:
+        refs.extend(
+            (
+                artifact_ref(root / "physical-evidence" / "cts-compat.json"),
+                artifact_ref(root / "physical-evidence" / "cts-stage.tcl"),
+            )
+        )
     for label in ("baseline", "candidate"):
         for item in parsed[label]["physical_ppa"]["evidence"].values():
             refs.append(artifact_ref(item["path"]))
-    # Do not report physically failing results as a performance improvement.
     if any(parsed[label]["physical_ppa"]["status"] != "PASS" for label in parsed):
         _match(report.get("status"), "FAIL", "paired physical status")
         failed_metrics = report.get("metrics")
@@ -325,11 +367,11 @@ def ingest_paired_ppa(
         )
     _match(report.get("status"), "PASS", "paired physical status")
     source_metrics = report.get("metrics")
-    if not isinstance(source_metrics, dict) or set(source_metrics) != set(METRICS):
+    if not isinstance(source_metrics, dict) or set(source_metrics) != set(required_metrics):
         raise PhysicalEvidenceError("Paired metric list is incomplete or unexpected")
     comparisons = {}
     candidate_metrics = {}
-    for key, (unit, endpoint, method) in METRICS.items():
+    for key, (unit, endpoint, method) in required_metrics.items():
         item = source_metrics[key]
         if not isinstance(item, dict):
             raise PhysicalEvidenceError(f"Missing physical metric: {key}")
@@ -402,7 +444,11 @@ def ingest_paired_ppa(
             status="PASS",
             tool="OpenROAD",
             artifacts=tuple(refs),
-            reason="Paired physical PPA verified; power uses default activity, energy unmeasured",
+            reason=(
+                "Paired combinational virtual-I/O PPA verified; no Fmax/hold reported"
+                if profile == COMBINATIONAL_IO
+                else "Paired physical PPA verified; power uses default activity, energy unmeasured"
+            ),
         ),
         candidate_metrics,
         PPAComparison(metrics=comparisons),

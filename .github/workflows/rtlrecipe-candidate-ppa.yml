@@ -87,6 +87,15 @@ jobs:
           test "$(git -C OpenROAD-flow-scripts rev-parse HEAD)" = "$ORFS_COMMIT"
           docker pull "$ORFS_IMAGE"
 
+      - name: Install profile-gated combinational CTS compatibility
+        run: |
+          uv run --no-sync python -m scripts.physical.combinational_cts \
+            --pins "$PHYSICAL_PINS" \
+            --flow OpenROAD-flow-scripts/flow \
+            --evidence physical-evidence/cts-compat.json
+          cp OpenROAD-flow-scripts/flow/scripts/cts.tcl \
+            physical-evidence/cts-stage.tcl
+
       - name: Stage matched baseline and candidate implementations
         run: |
           uv run --no-sync python -m rtlbaseline.backends.orfs_pair prepare \
@@ -97,15 +106,28 @@ jobs:
           uv run --no-sync python -m scripts.physical.orfs_job inputs-env \
             --inputs physical-evidence/inputs.json --github-env "$GITHUB_ENV"
 
+      - name: Stage mapped-netlist compatibility helper
+        run: |
+          cp scripts/physical/synth_compat.tcl OpenROAD-flow-scripts/flow/rtlrecipe_synth_compat.tcl
+          cp scripts/physical/normalize_mapped_netlist.py OpenROAD-flow-scripts/flow/rtlrecipe_normalize_mapped_netlist.py
+
       - name: Run pinned baseline physical implementation
         working-directory: OpenROAD-flow-scripts/flow
         run: |
-          OR_IMAGE="$ORFS_IMAGE" util/docker_shell make DESIGN_CONFIG="$BASELINE_CONFIG"
+          if [[ "$RTLRECIPE_PHYSICAL_PROFILE" == "combinational_io" ]]; then
+            OR_IMAGE="$ORFS_IMAGE" util/docker_shell make DESIGN_CONFIG="$BASELINE_CONFIG" SCRIPTS_DIR=/work/scripts SYNTH_SCRIPT=/work/rtlrecipe_synth_compat.tcl
+          else
+            OR_IMAGE="$ORFS_IMAGE" util/docker_shell make DESIGN_CONFIG="$BASELINE_CONFIG" SYNTH_SCRIPT=/work/rtlrecipe_synth_compat.tcl
+          fi
 
       - name: Run pinned candidate physical implementation
         working-directory: OpenROAD-flow-scripts/flow
         run: |
-          OR_IMAGE="$ORFS_IMAGE" util/docker_shell make DESIGN_CONFIG="$CANDIDATE_CONFIG"
+          if [[ "$RTLRECIPE_PHYSICAL_PROFILE" == "combinational_io" ]]; then
+            OR_IMAGE="$ORFS_IMAGE" util/docker_shell make DESIGN_CONFIG="$CANDIDATE_CONFIG" SCRIPTS_DIR=/work/scripts SYNTH_SCRIPT=/work/rtlrecipe_synth_compat.tcl
+          else
+            OR_IMAGE="$ORFS_IMAGE" util/docker_shell make DESIGN_CONFIG="$CANDIDATE_CONFIG" SYNTH_SCRIPT=/work/rtlrecipe_synth_compat.tcl
+          fi
 
       - name: Validate paired physical evidence
         run: |

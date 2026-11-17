@@ -1,7 +1,4 @@
-"""Safe GitHub Actions environment exports for design-agnostic paired ORFS jobs.
-
-Only emits validated, single-line env values; does not execute shell commands.
-"""
+"""Validated GitHub Actions environment exports for paired physical jobs."""
 
 from __future__ import annotations
 
@@ -11,6 +8,7 @@ import re
 import tomllib
 from pathlib import Path
 
+from rtlbaseline.backends.physical_profiles import get_profile, validate_sdc
 from scripts.physical.verify_candidate import _repo_path, validate_design_contract
 
 PINNED_IMAGE = re.compile(r"openroad/orfs@sha256:[0-9a-f]{64}\Z")
@@ -30,10 +28,19 @@ def pins_environment(root: Path, manifest: str, pins_file: str) -> dict[str, str
         raise ValueError("ORFS commit/image must be pinned by immutable SHA")
     if platform != "sky130hd":
         raise ValueError("Generic runner currently supports SKY130HD only")
+    profile = get_profile(pins)
+    constrained = root.resolve(strict=True) / pins["design"]["constraints"]
+    validate_sdc(
+        profile,
+        constrained,
+        pins["physical"]["clock_period_ns"],
+        legacy_untyped="profile" not in pins["physical"],
+    )
     return {
         "ORFS_COMMIT": commit,
         "ORFS_IMAGE": image,
         "RTLRECIPE_DESIGN_ID": contract["design_id"],
+        "RTLRECIPE_PHYSICAL_PROFILE": profile,
     }
 
 
