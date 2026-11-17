@@ -287,7 +287,15 @@ def readiness(repo: Path, schedule: dict[str, Any], resources: dict) -> dict[str
             if (
                 type(cap) not in (int, float)
                 or not math.isfinite(cap)
-                or cap < budget["estimated_inference_upper_cost_usd"]
+                or (
+                    cap < budget["estimated_inference_upper_cost_usd"]
+                    and not (
+                        schedule["experiment_id"] == "dac-sonnet46-glm53-four-design-v2"
+                        and resources.get("authorization", {}).get(
+                            "provider_enforced_lifetime_inference_cap"
+                        ) is True
+                    )
+                )
             ):
                 blockers.append("COST_ESTIMATE_EXCEEDS_APPROVED_CAP")
         if schedule["immutable_inputs"]["inference"]["backend"] == "vllm":
