@@ -233,3 +233,40 @@ jobs:
           path: ${{ runner.temp }}/dac-paper-supplement/
           if-no-files-found: warn
           retention-days: 30
+
+  extended-formal-32:
+    name: 32 unique RTL cases on four designs with pinned EQY
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+      - run: uv python install 3.14
+      - run: uv sync --locked --python 3.14 --group dev
+      - name: Install checksum-verified OSS CAD Suite for full diagnostic EQY
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-11-10/oss-cad-suite-linux-x64-20261110.tgz \
+            -o "$RUNNER_TEMP/oss-cad-suite.tgz"
+          echo "9571b5e82a20d7710d3452704644927b0df0068ae7258e944f9fc03b3940bb8f  $RUNNER_TEMP/oss-cad-suite.tgz" \
+            | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/oss-cad-suite.tgz" -C "$RUNNER_TEMP"
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
+          command -v iverilog && command -v vvp && command -v eqy && command -v yosys
+      - name: Execute all 32 preregistered mutations (four hardware designs)
+        run: |
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
+          mkdir -p "$RUNNER_TEMP/dac-extended-32"
+          printf '%s\n' "commit=$GITHUB_SHA" "run_id=$GITHUB_RUN_ID" \
+            > "$RUNNER_TEMP/dac-extended-32/host.txt"
+          uv run --no-sync python -m research.extended_verification_experiment \
+            --repo . --output "$RUNNER_TEMP/dac-extended-32/verification" \
+            --timeout 90 --execute
+      - name: Keep complete check matrix, formal witnesses and provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dac-sonnet-glm-extended-32-eqy
+          path: ${{ runner.temp }}/dac-extended-32/
+          if-no-files-found: warn
+          retention-days: 30
