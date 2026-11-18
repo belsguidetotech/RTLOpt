@@ -58,7 +58,11 @@ def verify_supersession(bundle: Path, design: str, schedule: dict) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle", type=Path, required=True)
-    parser.add_argument("--design", choices=("counter_12", "rtlopt_mac", "rtlopt_alu64", "rtlopt_fsm"), required=True)
+    parser.add_argument(
+        "--design",
+        choices=("counter_12", "rtlopt_mac", "rtlopt_alu64", "rtlopt_fsm"),
+        required=True,
+    )
     parser.add_argument("--plan", type=Path, required=True)
     args = parser.parse_args()
     schedule = build_schedule(Path("."), args.plan)
