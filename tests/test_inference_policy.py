@@ -75,3 +75,12 @@ def test_cli_override_cannot_exceed_profile_ceiling(monkeypatch):
     monkeypatch.setenv("RTLOPT_LLM_MAX_TOKENS", "8192")
     with pytest.raises(ValueError, match="output limit"):
         load_configured_inference_policy("vllm")
+
+
+def test_design_lab_hosted_timeout_policy_limits_paid_requests():
+    policy = load_inference_policy("configs/inference/design_lab_hosted.yaml")
+    assert policy.max_output_tokens == 8192
+    assert policy.continue_after_failure is False
+    assert policy.budgets_for("hypothesis") == (2048,)
+    assert policy.budgets_for("rtl_generation") == (8192,)
+    assert policy.budgets_for("rtl_repair") == (8192,)

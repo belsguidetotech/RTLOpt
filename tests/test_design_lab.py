@@ -219,3 +219,76 @@ def test_physical_summary_uses_authoritative_classifier(monkeypatch):
     assert summary["classification"] == "IMPROVEMENT"
     assert summary["run_id"] == 44233822594
     assert summary["metrics"]["routed_cell_area_um2"]["delta_pct"] == -2.29
+
+
+def test_inference_failure_report_preserves_timeout_and_sha(tmp_path: Path):
+    campaign = tmp_path / "campaign"
+    attempt = campaign / "eb0725d80edc"
+    attempt.mkdir(parents=True)
+    record = {
+        "status": "INFERENCE_FAILED",
+        "candidate_id": attempt.name,
+        "stage": "hypothesis",
+        "error_code": "INFERENCE_ERROR",
+    }
+    receipt = attempt / "inference_failure.json"
+    receipt.write_text(json.dumps(record), encoding="utf-8")
+    ledger = campaign / "design-lab.jsonl"
+    ledger.write_text(
+        json.dumps(
+            {
+                "event": "INFERENCE_FAILED",
+                "attempt_id": attempt.name,
+                "stage": "hypothesis",
+                "error_code": "INFERENCE_ERROR",
+                "evidence_sha256": design_lab.sha256_file(receipt),
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    failure = design_lab._inference_failures(tmp_path)
+    assert len(failure) == 1
+    assert failure[0]["status"] == "RECORDED"
+    assert failure[0]["stage"] == "hypothesis"
+    assert failure[0]["error_code"] == "INFERENCE_ERROR"
+    receipt.write_text(receipt.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    with pytest.raises(ValueError, match="ledger/evidence mismatch"):
+        design_lab._inference_failures(tmp_path)
+
+
+def test_orphaned_inference_failure_is_explicitly_unrecorded(tmp_path: Path):
+    attempt = tmp_path / "campaign" / "eb0725d80edc"
+    attempt.mkdir(parents=True)
+    (attempt / "inference_failure.json").write_text(
+        json.dumps(
+            {
+                "status": "INFERENCE_FAILED",
+                "candidate_id": attempt.name,
+                "stage": "hypothesis",
+                "error_code": "INFERENCE_ERROR",
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert design_lab._inference_failures(tmp_path)[0]["status"] == "UNRECORDED"
+
+
+def test_inference_failure_ledger_without_receipt_is_rejected(tmp_path: Path):
+    root = tmp_path / "campaign"
+    root.mkdir()
+    (root / "design-lab.jsonl").write_text(
+        json.dumps(
+            {
+                "event": "INFERENCE_FAILED",
+                "attempt_id": "eb0725d80edc",
+                "stage": "hypothesis",
+                "error_code": "INFERENCE_ERROR",
+                "evidence_sha256": "0" * 64,
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="Missing Designer inference failure evidence"):
+        design_lab._inference_failures(tmp_path)

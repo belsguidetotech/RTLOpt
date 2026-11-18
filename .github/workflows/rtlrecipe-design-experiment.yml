@@ -73,6 +73,7 @@ jobs:
       RTLOPT_LLM_MAX_TOKENS: "8192"
       RTLOPT_LLM_HYPOTHESIS_MAX_TOKENS: "2048"
       RTLOPT_LLM_TIMEOUT: "300"
+      RTLOPT_INFERENCE_POLICY: configs/inference/design_lab_hosted.yaml
       RTLOPT_LEARNER_MODEL: z-ai/glm-5.3
       RTLOPT_LEARNER_BASE_URL: https://openrouter.ai/api/v1
       RTLOPT_LEARNER_OPENROUTER_PROVIDER: wafer/us

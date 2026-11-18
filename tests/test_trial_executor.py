@@ -739,6 +739,7 @@ def test_generation_recovery_requires_complete_hash_bound_provenance(tmp_path):
 
 
 def test_live_glm_reflection_and_resume_use_one_metered_call(tmp_path, monkeypatch):
+    monkeypatch.setenv("RTLOPT_LEARNER_API_KEY", "test-only-key")
     store = executor.TrialStore(tmp_path / "results", task(arm="local_feedback"), "b" * 64)
     ops = SyntheticOperations(tmp_path, store)
     root = store.root / "work" / store.task["trial_id"] / "a01"
