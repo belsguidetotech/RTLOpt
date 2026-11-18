@@ -99,7 +99,7 @@ jobs:
               [[ "$SUPERSEDES_RUN" =~ ^[0-9]+$ ]] || exit 1
               OLD_PATH="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SUPERSEDES_RUN" --jq .path)"
               OLD_STATUS="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SUPERSEDES_RUN" --jq .status)"
-              [[ "$OLD_PATH" == ".github/workflows/dac-exp-d.yml" && "$OLD_STATUS" == "completed" ]] || {
+              [[ "$OLD_PATH" == .github/workflows/dac-exp-d.yml* && "$OLD_STATUS" == "completed" ]] || {
                 echo 'Superseded run must be the completed original Study D workflow'; exit 1;
               }
               mkdir -p "$RUNNER_TEMP/previous-$DESIGN" ".dac-exp-d/$DESIGN"
