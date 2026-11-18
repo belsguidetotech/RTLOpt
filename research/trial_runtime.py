@@ -792,6 +792,18 @@ def execute_trials(repo, output, schedule, resources, *, selected_design=None):
             invalid["status"] = "INVALID_EVIDENCE"
             projection(output / "trials" / f"{task['trial_id']}.json", invalid)
             continue
+        if resources.get("authorization", {}).get("budget_mode") == "per_design_guard":
+            from research.design_spend_guard import DesignSpendGuard
+
+            design_count = len(schedule["immutable_inputs"]["benchmarks"])
+            guard = DesignSpendGuard(
+                output,
+                cap_usd=resources["authorization"]["max_inference_usd"] / design_count,
+                pricing=resources["pricing"],
+            )
+            # Each design job has a separate output root; its nine trials
+            # therefore share exactly one fixed allocation.
+            store.spend_guard = guard
         config_hash = _hash(_canonical(resources))
         operations = LiveOperations(
             repo,

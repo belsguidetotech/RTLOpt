@@ -324,6 +324,25 @@ def test_fixed_price_requires_contractual_max_not_estimate(tmp_path, monkeypatch
     result = tomllib.loads(out.read_text())
     assert result["authorization"]["max_total_usd"] == 10.0
     assert result["authorization"]["contractual_all_inclusive_max_usd_per_trial"] == 0.03
+    # The conservative full-cohort allocation exceeds $10 at real token rates,
+    # but incremental admission is valid when the shared guard is enabled.
+    auth.pop("contractual_all_inclusive_max_usd_per_trial")
+    auth.pop("contractual_price_verified")
+    auth.pop("contract_includes_inference_retries_and_physical")
+    auth["budget_mode"] = "per_design_guard"
+    variable_out = tmp_path / "guarded.toml"
+    accepted = live_resources.prepare(
+        tmp_path,
+        PLAN,
+        payload,
+        variable_out,
+        repo_name="belsguidetotech/RTLOpt",
+        require_keys=False,
+    )
+    assert accepted["per_design_cap_usd"] == 2.5
+    assert tomllib.loads(variable_out.read_text())["authorization"]["budget_mode"] == (
+        "per_design_guard"
+    )
 
 
 def test_fixed_price_approvals_still_require_original_d_cohort_attestations():

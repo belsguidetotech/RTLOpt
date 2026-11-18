@@ -115,6 +115,32 @@ branch. Each job has a 350-minute limit; if its nine trials need more time,
 resume its retained receipts in another job rather than extending the study's
 budgets. Do not dispatch the shared A/live workflow for D.
 
+## $10 incremental admission with published model prices
+
+For an explicitly approved $10 inference budget and **zero separately billed**
+physical execution cost, the `authorization` object can specify
+`"budget_mode": "per_design_guard"`. Keep actual, independently verified
+provider input and output prices in `pricing`; these are also OpenRouter
+provider `max_price` ceilings and must not be replaced with $0.01 placeholders.
+
+The four serialized design jobs each receive a non-transferable quarter
+of the maximum inference spend ($2.50 if authorized at $10). Every new
+model request reserves worst-case estimated input/output charges at the
+approved rates before dispatch. Only a valid provider-reported actual USD
+cost releases unused reservation. Unknown, interrupted and failed requests
+retain the entire reservation, and a design stops before its fixed share
+is exceeded. If actual provider billing differs from those upper-bound
+rates, external billing still needs reconciliation; this application
+cannot control provider billing outside of its HTTP requests.
+
+The full-cohort conservative token allocation may be larger than $10;
+incremental admission does **not** promise all 36 trials will complete.
+Budget-exhausted trials remain incomplete and must be reported as such.
+Do not use this option if physical PPA incurs separate charges, or if
+the chosen OpenRouter provider route charges more than the verified
+per-million-token maxima. Candidate publication, trial identity, physical
+scoring permissions and frozen preregistration rules remain unchanged.
+
 ## Optional fixed-price contract admission (no estimate bypass)
 
 The separate D authorization can use a **binding provider/operator contract** for a

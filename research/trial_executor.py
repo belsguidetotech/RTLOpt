@@ -301,10 +301,22 @@ def readiness(repo: Path, schedule: dict[str, Any], resources: dict) -> dict[str
                 and type(approval.get("max_remote_physical_usd")) in (int, float)
                 and cap + approval["max_remote_physical_usd"] <= approval["max_total_usd"]
             )
-            if not is_contract and (
-                type(cap) not in (int, float)
-                or not math.isfinite(cap)
-                or cap < budget["estimated_inference_upper_cost_usd"]
+            guard_mode = (
+                approval.get("budget_mode") == "per_design_guard"
+                and schedule["experiment_id"] == "dac-sonnet46-glm53-four-design-v2"
+                and type(cap) in (float, int)
+                and math.isfinite(cap)
+                and cap > 0
+                and approval.get("max_remote_physical_usd") == 0
+            )
+            if (
+                not is_contract
+                and not guard_mode
+                and (
+                    type(cap) not in (int, float)
+                    or not math.isfinite(cap)
+                    or cap < budget["estimated_inference_upper_cost_usd"]
+                )
             ):
                 blockers.append("COST_ESTIMATE_EXCEEDS_APPROVED_CAP")
         if schedule["immutable_inputs"]["inference"]["backend"] == "vllm":
@@ -332,6 +344,7 @@ class TrialStore:
         self.root, self.task, self.fingerprint = root, task, fingerprint
         self.path = root / "raw/executor" / task["trial_id"] / "events.jsonl"
         self.events: list[dict] = []
+        self.spend_guard = None
         self._reload()
 
     def _reload(self) -> None:
@@ -460,6 +473,15 @@ class TrialStore:
             raise ExecutionError("Model-call/token allocation budget exhausted")
         if role not in {"designer", "learner"}:
             raise ExecutionError("Unknown inference role")
+        reserved_cost = None
+        if self.spend_guard is not None:
+            from research.design_spend_guard import SpendLimitError
+
+            reserved_cost = self.spend_guard.reservation(role, prompt_bytes, max_tokens)
+            try:
+                self.spend_guard.check(reserved_cost)
+            except SpendLimitError as exc:
+                raise ExecutionError(str(exc)) from exc
         number = len(calls) + 1
         self.append(
             "MODEL_CALL_RESERVED",
@@ -468,6 +490,7 @@ class TrialStore:
             model=model,
             allocated_tokens=reservation,
             max_output_tokens=max_tokens,
+            **({"reserved_cost_usd": reserved_cost} if reserved_cost is not None else {}),
             **({"require_openrouter_cost_basis": True} if require_openrouter_cost_basis else {}),
         )
         return number
