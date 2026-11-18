@@ -1,8 +1,8 @@
 """No-spend contract checks for the generic RTLRecipe design experiment."""
 
-from pathlib import Path
 import csv
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -10,9 +10,7 @@ from research import design_lab
 
 
 def test_existing_mac_manifest_has_real_testbench_and_physical_pins():
-    config = design_lab._config(
-        design_lab.REPO / "benchmarks/open_source/rtlopt/mac/design.toml"
-    )
+    config = design_lab._config(design_lab.REPO / "benchmarks/open_source/rtlopt/mac/design.toml")
     assert config["design_id"] == "rtlopt_mac"
     assert config["testbench_top"] == "rtlopt_mac_tb"
     assert config["success_marker"] == "RTLRECIPE_MAC_PASS"

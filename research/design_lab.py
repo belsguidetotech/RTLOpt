@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import re
 import shutil
@@ -21,8 +20,8 @@ from pathlib import Path
 import yaml
 
 from agents.context import sha256_file
-from agents.schemas import EvaluationResult
 from agents.physical_selection import classify_physical_evaluation
+from agents.schemas import EvaluationResult
 from research.offline_reference_baselines import BENCHES
 from rtlbaseline.config import load_design
 from rtlbaseline.runner import run_baseline
@@ -46,8 +45,12 @@ def _write(path: Path, obj: object) -> None:
 
 def _allowed(path: Path) -> Path:
     resolved = path.resolve(strict=True)
-    if not resolved.is_file() or path.is_symlink() or not any(
-        resolved.is_relative_to(REPO / folder) for folder in ("benchmarks", "submissions")
+    if (
+        not resolved.is_file()
+        or path.is_symlink()
+        or not any(
+            resolved.is_relative_to(REPO / folder) for folder in ("benchmarks", "submissions")
+        )
     ):
         raise ValueError("Manifest must be a committed file in benchmarks/ or submissions/")
     return resolved
@@ -112,33 +115,53 @@ def prepare(manifest: Path, run_dir: Path) -> None:
         success_marker=identity["success_marker"],
         output_dir=run_dir / "baseline",
     )
-    status = [report[key]["status"] for key in ("compilation", "functional_validation", "generic_synthesis")]
+    status = [
+        report[key]["status"]
+        for key in ("compilation", "functional_validation", "generic_synthesis")
+    ]
     _write(
         run_dir / "baseline_admission.json",
-        {"status": "PASS" if status == ["PASS"] * 3 else "FAIL",
-         "stages": status, "report": str(path), "report_sha256": sha256_file(path)},
+        {
+            "status": "PASS" if status == ["PASS"] * 3 else "FAIL",
+            "stages": status,
+            "report": str(path),
+            "report_sha256": sha256_file(path),
+        },
     )
     if any(item != "PASS" for item in status):
         raise RuntimeError(f"Golden baseline did not pass compile/simulation/synthesis: {status}")
 
 
-def execute(run_dir: Path, max_iterations: int, mode: str, learner_mode: str,
-            physical_branch: str | None, physical_approved: bool) -> int:
+def execute(
+    run_dir: Path,
+    max_iterations: int,
+    mode: str,
+    learner_mode: str,
+    physical_branch: str | None,
+    physical_approved: bool,
+) -> int:
     run_dir = run_dir.resolve(strict=True)
     identity = json.loads((run_dir / "input.json").read_text())
     admission = json.loads((run_dir / "baseline_admission.json").read_text())
     if admission["status"] != "PASS":
         raise ValueError("Cannot optimize an unverified golden baseline")
-    if any(not Path(p).is_file() or sha256_file(Path(p)) != h for p, h in identity["files"].items()):
+    if any(
+        not Path(p).is_file() or sha256_file(Path(p)) != h for p, h in identity["files"].items()
+    ):
         raise ValueError("Frozen design/spec/testbench/constraints/pins changed")
     if not 1 <= max_iterations <= 5:
         raise ValueError("Exploratory run permits 1 to 5 attempts")
-    if mode not in {"none", "local", "physical"} or learner_mode not in {"deterministic", "reflective"}:
+    if mode not in {"none", "local", "physical"} or learner_mode not in {
+        "deterministic",
+        "reflective",
+    }:
         raise ValueError("Invalid feedback or Learner mode")
     if mode == "physical":
         if not physical_approved or not identity["physical_pins"]:
             raise ValueError("Physical work needs explicit approval and pinned ORFS configuration")
-        if not physical_branch or not re.fullmatch(r"physical/[A-Za-z0-9._/-]{1,110}", physical_branch):
+        if not physical_branch or not re.fullmatch(
+            r"physical/[A-Za-z0-9._/-]{1,110}", physical_branch
+        ):
             raise ValueError("Physical branch must be a pre-existing physical/... branch")
         if ".." in physical_branch or "//" in physical_branch:
             raise ValueError("Invalid physical branch")
@@ -153,39 +176,71 @@ def execute(run_dir: Path, max_iterations: int, mode: str, learner_mode: str,
     if learner_mode == "reflective" and not __import__("os").environ.get("RTLOPT_LEARNER_API_KEY"):
         raise ValueError("Missing RTLOPT_LEARNER_API_KEY")
     command = [
-        sys.executable, "-m", "agents.run_campaign",
-        "--manifest", identity["manifest"],
-        "--baseline-report", str(run_dir / "baseline/baseline_report.json"),
-        "--output-dir", str(run_dir / "campaign"),
-        "--testbench-top", identity["testbench_top"],
-        "--success-marker", identity["success_marker"],
-        "--campaign-id", "design-lab",
-        "--max-iterations", str(max_iterations),
-        "--feedback-mode", mode,
-        "--learner-mode", learner_mode,
+        sys.executable,
+        "-m",
+        "agents.run_campaign",
+        "--manifest",
+        identity["manifest"],
+        "--baseline-report",
+        str(run_dir / "baseline/baseline_report.json"),
+        "--output-dir",
+        str(run_dir / "campaign"),
+        "--testbench-top",
+        identity["testbench_top"],
+        "--success-marker",
+        identity["success_marker"],
+        "--campaign-id",
+        "design-lab",
+        "--max-iterations",
+        str(max_iterations),
+        "--feedback-mode",
+        mode,
+        "--learner-mode",
+        learner_mode,
         "--reject-cosmetic-duplicates",
     ]
     if mode == "physical":
-        command.extend([
-            "--physical-auto", "--physical-allow-git-push",
-            "--physical-github-repo", "belsguidetotech/RTLOpt",
-            "--physical-branch", physical_branch,
-            "--physical-pins", identity["physical_pins"],
-            "--physical-workflow", "rtlrecipe-candidate-ppa.yml",
-            "--physical-artifact-dir", str(run_dir / "physical"),
-        ])
+        command.extend(
+            [
+                "--physical-auto",
+                "--physical-allow-git-push",
+                "--physical-github-repo",
+                "belsguidetotech/RTLOpt",
+                "--physical-branch",
+                physical_branch,
+                "--physical-pins",
+                identity["physical_pins"],
+                "--physical-workflow",
+                "rtlrecipe-candidate-ppa.yml",
+                "--physical-artifact-dir",
+                str(run_dir / "physical"),
+            ]
+        )
     command.append("--execute")
     completed = subprocess.run(command, cwd=REPO, check=False)
-    _write(run_dir / "agent_exit.json", {"returncode": completed.returncode,
-        "mode": mode, "learner_mode": learner_mode, "iterations_ceiling": max_iterations})
+    _write(
+        run_dir / "agent_exit.json",
+        {
+            "returncode": completed.returncode,
+            "mode": mode,
+            "learner_mode": learner_mode,
+            "iterations_ceiling": max_iterations,
+        },
+    )
     return completed.returncode
 
 
 def _stage(record: dict, stage: str) -> tuple[str, str]:
     state = record.get("stages", {}).get(stage) or {}
     outcome = state.get("status", "NOT_RUN")
-    mapped = {"PASS": "PASS", "FAIL": "FAIL", "NOT_RUN": "NOT_RUN",
-              "ERROR": "UNAVAILABLE", "TIMEOUT": "UNAVAILABLE", "INCONCLUSIVE": "UNAVAILABLE"}
+    mapped = {
+        "PASS": "PASS",
+        "FAIL": "FAIL",
+        "NOT_RUN": "NOT_RUN",
+        "ERROR": "UNAVAILABLE",
+        "TIMEOUT": "UNAVAILABLE",
+        "INCONCLUSIVE": "UNAVAILABLE",
+    }
     return mapped.get(outcome, "UNAVAILABLE"), str(state.get("reason") or outcome)
 
 
@@ -196,22 +251,34 @@ def _checks(record: dict | None, has_constraints: bool) -> dict[str, tuple[str, 
     formal = record.get("formal_equivalence") or {}
     formal_state = formal.get("status", "NOT_RUN")
     formal_check = (
-        "PASS" if formal_state == "PROVED" else
-        "FAIL" if formal_state == "FAIL" else
-        "NOT_RUN" if formal_state == "NOT_RUN" else "UNAVAILABLE"
+        "PASS"
+        if formal_state == "PROVED"
+        else "FAIL"
+        if formal_state == "FAIL"
+        else "NOT_RUN"
+        if formal_state == "NOT_RUN"
+        else "UNAVAILABLE"
     )
     baseline_ok, _ = _stage(record, "input_validation")
     checks = {
-        "T1.C1": (baseline_ok if has_constraints else "UNAVAILABLE",
-                  "Frozen interface and inputs" if has_constraints else "No explicit constraint file in design manifest"),
+        "T1.C1": (
+            baseline_ok if has_constraints else "UNAVAILABLE",
+            "Frozen interface and inputs"
+            if has_constraints
+            else "No explicit constraint file in design manifest",
+        ),
         "T2.C2": _stage(record, "compilation"),
-        "T2.C3": ("UNAVAILABLE", "Separate structural lint report is not attached to this campaign"),
+        "T2.C3": (
+            "UNAVAILABLE",
+            "Separate structural lint report is not attached to this campaign",
+        ),
         "T3.C4": _stage(record, "functional_simulation"),
         "T3.C5": ("UNAVAILABLE", "Dedicated assertions and coverage are not configured"),
         "T4.C6": (formal_check, str(formal.get("reason") or formal_state)),
         "T5.C7": _stage(record, "generic_synthesis"),
         "T5.C8": _stage(record, "technology_mapping")
-                 if "technology_mapping" in stages else ("UNAVAILABLE", "No matched Liberty mapping run"),
+        if "technology_mapping" in stages
+        else ("UNAVAILABLE", "No matched Liberty mapping run"),
         "T6.C9": ("NOT_RUN", "No matched post-route timing evidence"),
         "T6.C10": ("UNAVAILABLE", "Routed completion does not prove explicit DRC"),
         "T7.C11": ("NOT_RUN", "No matched power estimate"),
@@ -224,17 +291,25 @@ def _checks(record: dict | None, has_constraints: bool) -> dict[str, tuple[str, 
     if physical.get("status") == "PASS":
         wns = metrics.get("setup_wns_ns") or {}
         if wns.get("status") == "MEASURED" and isinstance(wns.get("value"), (float, int)):
-            checks["T6.C9"] = ("PASS" if wns["value"] >= 0 else "FAIL",
-                               f"Observed routed setup WNS: {wns['value']} ns")
+            checks["T6.C9"] = (
+                "PASS" if wns["value"] >= 0 else "FAIL",
+                f"Observed routed setup WNS: {wns['value']} ns",
+            )
         power = metrics.get("power_mw") or {}
         if power.get("status") == "MEASURED" and isinstance(power.get("value"), (float, int)):
-            checks["T7.C11"] = ("PASS", "Paired routed power estimate recorded; check analysis activity basis")
+            checks["T7.C11"] = (
+                "PASS",
+                "Paired routed power estimate recorded; check analysis activity basis",
+            )
         if formal_state == "PROVED":
             try:
                 selection = classify_physical_evaluation(EvaluationResult.model_validate(record))
                 checks["T8.C14"] = (
-                    "PASS" if selection.status == "IMPROVEMENT" else
-                    "FAIL" if selection.status in {"NO_GAIN", "TRADEOFF"} else "UNAVAILABLE",
+                    "PASS"
+                    if selection.status == "IMPROVEMENT"
+                    else "FAIL"
+                    if selection.status in {"NO_GAIN", "TRADEOFF"}
+                    else "UNAVAILABLE",
                     f"Independently evaluated classification: {selection.status}",
                 )
             except (ValueError, TypeError, KeyError) as exc:
@@ -246,8 +321,11 @@ def export_report(run_dir: Path) -> None:
     run_dir = run_dir.resolve(strict=True)
     identity = json.loads((run_dir / "input.json").read_text())
     protocol = yaml.safe_load(PROTOCOL.read_text())
-    items = [(family["id"], check["id"], check["name"])
-             for family in protocol["families"] for check in family["checks"]]
+    items = [
+        (family["id"], check["id"], check["name"])
+        for family in protocol["families"]
+        for check in family["checks"]
+    ]
     if len(items) != 14 or len({c for _, c, _ in items}) != 14:
         raise ValueError("The authoritative 14-check protocol has changed")
     candidates: list[dict] = []
@@ -262,69 +340,109 @@ def export_report(run_dir: Path) -> None:
         learning = []
         for path in sorted(root.glob("learning/*/learning.json")):
             raw = json.loads(path.read_text())
-            learning.append({
-                "path": str(path), "sha256": sha256_file(path),
-                "next_action": raw.get("next_action"),
-                "finding": raw.get("finding"),
-                "feedback_for_designer": raw.get("feedback_for_designer"),
-                "evaluation_id": raw.get("evaluation_id"),
-            })
-        candidates.append({
-            "candidate_id": p.get("candidate_id"),
-            "candidate_rtl": p.get("rtl_path"),
-            "rtl_sha256": p.get("candidate_sha256"),
-            "hypothesis": p.get("hypothesis"),
-            "proposal_sha256": sha256_file(proposal),
-            "evaluation_path": str(evaluations[-1][1]) if evaluations else None,
-            "evaluation": evaluations[-1][2] if evaluations else None,
-            "learning": learning,
-        })
+            learning.append(
+                {
+                    "path": str(path),
+                    "sha256": sha256_file(path),
+                    "next_action": raw.get("next_action"),
+                    "finding": raw.get("finding"),
+                    "feedback_for_designer": raw.get("feedback_for_designer"),
+                    "evaluation_id": raw.get("evaluation_id"),
+                }
+            )
+        candidates.append(
+            {
+                "candidate_id": p.get("candidate_id"),
+                "candidate_rtl": p.get("rtl_path"),
+                "rtl_sha256": p.get("candidate_sha256"),
+                "hypothesis": p.get("hypothesis"),
+                "proposal_sha256": sha256_file(proposal),
+                "evaluation_path": str(evaluations[-1][1]) if evaluations else None,
+                "evaluation": evaluations[-1][2] if evaluations else None,
+                "learning": learning,
+            }
+        )
     rows = []
     for candidate in candidates or [None]:
-        checks = _checks(candidate["evaluation"], identity["constraints_provided"]) if candidate else {}
+        checks = (
+            _checks(candidate["evaluation"], identity["constraints_provided"]) if candidate else {}
+        )
         for family, check, name in items:
             state, reason = checks.get(check, ("NOT_RUN", "No generated candidate evaluated"))
-            rows.append({
-                "candidate_id": candidate["candidate_id"] if candidate else "NO_CANDIDATE",
-                "family": family, "check_id": check, "name": name,
-                "status": state, "reason": reason,
-                "evaluation_path": candidate["evaluation_path"] if candidate else "",
-            })
+            rows.append(
+                {
+                    "candidate_id": candidate["candidate_id"] if candidate else "NO_CANDIDATE",
+                    "family": family,
+                    "check_id": check,
+                    "name": name,
+                    "status": state,
+                    "reason": reason,
+                    "evaluation_path": candidate["evaluation_path"] if candidate else "",
+                }
+            )
     out = run_dir / "exports"
     out.mkdir(exist_ok=True)
     with (out / "checks.csv").open("x", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    summary = [{
-        "candidate_id": c["candidate_id"],
-        "candidate_rtl": c["candidate_rtl"],
-        "rtl_sha256": c["rtl_sha256"],
-        "hypothesis": c["hypothesis"],
-        "evaluation_path": c["evaluation_path"],
-        "evaluation_status": c["evaluation"].get("overall_status") if c["evaluation"] else "NOT_RUN",
-        "learning": c["learning"],
-    } for c in candidates]
-    _write(out / "report.json", {
-        "kind": "EXPLORATORY_DESIGN_LAB_NOT_PREREGISTERED_DAC_TRIAL",
-        "design": identity, "candidates": summary, "checks": rows,
-        "baseline_admission": json.loads((run_dir / "baseline_admission.json").read_text())
-            if (run_dir / "baseline_admission.json").exists() else None,
-    })
+    summary = [
+        {
+            "candidate_id": c["candidate_id"],
+            "candidate_rtl": c["candidate_rtl"],
+            "rtl_sha256": c["rtl_sha256"],
+            "hypothesis": c["hypothesis"],
+            "evaluation_path": c["evaluation_path"],
+            "evaluation_status": c["evaluation"].get("overall_status")
+            if c["evaluation"]
+            else "NOT_RUN",
+            "learning": c["learning"],
+        }
+        for c in candidates
+    ]
+    _write(
+        out / "report.json",
+        {
+            "kind": "EXPLORATORY_DESIGN_LAB_NOT_PREREGISTERED_DAC_TRIAL",
+            "design": identity,
+            "candidates": summary,
+            "checks": rows,
+            "baseline_admission": json.loads((run_dir / "baseline_admission.json").read_text())
+            if (run_dir / "baseline_admission.json").exists()
+            else None,
+        },
+    )
     lines = [
-        f"# RTLRecipe design experiment — {identity['design_id']}", "",
+        f"# RTLRecipe design experiment — {identity['design_id']}",
+        "",
         "Exploratory workflow: **not** an independently preregistered DAC A/D trial.",
         "Unavailable/Not Run checks are **not** passes. Estimated power is not measured energy.",
-        "", f"Baseline: `{run_dir / 'baseline/baseline_report.json'}`", "",
-        "## New RTL candidates", "",
+        "",
+        f"Baseline: `{run_dir / 'baseline/baseline_report.json'}`",
+        "",
+        "## New RTL candidates",
+        "",
     ]
     if not summary:
         lines.append("No candidate produced. Model inference may be disabled or blocked.")
     for c in summary:
-        lines.extend([f"### {c['candidate_id']}", f"RTL: `{c['candidate_rtl']}`",
-                      f"Evaluation: **{c['evaluation_status']}**", f"Hypothesis: {c['hypothesis']}", ""])
-    lines.extend(["## Fourteen verification checks", "",
-                  "| Candidate | Check | Status | Reason |", "|---|---|---|---|"])
+        lines.extend(
+            [
+                f"### {c['candidate_id']}",
+                f"RTL: `{c['candidate_rtl']}`",
+                f"Evaluation: **{c['evaluation_status']}**",
+                f"Hypothesis: {c['hypothesis']}",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            "## Fourteen verification checks",
+            "",
+            "| Candidate | Check | Status | Reason |",
+            "|---|---|---|---|",
+        ]
+    )
     for r in rows:
         clean = str(r["reason"]).replace("|", "/").replace("\n", " ")
         lines.append(f"| {r['candidate_id']} | {r['check_id']} | {r['status']} | {clean} |")
@@ -334,18 +452,28 @@ def export_report(run_dir: Path) -> None:
         if not c["learning"]:
             lines.append("No Learner record attached.")
         for item in c["learning"]:
-            lines.extend([f"- Next action: **{item['next_action']}**",
-                          f"- Finding: {item['finding']}", f"- Feedback: {item['feedback_for_designer']}",
-                          f"- Evidence: `{item['path']}`"])
+            lines.extend(
+                [
+                    f"- Next action: **{item['next_action']}**",
+                    f"- Finding: {item['finding']}",
+                    f"- Feedback: {item['feedback_for_designer']}",
+                    f"- Evidence: `{item['path']}`",
+                ]
+            )
         lines.append("")
     (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    diagram = ["flowchart LR", '  Input["Golden RTL / spec / constraints"] --> Baseline["Frozen baseline"]']
+    diagram = [
+        "flowchart LR",
+        '  Input["Golden RTL / spec / constraints"] --> Baseline["Frozen baseline"]',
+    ]
     for i, item in enumerate(summary):
-        diagram.extend([
-            f'  Baseline --> D{i}["Designer candidate {i + 1}"]',
-            f'  D{i} --> E{i}["Evaluator: {item["evaluation_status"]}"]',
-            f'  E{i} --> L{i}["Learner evidence / next action"]',
-        ])
+        diagram.extend(
+            [
+                f'  Baseline --> D{i}["Designer candidate {i + 1}"]',
+                f'  D{i} --> E{i}["Evaluator: {item["evaluation_status"]}"]',
+                f'  E{i} --> L{i}["Learner evidence / next action"]',
+            ]
+        )
         if i + 1 < len(summary):
             diagram.append(f"  L{i} --> D{i + 1}")
     if not summary:
@@ -365,7 +493,9 @@ def main() -> int:
     run.add_argument("--run-dir", required=True, type=Path)
     run.add_argument("--max-iterations", type=int, default=1)
     run.add_argument("--feedback-mode", choices=["none", "local", "physical"], default="local")
-    run.add_argument("--learner-mode", choices=["deterministic", "reflective"], default="deterministic")
+    run.add_argument(
+        "--learner-mode", choices=["deterministic", "reflective"], default="deterministic"
+    )
     run.add_argument("--physical-branch")
     run.add_argument("--physical-approved", action="store_true")
     report = actions.add_parser("report")
@@ -375,8 +505,14 @@ def main() -> int:
         prepare(args.manifest, args.run_dir)
         return 0
     if args.action == "execute":
-        return execute(args.run_dir, args.max_iterations, args.feedback_mode,
-                       args.learner_mode, args.physical_branch, args.physical_approved)
+        return execute(
+            args.run_dir,
+            args.max_iterations,
+            args.feedback_mode,
+            args.learner_mode,
+            args.physical_branch,
+            args.physical_approved,
+        )
     export_report(args.run_dir)
     return 0
 
