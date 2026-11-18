@@ -166,6 +166,49 @@ any higher ceiling; the workflow does not raise one silently.
 The original workflow, preregistered treatment arms, seeds, and paired PPA
 measurement protocol are unchanged.
 
+## One-trial canary followed by exact-source continuation
+
+Before committing the full 36-trial live run, use the **same**
+`.github/workflows/dac-exp-d-sequential.yml` with `canary_only=true`.
+This executes **only the Counter12 local_feedback trial at seed 11** and dry-freezes the other
+three design bundles without paying for their model calls. The canary's success
+requires audited Claude and GLM usage/cost **and at least one real paired
+physical PPA scoring run**; a generation without verified physical scoring is not proof
+of the full EDA path. Failed canaries retain their evidence and never silently
+retry uncertain inference or physical effects.
+
+After reviewing the canary, continue by using `resume_run_id` and the same
+workflow source SHA (do not merge code changes between canary and resume).
+The continued run restores the immutable artifacts and spends against the
+original guarded per-design ledgers. Do **not** set both `resume_run_id`
+and `supersedes_run_id` on continuation.
+
+```bash
+# Only after the supersession verifier PR has merged and authorization is reviewed.
+gh workflow run dac-exp-d-sequential.yml \
+  --repo belsguidetotech/RTLOpt --ref main \
+  -f execute=true -f canary_only=true \
+  -f authorization_json="$(cat d-authorization.json)" \
+  -f supersedes_run_id=44215898752
+
+# Inspect the completed canary's actual run ID and artifacts before continuing.
+gh run list --repo belsguidetotech/RTLOpt \
+  --workflow dac-exp-d-sequential.yml --limit 3
+
+# Once the local-feedback Counter12 trial has independently verified
+# Designer -> evaluation -> paired PPA evidence and audited cost:
+CANARY_RUN=REPLACE_WITH_VERIFIED_CANARY_RUN_ID
+gh workflow run dac-exp-d-sequential.yml \
+  --repo belsguidetotech/RTLOpt --ref main \
+  -f execute=true -f canary_only=false \
+  -f authorization_json="$(cat d-authorization.json)" \
+  -f resume_run_id="$CANARY_RUN"
+```
+
+If the canary fails, **do not** launch the full cohort. Inspect the failed
+trial's model error and physical receipts, reconcile any ambiguous paid
+effects, and correct the root cause before any further inference.
+
 ## $10 incremental admission with published model prices
 
 For an explicitly approved $10 inference budget and **zero separately billed**

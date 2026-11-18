@@ -49,6 +49,17 @@ def audited(row: dict) -> bool:
     )
 
 
+def _learner_called(row: dict) -> bool:
+    learner = row.get("role_usage", {}).get("learner")
+    return (
+        isinstance(learner, dict)
+        and type(learner.get("calls")) is int
+        and learner["calls"] > 0
+        and type(learner.get("tokens")) is int
+        and learner["tokens"] > 0
+    )
+
+
 def report(output: Path, tasks: list[dict], guard: DesignSpendGuard) -> dict:
     rows = []
     evidence = []
@@ -84,7 +95,26 @@ def report(output: Path, tasks: list[dict], guard: DesignSpendGuard) -> dict:
     return summary
 
 
-def run(repo: Path, plan: Path, output: Path, resource_path: Path, design: str) -> dict:
+def run(
+    repo: Path,
+    plan: Path,
+    output: Path,
+    resource_path: Path,
+    design: str,
+    *,
+    max_trials: int = 9,
+    canary_arm: str | None = None,
+    require_physical_canary: bool = False,
+    require_learner_canary: bool = False,
+) -> dict:
+    if max_trials not in (1, 9):
+        raise ExecutionError("Sequential limit must be 1 (canary) or 9 (full design)")
+    if canary_arm is not None and (
+        max_trials != 1 or canary_arm not in ("single_shot", "local_feedback", "physical_feedback")
+    ):
+        raise ExecutionError("A named canary arm requires exactly one trial")
+    if (require_physical_canary or require_learner_canary) and max_trials != 1:
+        raise ExecutionError("Canary stage checks require exactly one trial")
     resources = tomllib.loads(resource_path.read_text())
     approval = resources.get("authorization", {})
     if approval.get("budget_mode") != "per_design_guard":
@@ -106,11 +136,22 @@ def run(repo: Path, plan: Path, output: Path, resource_path: Path, design: str) 
         cap_usd=approval["max_inference_usd"] / len(designs),
         pricing=resources["pricing"],
     )
-    for i, task in enumerate(tasks, 1):
+    selected_tasks = tasks[:max_trials]
+    if canary_arm is not None:
+        selected_tasks = [
+            task for task in tasks if task["arm"] == canary_arm and task["seed_requested"] == 11
+        ]
+        if len(selected_tasks) != 1:
+            raise ExecutionError("Selected canary arm/seed is missing or duplicated")
+    for i, task in enumerate(selected_tasks, 1):
         trial_path = output / "trials" / f"{task['trial_id']}.json"
         prior = read(trial_path) if trial_path.exists() else {}
         # Resume successful trials from their verified receipts without paid repeats.
         if audited(prior):
+            if require_physical_canary and not prior.get("physical_scoring_runs"):
+                raise ExecutionError("Canary lacks paired PPA scoring; inspect the preserved trial")
+            if require_learner_canary and not _learner_called(prior):
+                raise ExecutionError("Canary lacks metered GLM Learner evidence")
             print(f"SKIP completed {i}/9 {design} {task['trial_id']}", flush=True)
             continue
         # Prior model calls or interrupted side effects are never blindly retried.
@@ -144,6 +185,12 @@ def run(repo: Path, plan: Path, output: Path, resource_path: Path, design: str) 
             raise ExecutionError(
                 f"Trial {task['trial_id']} lacks audited data; stopping further paid calls"
             )
+        if require_physical_canary and not row.get("physical_scoring_runs"):
+            raise ExecutionError(
+                f"Canary {task['trial_id']} has no paired PPA scoring; inspect preserved receipts"
+            )
+        if require_learner_canary and not _learner_called(row):
+            raise ExecutionError(f"Canary {task['trial_id']} lacks metered GLM Learner evidence")
     return report(output, tasks, guard)
 
 
@@ -158,6 +205,17 @@ def main() -> int:
         required=True,
         choices=("counter_12", "rtlopt_mac", "rtlopt_alu64", "rtlopt_fsm"),
     )
+    parser.add_argument("--max-trials", type=int, choices=(1, 9), default=9)
+    parser.add_argument(
+        "--canary-arm",
+        choices=("single_shot", "local_feedback", "physical_feedback"),
+    )
+    parser.add_argument("--require-learner-canary", action="store_true")
+    parser.add_argument(
+        "--require-physical-canary",
+        action="store_true",
+        help="Fail the one-trial canary unless a real PPA scoring run was recorded",
+    )
     args = parser.parse_args()
     summary = run(
         args.repo.resolve(),
@@ -165,9 +223,13 @@ def main() -> int:
         args.output_dir.resolve(),
         args.resources.resolve(),
         args.design,
+        max_trials=args.max_trials,
+        canary_arm=args.canary_arm,
+        require_physical_canary=args.require_physical_canary,
+        require_learner_canary=args.require_learner_canary,
     )
     print(json.dumps(summary, sort_keys=True))
-    return int(summary["audited_completed"] != 9)
+    return int(summary["audited_completed"] < args.max_trials)
 
 
 if __name__ == "__main__":
