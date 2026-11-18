@@ -51,12 +51,14 @@ def audited(row: dict) -> bool:
 
 def report(output: Path, tasks: list[dict], guard: DesignSpendGuard) -> dict:
     rows = []
+    evidence = []
     for task in tasks:
         path = output / "trials" / f"{task['trial_id']}.json"
         row = read(path) if path.exists() else {}
-        rows.append({**{key: task.get(key) for key in FIELDS}, **{
-            key: row[key] for key in FIELDS if key in row
-        }})
+        evidence.append(row)
+        fields = {key: task.get(key) for key in FIELDS}
+        fields.update({key: row[key] for key in FIELDS if key in row})
+        rows.append(fields)
     directory = output / "manifests"
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "sequential_results.csv"
@@ -68,7 +70,7 @@ def report(output: Path, tasks: list[dict], guard: DesignSpendGuard) -> dict:
         writer.writerows(rows)
         temporary = Path(stream.name)
     temporary.replace(path)
-    completed = sum(audited(row) for row in rows)
+    completed = sum(audited(row) for row in evidence)
     summary = {
         "kind": "DAC_D_SEQUENTIAL_PROGRESS",
         "planned": len(tasks),
