@@ -1,0 +1,158 @@
+name: RTLRecipe Unified Design Experiment
+
+# Manual, no-spend by default. Manifest points to RTL, spec, constraints, testbench.
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: "Committed design.toml under benchmarks/ or submissions/"
+        type: string
+        required: true
+        default: benchmarks/open_source/rtllm/counter_12/design.toml
+      execute:
+        description: "Authorize external Designer calls"
+        type: boolean
+        required: true
+        default: false
+      feedback_mode:
+        description: "Feedback visibility (physical requires separate approval)"
+        type: choice
+        required: true
+        default: local
+        options: [none, local, physical]
+      learner_mode:
+        description: "Deterministic learner or GLM reflection"
+        type: choice
+        required: true
+        default: deterministic
+        options: [deterministic, reflective]
+      max_iterations:
+        description: "Maximum Designer attempts (1-5)"
+        type: number
+        required: true
+        default: 1
+      physical_approved:
+        description: "Separately authorize routed PPA and candidate publication"
+        type: boolean
+        required: true
+        default: false
+      physical_branch:
+        description: "Existing approved physical/... branch, only for physical mode"
+        type: string
+        required: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: rtlrecipe-design-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  design:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      RUN_DIR: .rtlrecipe/runs/${{ github.run_id }}-${{ github.run_attempt }}
+      INPUT_MANIFEST: ${{ inputs.manifest }}
+      FEEDBACK_MODE: ${{ inputs.feedback_mode }}
+      LEARNER_MODE: ${{ inputs.learner_mode }}
+      MAX_ITERATIONS: ${{ inputs.max_iterations }}
+      PHYSICAL_APPROVED: ${{ inputs.physical_approved }}
+      PHYSICAL_BRANCH: ${{ inputs.physical_branch }}
+      GH_TOKEN: ${{ github.token }}
+      RTLOPT_LLM_API_KEY: ${{ secrets.RTLOPT_LLM_API_KEY || secrets.OPENROUTER_API_KEY }}
+      RTLOPT_LEARNER_API_KEY: ${{ secrets.RTLOPT_LEARNER_API_KEY || secrets.RTLOPT_LLM_API_KEY || secrets.OPENROUTER_API_KEY }}
+      RTLOPT_DESIGNER_PROVIDER: openai_compatible
+      RTLOPT_LLM_MODEL: anthropic/claude-sonnet-4.6
+      RTLOPT_LLM_BASE_URL: https://openrouter.ai/api/v1
+      RTLOPT_OPENROUTER_PROVIDER: amazon-bedrock/global
+      RTLOPT_LLM_SEND_SEED: "0"
+      RTLOPT_LLM_SEED: "11"
+      RTLOPT_LLM_MAX_TOKENS: "8192"
+      RTLOPT_LLM_HYPOTHESIS_MAX_TOKENS: "2048"
+      RTLOPT_LLM_TIMEOUT: "300"
+      RTLOPT_LEARNER_MODEL: z-ai/glm-5.3
+      RTLOPT_LEARNER_BASE_URL: https://openrouter.ai/api/v1
+      RTLOPT_LEARNER_OPENROUTER_PROVIDER: wafer/us
+      RTLOPT_LEARNER_SEED: "11"
+
+    steps:
+      - name: Checkout exact workflow revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install pinned uv
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+      - name: Install locked Python 3.14 environment
+        run: |
+          uv python install 3.14
+          uv sync --locked --python 3.14 --group dev
+      - name: Download checksum-pinned OSS CAD Suite with Icarus, Yosys and EQY
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-11-10/oss-cad-suite-linux-x64-20261110.tgz \
+            -o "$RUNNER_TEMP/eda.tgz"
+          echo "9571b5e82a20d7710d3452704644927b0df0068ae7258e944f9fc03b3940bb8f  $RUNNER_TEMP/eda.tgz" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/eda.tgz" -C "$RUNNER_TEMP"
+          test -f "$RUNNER_TEMP/oss-cad-suite/environment"
+      - name: Verify tools and build a fresh golden baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
+          command -v iverilog
+          command -v vvp
+          command -v yosys
+          command -v eqy
+          iverilog -V | head -n 2 || true
+          yosys -V
+          eqy --version || true
+          uv run --no-sync python -m research.design_lab prepare \
+            --manifest "$INPUT_MANIFEST" \
+            --run-dir "$RUN_DIR"
+      - name: Run Designer, Evaluator, Learner (explicit opt-in)
+        if: inputs.execute
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
+          args=(--run-dir "$RUN_DIR"
+                --max-iterations "$MAX_ITERATIONS"
+                --feedback-mode "$FEEDBACK_MODE"
+                --learner-mode "$LEARNER_MODE")
+          if [[ "$FEEDBACK_MODE" == "physical" ]]; then
+            if [[ "$PHYSICAL_APPROVED" != "true" ]]; then
+              echo "Physical feedback requires separate approval." >&2
+              exit 1
+            fi
+            test -n "$PHYSICAL_BRANCH"
+            gh api "repos/$GITHUB_REPOSITORY/branches/$PHYSICAL_BRANCH" >/dev/null
+            args+=(--physical-approved --physical-branch "$PHYSICAL_BRANCH")
+          elif [[ "$PHYSICAL_APPROVED" == "true" || -n "$PHYSICAL_BRANCH" ]]; then
+            echo "Unexpected physical approval or branch for a local-only run." >&2
+            exit 1
+          fi
+          uv run --no-sync python -m research.design_lab execute "${args[@]}"
+      - name: Export candidate RTL, 14-check report, learner trajectory
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f "$RUN_DIR/input.json" ]]; then
+            uv run --no-sync python -m research.design_lab report --run-dir "$RUN_DIR"
+          else
+            echo "Preparation failed before an input receipt was created."
+          fi
+      - name: Retain all evidence, including incomplete outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtlrecipe-design-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            .rtlrecipe/runs/${{ github.run_id }}-${{ github.run_attempt }}/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 90
