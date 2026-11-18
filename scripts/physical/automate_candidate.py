@@ -31,6 +31,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--github-repo", required=True)
     parser.add_argument("--branch", required=True)
+    parser.add_argument(
+        "--create-branch",
+        action="store_true",
+        help="Create a dedicated physical/ branch after local verification passes",
+    )
     parser.add_argument("--campaign-id", required=True)
     parser.add_argument("--repo-root", type=Path, default=Path("."))
     parser.add_argument("--testbench-top", default="counter_12_tb")
@@ -75,6 +80,7 @@ def main() -> int:
         timeout_seconds=args.timeout_seconds,
         allow_push=args.allow_git_push,
         workflow=args.workflow,
+        create_branch=args.create_branch,
     )
     operation = PhysicalAutomation(config)
     if not args.execute:

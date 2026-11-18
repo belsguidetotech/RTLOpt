@@ -167,6 +167,7 @@ def execute(
     learner_mode: str,
     physical_branch: str | None,
     physical_approved: bool,
+    physical_create_branch: bool = False,
 ) -> int:
     run_dir = run_dir.resolve(strict=True)
     identity = json.loads((run_dir / "input.json").read_text())
@@ -191,9 +192,11 @@ def execute(
             raise ValueError("Physical branch must be a pre-existing physical/... branch")
         if ".." in physical_branch or "//" in physical_branch:
             raise ValueError("Invalid physical branch")
+        if physical_create_branch and not physical_branch.startswith("physical/"):
+            raise ValueError("Auto-created branches must live under physical/")
         if not shutil.which("gh"):
             raise ValueError("Physical automation requires GitHub CLI")
-    elif physical_approved or physical_branch:
+    elif physical_approved or physical_branch or physical_create_branch:
         raise ValueError("Physical branch/approval can only be used in physical feedback mode")
     if not __import__("os").environ.get("RTLOPT_LLM_API_KEY"):
         raise ValueError("Missing RTLOPT_LLM_API_KEY; no paid inference was started")
@@ -242,6 +245,8 @@ def execute(
                 str(run_dir / "physical"),
             ]
         )
+    if physical_create_branch:
+        command.append("--physical-create-branch")
     command.append("--execute")
     completed = subprocess.run(command, cwd=REPO, check=False)
     _write(
@@ -343,6 +348,45 @@ def _checks(record: dict | None, has_constraints: bool) -> dict[str, tuple[str, 
     return checks
 
 
+def _physical_summary(record: dict | None) -> dict:
+    """Only a replayed eligible physical Evaluator can claim a routed gain."""
+    if record is None:
+        return {"status": "NOT_RUN", "classification": "NOT_RUN", "metrics": {}}
+    stage = (record.get("stages") or {}).get("physical_ppa") or {}
+    status = stage.get("status", "NOT_RUN")
+    if status != "PASS":
+        return {"status": status, "classification": "NOT_RUN", "metrics": {}}
+    selection = classify_physical_evaluation(EvaluationResult.model_validate(record))
+    measured = {}
+    comparisons = (record.get("ppa_comparison") or {}).get("metrics") or {}
+    for name, metric in sorted(comparisons.items()):
+        if metric.get("status") == "COMPARABLE":
+            measured[name] = {
+                "baseline": metric["baseline"]["value"],
+                "candidate": metric["candidate"]["value"],
+                "unit": metric["candidate"]["unit"],
+                "delta_pct": metric.get("relative_change_pct"),
+                "status": "COMPARABLE",
+            }
+    match = re.fullmatch(
+        r"ppa-([0-9]+)-[A-Za-z0-9._-]+-auto-01",
+        str(record.get("evaluation_id", "")),
+    )
+    run_id = int(match.group(1)) if match else None
+    return {
+        "status": status,
+        "classification": selection.status,
+        "reason": selection.reason,
+        "metrics": measured,
+        "run_id": run_id,
+        "run_url": (
+            f"https://github.com/belsguidetotech/RTLOpt/actions/runs/{run_id}"
+            if run_id is not None
+            else None
+        ),
+    }
+
+
 def export_report(run_dir: Path) -> None:
     run_dir = run_dir.resolve(strict=True)
     identity = json.loads((run_dir / "input.json").read_text())
@@ -425,6 +469,19 @@ def export_report(run_dir: Path) -> None:
                     "evaluation_id": lesson.evaluation_id,
                 }
             )
+        operations = []
+        for session_path in sorted(root.glob("physical_automation/*/session.json")):
+            if session_path.is_symlink():
+                raise ValueError("Physical automation session symlink refused")
+            session = json.loads(session_path.read_text(encoding="utf-8"))
+            operations.append(
+                {
+                    "stage": session.get("stage", "UNKNOWN"),
+                    "run_id": session.get("run_id"),
+                    "published_sha": session.get("published_sha"),
+                    "session_path": str(session_path),
+                }
+            )
         candidates.append(
             {
                 "candidate_id": p.candidate_id,
@@ -435,6 +492,7 @@ def export_report(run_dir: Path) -> None:
                 "evaluation_path": str(evaluations[-1][1]) if evaluations else None,
                 "evaluation": evaluations[-1][2] if evaluations else None,
                 "learning": learning,
+                "physical_operations": operations,
             }
         )
     rows = []
@@ -472,6 +530,8 @@ def export_report(run_dir: Path) -> None:
             if c["evaluation"]
             else "NOT_RUN",
             "learning": c["learning"],
+            "physical_ppa": _physical_summary(c["evaluation"]),
+            "physical_operations": c["physical_operations"],
         }
         for c in candidates
     ]
@@ -506,10 +566,37 @@ def export_report(run_dir: Path) -> None:
                 f"### {c['candidate_id']}",
                 f"RTL: `{c['candidate_rtl']}`",
                 f"Evaluation: **{c['evaluation_status']}**",
+                f"Routed PPA: **{c['physical_ppa']['status']}**",
+                f"PPA improvement classification: **{c['physical_ppa']['classification']}**",
                 f"Hypothesis: {c['hypothesis']}",
                 "",
             ]
         )
+        if c["physical_ppa"].get("run_url"):
+            lines.append(f"GitHub PPA run: {c['physical_ppa']['run_url']}")
+        for operation in c["physical_operations"]:
+            lines.append(
+                f"Physical orchestration: {operation['stage']}; "
+                f"run ID: {operation['run_id'] or 'NOT_DISPATCHED'}"
+            )
+        if c["physical_ppa"]["metrics"]:
+            lines.extend(
+                [
+                    "",
+                    "| Physical metric | Baseline | Candidate | Relative change |",
+                    "|---|---:|---:|---:|",
+                ]
+            )
+            for name, metric in c["physical_ppa"]["metrics"].items():
+                delta = metric["delta_pct"]
+                change = f"{delta:+.3f}%" if delta is not None else "NOT_COMPARABLE"
+                lines.append(
+                    f"| {name} | {metric['baseline']:.6g} {metric['unit']} | "
+                    f"{metric['candidate']:.6g} {metric['unit']} | {change} |"
+                )
+        lines.append("")
+        # The 14-check protocol remains independent of the physical-gain label.
+        # Do not call a verified-but-unmeasured candidate an improvement.
     lines.extend(
         [
             "## Fourteen verification checks",
@@ -573,6 +660,7 @@ def main() -> int:
     )
     run.add_argument("--physical-branch")
     run.add_argument("--physical-approved", action="store_true")
+    run.add_argument("--physical-create-branch", action="store_true")
     report = actions.add_parser("report")
     report.add_argument("--run-dir", required=True, type=Path)
     args = parser.parse_args()
@@ -587,6 +675,7 @@ def main() -> int:
             args.learner_mode,
             args.physical_branch,
             args.physical_approved,
+            args.physical_create_branch,
         )
     export_report(args.run_dir)
     return 0

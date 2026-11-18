@@ -55,6 +55,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--physical-allow-git-push", action="store_true")
     parser.add_argument(
+        "--physical-create-branch",
+        action="store_true",
+        help="Create a dedicated physical/ branch after local correctness verification",
+    )
+    parser.add_argument(
         "--physical-github-repo", help="Required owner/repository, e.g. belsguidetotech/RTLOpt"
     )
     parser.add_argument(
@@ -115,8 +120,12 @@ async def main() -> None:
             raise ValueError(
                 "--physical-auto requires --physical-github-repo and --physical-branch"
             )
+        if args.physical_create_branch and not args.physical_branch.startswith("physical/"):
+            raise ValueError("Automatic publication needs a dedicated physical/ branch")
         if args.max_iterations > 100:
             raise ValueError("Physical automation iteration budget exceeds 100")
+    elif args.physical_create_branch:
+        raise ValueError("--physical-create-branch requires approved --physical-auto")
     mode = (
         ("physical" if args.physical_auto else "local")
         if args.feedback_mode == "auto"
@@ -313,6 +322,7 @@ async def main() -> None:
             timeout_seconds=args.physical_timeout_seconds,
             allow_push=True,
             workflow=args.physical_workflow,
+            create_branch=args.physical_create_branch,
         )
         result = await asyncio.to_thread(PhysicalAutomation(config).run)
         physical_evaluations[outcome.proposal.candidate_id] = result["evaluation_id"]

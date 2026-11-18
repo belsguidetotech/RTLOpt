@@ -169,3 +169,53 @@ def test_mac_tampered_candidate_cannot_appear_in_report(tmp_path: Path):
         ValueError, match="Candidate RTL missing, outside attempt, or hash mismatch"
     ):
         design_lab.export_report(run_dir)
+
+
+def test_physical_summary_never_claims_unmeasured_gain():
+    assert design_lab._physical_summary(None) == {
+        "status": "NOT_RUN",
+        "classification": "NOT_RUN",
+        "metrics": {},
+    }
+    assert design_lab._physical_summary({"stages": {"physical_ppa": {"status": "FAIL"}}}) == {
+        "status": "FAIL",
+        "classification": "NOT_RUN",
+        "metrics": {},
+    }
+
+
+def test_physical_summary_uses_authoritative_classifier(monkeypatch):
+    from types import SimpleNamespace
+
+    validated = []
+
+    def validate(payload):
+        validated.append(payload)
+        return payload
+
+    monkeypatch.setattr(design_lab.EvaluationResult, "model_validate", validate)
+    monkeypatch.setattr(
+        design_lab,
+        "classify_physical_evaluation",
+        lambda _record: SimpleNamespace(status="IMPROVEMENT", reason="No regressions"),
+    )
+    payload = {
+        "evaluation_id": "ppa-44233822594-15c889c78afd-auto-01",
+        "stages": {"physical_ppa": {"status": "PASS"}},
+        "ppa_comparison": {
+            "metrics": {
+                "routed_cell_area_um2": {
+                    "status": "COMPARABLE",
+                    "baseline": {"value": 5619.14},
+                    "candidate": {"value": 5490.27, "unit": "um2"},
+                    "relative_change_pct": -2.29,
+                }
+            }
+        },
+    }
+    summary = design_lab._physical_summary(payload)
+    assert validated == [payload]
+    assert summary["status"] == "PASS"
+    assert summary["classification"] == "IMPROVEMENT"
+    assert summary["run_id"] == 44233822594
+    assert summary["metrics"]["routed_cell_area_um2"]["delta_pct"] == -2.29
