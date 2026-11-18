@@ -776,9 +776,7 @@ def execute_trial(
     return result
 
 
-def execute_trials(
-    repo, output, schedule, resources, *, selected_design=None, selected_trial=None
-):
+def execute_trials(repo, output, schedule, resources, *, selected_design=None, selected_trial=None):
     ready = readiness(repo, schedule, resources)
     designs = {d["id"]: d for d in schedule["immutable_inputs"]["benchmarks"]}
     allowed = {d["design_id"] for d in ready["designs"] if not d["blockers"]}
