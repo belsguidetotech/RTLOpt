@@ -138,13 +138,13 @@ def prepare(
                 stream.write(f"{key} = true\n")
             for key in ("max_paired_physical_runs", "max_remote_physical_usd"):
                 stream.write(f"{key} = {authorized[key]!r}\n")
-        stream.write(f"max_inference_usd = {cap!r}\\n")
+        stream.write(f"max_inference_usd = {cap!r}\n")
         if fixed_price is not None:
-            stream.write(f"max_total_usd = {total_cap!r}\\n")
-            stream.write(f"contractual_all_inclusive_max_usd_per_trial = {fixed_price!r}\\n")
-            stream.write("contractual_price_verified = true\\n")
-            stream.write("contract_includes_inference_retries_and_physical = true\\n")
-        stream.write("\\n[execution]\\n")
+            stream.write(f"max_total_usd = {total_cap!r}\n")
+            stream.write(f"contractual_all_inclusive_max_usd_per_trial = {fixed_price!r}\n")
+            stream.write("contractual_price_verified = true\n")
+            stream.write("contract_includes_inference_retries_and_physical = true\n")
+        stream.write("\n[execution]\n")
         stream.write(f"github_repo = {_quote(repo_name)}\n")
         stream.write(f"physical_branch = {_quote(branch)}\n\n[pricing]\n")
         for key in keys:
