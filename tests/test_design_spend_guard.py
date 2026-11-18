@@ -8,7 +8,6 @@ from test_trial_executor import task
 from research.design_spend_guard import DesignSpendGuard, SpendLimitError
 from research.trial_executor import ExecutionError, TrialStore
 
-
 PRICES = {
     "input_usd_per_million": 3.0,
     "output_usd_per_million": 15.0,
