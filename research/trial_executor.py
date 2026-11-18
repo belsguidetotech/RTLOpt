@@ -692,6 +692,10 @@ def main() -> int:
         choices=sorted(BENCHES),
         help="For the frozen 36-trial schedule, execute one design per GitHub job",
     )
+    parser.add_argument(
+        "--select-trial",
+        help="Execute exactly one trial from the original frozen schedule (20-character ID)",
+    )
     args = parser.parse_args()
     repo, output = args.repo.resolve(), args.output_dir.resolve()
     schedule = freeze(repo, args.plan, output, resume=args.resume)
@@ -701,11 +705,20 @@ def main() -> int:
         parser.error("Selected design is not in the frozen plan")
     if args.select_design and args.dry_run:
         parser.error("Do not filter preregistration; --select-design requires --execute")
+    if args.select_trial and args.dry_run:
+        parser.error("Dry-run must preregister the complete cohort")
+    if args.select_trial and args.select_trial not in {
+        task["trial_id"] for task in schedule["tasks"]
+    }:
+        parser.error("Trial ID is not present in the frozen 36-trial schedule")
     active_tasks = [
         task
         for task in schedule["tasks"]
-        if not args.select_design or task["design_id"] == args.select_design
+        if (not args.select_design or task["design_id"] == args.select_design)
+        and (not args.select_trial or task["trial_id"] == args.select_trial)
     ]
+    if not active_tasks:
+        parser.error("Selected design and trial do not match")
     resources = tomllib.loads(args.resources.read_text()) if args.resources else {}
     budget = budget_manifest(schedule, resources.get("pricing"))
     ready = readiness(repo, schedule, resources)
@@ -715,7 +728,14 @@ def main() -> int:
     if args.execute and any(not by_design[t["design_id"]]["blockers"] for t in active_tasks):
         from research.trial_runtime import execute_trials
 
-        execute_trials(repo, output, schedule, resources, selected_design=args.select_design)
+        execute_trials(
+            repo,
+            output,
+            schedule,
+            resources,
+            selected_design=args.select_design,
+            selected_trial=args.select_trial,
+        )
     for task in active_tasks:
         path = output / "trials" / f"{task['trial_id']}.json"
         if not path.exists():
