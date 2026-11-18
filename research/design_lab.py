@@ -21,7 +21,7 @@ import yaml
 
 from agents.context import sha256_file
 from agents.physical_selection import classify_physical_evaluation
-from agents.schemas import EvaluationResult
+from agents.schemas import CandidateProposal, EvaluationResult, LearningRecord
 from research.offline_reference_baselines import BENCHES
 from rtlbaseline.config import load_design
 from rtlbaseline.runner import run_baseline
@@ -362,32 +362,76 @@ def export_report(run_dir: Path) -> None:
     candidates: list[dict] = []
     for proposal in sorted((run_dir / "campaign").glob("*/proposal.json")):
         root = proposal.parent
-        p = json.loads(proposal.read_text())
+        p = CandidateProposal.model_validate_json(proposal.read_text(encoding="utf-8"))
+        if p.candidate_id != root.name:
+            raise ValueError("Candidate proposal ID and directory do not match")
+        rtl_file = Path(p.rtl_path)
+        if (
+            rtl_file.is_symlink()
+            or not rtl_file.is_file()
+            or not rtl_file.resolve().is_relative_to(root.resolve())
+            or sha256_file(rtl_file) != p.candidate_sha256
+        ):
+            raise ValueError("Candidate RTL missing, outside attempt, or hash mismatch")
+        if p.baseline_report_sha256 != sha256_file(run_dir / "baseline/baseline_report.json"):
+            raise ValueError("Candidate proposal refers to an untrusted baseline")
+        proposal_hash = sha256_file(proposal)
         evaluations = []
         for path in sorted(root.glob("evaluations/*/evaluation.json")):
-            raw = json.loads(path.read_text())
-            evaluations.append((str(raw.get("created_at_utc", "")), path, raw))
+            evaluation = EvaluationResult.model_validate_json(path.read_text(encoding="utf-8"))
+            ref = evaluation.request.candidate.proposal
+            if (
+                evaluation.candidate_id != p.candidate_id
+                or evaluation.design_id != identity["design_id"]
+                or evaluation.evaluation_id != path.parent.name
+                or ref is None
+                or Path(ref.path).resolve() != proposal.resolve()
+                or ref.sha256 != proposal_hash
+            ):
+                raise ValueError("Evaluation identity or proposal evidence mismatch")
+            for rtl_ref in evaluation.request.candidate.rtl_files:
+                checked = Path(rtl_ref.path)
+                if (
+                    checked.is_symlink()
+                    or not checked.is_file()
+                    or sha256_file(checked) != rtl_ref.sha256
+                ):
+                    raise ValueError("Evaluation candidate RTL hash mismatch")
+            raw = evaluation.model_dump(mode="json")
+            evaluations.append((str(evaluation.created_at_utc), path, raw))
         evaluations.sort(key=lambda t: (t[0], str(t[1])))
         learning = []
         for path in sorted(root.glob("learning/*/learning.json")):
-            raw = json.loads(path.read_text())
+            lesson = LearningRecord.model_validate_json(path.read_text(encoding="utf-8"))
+            evaluation_file = Path(lesson.evaluation.path)
+            if (
+                lesson.candidate_id != p.candidate_id
+                or lesson.evaluation_id != path.parent.name
+                or Path(lesson.proposal.path).resolve() != proposal.resolve()
+                or lesson.proposal.sha256 != proposal_hash
+                or evaluation_file.is_symlink()
+                or not evaluation_file.is_file()
+                or not evaluation_file.resolve().is_relative_to(root.resolve())
+                or sha256_file(evaluation_file) != lesson.evaluation.sha256
+            ):
+                raise ValueError("Learner record identity or evidence hash mismatch")
             learning.append(
                 {
                     "path": str(path),
                     "sha256": sha256_file(path),
-                    "next_action": raw.get("next_action"),
-                    "finding": raw.get("finding"),
-                    "feedback_for_designer": raw.get("feedback_for_designer"),
-                    "evaluation_id": raw.get("evaluation_id"),
+                    "next_action": lesson.next_action,
+                    "finding": lesson.finding,
+                    "feedback_for_designer": lesson.feedback_for_designer,
+                    "evaluation_id": lesson.evaluation_id,
                 }
             )
         candidates.append(
             {
-                "candidate_id": p.get("candidate_id"),
-                "candidate_rtl": p.get("rtl_path"),
-                "rtl_sha256": p.get("candidate_sha256"),
-                "hypothesis": p.get("hypothesis"),
-                "proposal_sha256": sha256_file(proposal),
+                "candidate_id": p.candidate_id,
+                "candidate_rtl": p.rtl_path,
+                "rtl_sha256": p.candidate_sha256,
+                "hypothesis": p.hypothesis,
+                "proposal_sha256": proposal_hash,
                 "evaluation_path": str(evaluations[-1][1]) if evaluations else None,
                 "evaluation": evaluations[-1][2] if evaluations else None,
                 "learning": learning,
