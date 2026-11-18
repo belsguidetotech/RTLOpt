@@ -281,28 +281,44 @@ def test_fixed_price_requires_contractual_max_not_estimate(tmp_path, monkeypatch
     out = tmp_path / "live.toml"
     with pytest.raises(ValueError, match="verified binding"):
         live_resources.prepare(
-            tmp_path, PLAN, payload, out,
-            repo_name="belsguidetotech/RTLOpt", require_keys=False,
+            tmp_path,
+            PLAN,
+            payload,
+            out,
+            repo_name="belsguidetotech/RTLOpt",
+            require_keys=False,
         )
     assert not out.exists()
     auth["contractual_price_verified"] = True
     auth["contract_includes_inference_retries_and_physical"] = False
     with pytest.raises(ValueError, match="include retries"):
         live_resources.prepare(
-            tmp_path, PLAN, payload, out,
-            repo_name="belsguidetotech/RTLOpt", require_keys=False,
+            tmp_path,
+            PLAN,
+            payload,
+            out,
+            repo_name="belsguidetotech/RTLOpt",
+            require_keys=False,
         )
     auth["contract_includes_inference_retries_and_physical"] = True
     auth["max_total_usd"] = 1.0
     with pytest.raises(ValueError, match="exceed total approved"):
         live_resources.prepare(
-            tmp_path, PLAN, payload, out,
-            repo_name="belsguidetotech/RTLOpt", require_keys=False,
+            tmp_path,
+            PLAN,
+            payload,
+            out,
+            repo_name="belsguidetotech/RTLOpt",
+            require_keys=False,
         )
     auth["max_total_usd"] = 10.0
     summary = live_resources.prepare(
-        tmp_path, PLAN, payload, out,
-        repo_name="belsguidetotech/RTLOpt", require_keys=False,
+        tmp_path,
+        PLAN,
+        payload,
+        out,
+        repo_name="belsguidetotech/RTLOpt",
+        require_keys=False,
     )
     assert summary["trials"] == 36
     result = tomllib.loads(out.read_text())
@@ -312,9 +328,11 @@ def test_fixed_price_requires_contractual_max_not_estimate(tmp_path, monkeypatch
 
 def test_fixed_price_approvals_still_require_original_d_cohort_attestations():
     schedule = build_schedule(REPO, PLAN)
-    resources = {"authorization": {
-        "contractual_all_inclusive_max_usd_per_trial": 0.03,
-        "contractual_price_verified": True,
-        "max_total_usd": 10.0,
-    }}
+    resources = {
+        "authorization": {
+            "contractual_all_inclusive_max_usd_per_trial": 0.03,
+            "contractual_price_verified": True,
+            "max_total_usd": 10.0,
+        }
+    }
     assert cohort_authorization_blockers(schedule, resources)
