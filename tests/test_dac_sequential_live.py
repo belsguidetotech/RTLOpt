@@ -127,3 +127,51 @@ def test_http_failure_not_counted_as_audited():
     assert sequential.audited(row)
     row["model_usage_audited"] = False
     assert not sequential.audited(row)
+
+def test_canary_executes_one_and_full_resume_skips_that_trial(monkeypatch, tmp_path):
+    tasks, resources, called = _setup(monkeypatch, tmp_path)
+    kwargs = dict(
+        repo=tmp_path,
+        plan=tmp_path / "plan.toml",
+        output=tmp_path / "design",
+        resource_path=resources,
+        design="counter_12",
+    )
+    first = sequential.run(**kwargs, max_trials=1)
+    assert first["audited_completed"] == 1
+    assert called == [tasks[0]["trial_id"]]
+    full = sequential.run(**kwargs)
+    assert full["audited_completed"] == 9
+    assert called == [task["trial_id"] for task in tasks]
+
+
+def test_physical_canary_fails_closed_when_no_ppa(monkeypatch, tmp_path):
+    tasks, resources, called = _setup(monkeypatch, tmp_path)
+    with pytest.raises(ExecutionError, match="no paired PPA"):
+        sequential.run(
+            tmp_path,
+            tmp_path / "plan.toml",
+            tmp_path / "design",
+            resources,
+            "counter_12",
+            max_trials=1,
+            require_physical_canary=True,
+        )
+    assert called == [tasks[0]["trial_id"]]
+    assert sequential.audited(
+        json.loads((tmp_path / "design/trials" / f"{tasks[0]['trial_id']}.json").read_text())
+    )
+
+
+def test_rejects_unsupported_partial_trial_count(monkeypatch, tmp_path):
+    _, resources, called = _setup(monkeypatch, tmp_path)
+    with pytest.raises(ExecutionError, match="Sequential limit"):
+        sequential.run(
+            tmp_path,
+            tmp_path / "plan.toml",
+            tmp_path / "design",
+            resources,
+            "counter_12",
+            max_trials=2,
+        )
+    assert called == []
