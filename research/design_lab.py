@@ -247,7 +247,7 @@ def execute(
         )
     if physical_create_branch:
         command.append("--physical-create-branch")
-    command.append("--execute")
+    command.extend(["--fail-on-inference-failure", "--execute"])
     completed = subprocess.run(command, cwd=REPO, check=False)
     _write(
         run_dir / "agent_exit.json",
@@ -387,6 +387,67 @@ def _physical_summary(record: dict | None) -> dict:
     }
 
 
+def _inference_failures(run_dir: Path) -> list[dict]:
+    """Expose aborted Designer attempts without inventing evaluation or PPA results."""
+    campaign = run_dir / "campaign"
+    ledger = campaign / "design-lab.jsonl"
+    recorded = {}
+    if ledger.is_file():
+        for raw in ledger.read_text(encoding="utf-8").splitlines():
+            event = json.loads(raw)
+            if event.get("event") != "INFERENCE_FAILED":
+                continue
+            candidate_id = event.get("attempt_id")
+            if not isinstance(candidate_id, str) or not re.fullmatch(
+                r"[0-9a-f]{12}", candidate_id
+            ):
+                raise ValueError("Invalid Designer inference failure ledger ID")
+            if candidate_id in recorded:
+                raise ValueError("Duplicate Designer inference failure ledger ID")
+            recorded[candidate_id] = event
+    failures = []
+    for path in sorted(campaign.glob("*/inference_failure.json")):
+        candidate_id = path.parent.name
+        if (
+            not re.fullmatch(r"[0-9a-f]{12}", candidate_id)
+            or path.is_symlink()
+            or path.parent.is_symlink()
+            or path.resolve().parent != path.parent.resolve()
+        ):
+            raise ValueError("Unsafe Designer inference failure evidence path")
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+        if (
+            not isinstance(receipt, dict)
+            or receipt.get("status") != "INFERENCE_FAILED"
+            or receipt.get("candidate_id") != candidate_id
+            or not all(
+                isinstance(receipt.get(k), str) and receipt[k]
+                for k in ("error_code", "stage")
+            )
+        ):
+            raise ValueError("Invalid Designer inference failure evidence")
+        event = recorded.pop(candidate_id, None)
+        if event is not None and (
+            event.get("evidence_sha256") != sha256_file(path)
+            or event.get("stage") != receipt["stage"]
+            or event.get("error_code") != receipt["error_code"]
+        ):
+            raise ValueError("Designer inference failure ledger/evidence mismatch")
+        failures.append(
+            {
+                "attempt_id": candidate_id,
+                "stage": receipt["stage"],
+                "error_code": receipt["error_code"],
+                "status": "RECORDED" if event is not None else "UNRECORDED",
+                "evidence_path": str(path),
+                "evidence_sha256": sha256_file(path),
+            }
+        )
+    if recorded:
+        raise ValueError("Missing Designer inference failure evidence referenced by ledger")
+    return failures
+
+
 def export_report(run_dir: Path) -> None:
     run_dir = run_dir.resolve(strict=True)
     identity = json.loads((run_dir / "input.json").read_text())
@@ -495,6 +556,24 @@ def export_report(run_dir: Path) -> None:
                 "physical_operations": operations,
             }
         )
+    failures = _inference_failures(run_dir)
+    exit_path = run_dir / "agent_exit.json"
+    exit_record = json.loads(exit_path.read_text(encoding="utf-8")) if exit_path.is_file() else None
+    if exit_record is None:
+        execution_status = "NOT_RUN"
+    elif exit_record.get("returncode") != 0:
+        execution_status = "FAILED"
+    elif failures:
+        execution_status = "INCOMPLETE"
+    else:
+        execution_status = "COMPLETE"
+    execution = {
+        "status": execution_status,
+        "returncode": exit_record.get("returncode") if exit_record else None,
+        "requested_iterations": exit_record.get("iterations_ceiling") if exit_record else None,
+        "evaluated_candidates": sum(c["evaluation"] is not None for c in candidates),
+        "inference_failures": failures,
+    }
     rows = []
     for candidate in candidates or [None]:
         checks = (
@@ -541,6 +620,7 @@ def export_report(run_dir: Path) -> None:
             "kind": "EXPLORATORY_DESIGN_LAB_NOT_PREREGISTERED_DAC_TRIAL",
             "design": identity,
             "candidates": summary,
+            "execution": execution,
             "checks": rows,
             "baseline_admission": json.loads((run_dir / "baseline_admission.json").read_text())
             if (run_dir / "baseline_admission.json").exists()
@@ -554,6 +634,17 @@ def export_report(run_dir: Path) -> None:
         "Unavailable/Not Run checks are **not** passes. Estimated power is not measured energy.",
         "",
         f"Baseline: `{run_dir / 'baseline/baseline_report.json'}`",
+        "",
+        "## Campaign execution",
+        "",
+        f"Status: **{execution['status']}**",
+        f"Evaluated candidates: **{execution['evaluated_candidates']}**"
+        + (
+            f" / {execution['requested_iterations']} planned attempts"
+            if execution["requested_iterations"] is not None
+            else ""
+        ),
+        f"Designer inference failures: **{len(failures)}**",
         "",
         "## New RTL candidates",
         "",
@@ -608,6 +699,24 @@ def export_report(run_dir: Path) -> None:
     for r in rows:
         clean = str(r["reason"]).replace("|", "/").replace("\n", " ")
         lines.append(f"| {r['candidate_id']} | {r['check_id']} | {r['status']} | {clean} |")
+    lines.extend(["", "## Designer inference failures", ""])
+    if not failures:
+        lines.append("None recorded.")
+    else:
+        lines.extend(
+            [
+                "| Attempt | Stage | Error code | Ledger evidence |",
+                "|---|---|---|---|",
+            ]
+        )
+        for item in failures:
+            lines.append(
+                f"| {item['attempt_id']} | {item['stage']} | "
+                f"{item['error_code']} | {item['status']} |"
+            )
+        lines.append(
+            "Failures do not count as verified RTL candidates or routed PPA results."
+        )
     lines.extend(["", "## Learner trajectory", ""])
     for c in summary:
         lines.append(f"### {c['candidate_id']}")

@@ -110,6 +110,16 @@ through wafer/us, requested seed 11.
 
 The generic agent campaign does NOT enforce A/D's monetary cost ceiling.
 Provider-side caps and separate authorization are required before live use.
+The hosted design workflow opts into `configs/inference/design_lab_hosted.yaml`
+for fail-closed timeout handling. Each stage has one configured output budget;
+network read timeouts are **not automatically retried**, because provider-side
+billing may be unknown after a client disconnect. Such a failure is recorded as
+`INFERENCE_FAILED` in the campaign ledger and export, with a nonzero hosted
+workflow status. Previously completed candidate evaluations, physical receipts
+and Learner feedback remain in the uploaded artifact. A failed hosted run is
+**not automatically resumed**: do not rerun the same workflow expecting it to
+reuse earlier model calls or PPA jobs. Existing manually initiated local
+campaigns keep their own recovery policy selection.
 Candidate iteration ceiling is 1-5. For physical runs, ensure ORFS resources
 and the existing physical branch have approval; a passing CI does not grant
 permission to spend or publish. This hosted workflow is for open-source data.

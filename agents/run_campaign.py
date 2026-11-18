@@ -104,6 +104,11 @@ def parse_args() -> argparse.Namespace:
         help="Name of the environment variable holding the learner key; not the key itself",
     )
     parser.add_argument(
+        "--fail-on-inference-failure",
+        action="store_true",
+        help="Fail hosted campaigns that do not finish because a Designer call failed",
+    )
+    parser.add_argument(
         "--execute", action="store_true", help="Explicit authorization for inference and EDA"
     )
     return parser.parse_args()
@@ -388,7 +393,13 @@ async def main() -> None:
                     f"reason={outcome.reason or 'NONE'}"
                 )
 
-            if outcomes and all(item.disposition == "INFERENCE_FAILED" for item in outcomes):
+            failures = sum(item.disposition == "INFERENCE_FAILED" for item in outcomes)
+            if failures and args.fail_on_inference_failure:
+                raise SystemExit(
+                    f"Campaign incomplete: {failures} recorded inference failure(s); "
+                    "verified PPA evidence is preserved"
+                )
+            if outcomes and failures == len(outcomes):
                 raise SystemExit("Campaign exhausted: all attempts failed during inference")
 
 
