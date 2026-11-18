@@ -1,6 +1,8 @@
 """No-spend contract checks for the generic RTLRecipe design experiment."""
 
 from pathlib import Path
+import csv
+import shutil
 
 import pytest
 
@@ -66,3 +68,21 @@ def test_exact_protocol_has_fourteen_unique_checks():
     checks = [c["id"] for f in protocol["families"] for c in f["checks"]]
     assert len(protocol["families"]) == 8
     assert len(checks) == len(set(checks)) == 14
+
+
+@pytest.mark.skipif(
+    not all(shutil.which(tool) for tool in ("iverilog", "vvp", "yosys")),
+    reason="Real local Icarus/Yosys tools are required",
+)
+def test_no_spend_golden_baseline_produces_honest_report(tmp_path: Path):
+    root = tmp_path / "design-lab-run"
+    manifest = design_lab.REPO / "benchmarks/open_source/rtllm/counter_12/design.toml"
+    design_lab.prepare(manifest, root)
+    design_lab.export_report(root)
+    with (root / "exports/checks.csv").open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 14
+    assert all(row["candidate_id"] == "NO_CANDIDATE" for row in rows)
+    assert all(row["status"] == "NOT_RUN" for row in rows)
+    assert (root / "exports/report.md").is_file()
+    assert (root / "exports/trajectory.mmd").is_file()
