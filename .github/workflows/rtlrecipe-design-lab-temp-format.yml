@@ -1,0 +1,33 @@
+name: Temporary design-lab branch formatter
+
+on:
+  push:
+    branches:
+      - feature/rtlrecipe-unified-design-workflow
+
+permissions:
+  contents: write
+
+jobs:
+  format-design-lab:
+    if: github.repository == 'belsguidetotech/RTLOpt'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/rtlrecipe-unified-design-workflow
+          persist-credentials: true
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+      - run: |
+          uv python install 3.14
+          uv sync --locked --python 3.14 --group dev
+          uv run --no-sync ruff format research/design_lab.py tests/test_design_lab.py
+          uv run --no-sync ruff check --fix research/design_lab.py tests/test_design_lab.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/design_lab.py tests/test_design_lab.py
+          if ! git diff --cached --quiet; then
+            git commit -m "style: format unified design lab [skip ci]"
+            git push origin HEAD:feature/rtlrecipe-unified-design-workflow
+          fi
