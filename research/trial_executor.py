@@ -284,7 +284,24 @@ def readiness(repo: Path, schedule: dict[str, Any], resources: dict) -> dict[str
         else:
             budget = budget_manifest(schedule, resources["pricing"])
             cap = resources.get("authorization", {}).get("max_inference_usd")
-            if (
+            approval = resources.get("authorization", {})
+            fixed = approval.get("contractual_all_inclusive_max_usd_per_trial")
+            is_contract = (
+                schedule["experiment_id"] == "dac-sonnet46-glm53-four-design-v2"
+                and type(fixed) in (int, float)
+                and math.isfinite(fixed)
+                and fixed >= 0
+                and approval.get("contractual_price_verified") is True
+                and approval.get("contract_includes_inference_retries_and_physical") is True
+                and type(approval.get("max_total_usd")) in (int, float)
+                and math.isfinite(approval["max_total_usd"])
+                and fixed * len(schedule["tasks"]) <= approval["max_total_usd"]
+                and type(cap) in (int, float)
+                and math.isfinite(cap)
+                and type(approval.get("max_remote_physical_usd")) in (int, float)
+                and cap + approval["max_remote_physical_usd"] <= approval["max_total_usd"]
+            )
+            if not is_contract and (
                 type(cap) not in (int, float)
                 or not math.isfinite(cap)
                 or cap < budget["estimated_inference_upper_cost_usd"]
