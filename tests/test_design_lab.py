@@ -130,3 +130,44 @@ def test_mac_tampered_baseline_blocks_agents_and_report(tmp_path: Path):
         design_lab.execute(run_dir, 1, "local", "deterministic", None, False)
     with pytest.raises(ValueError, match="baseline report hash/path mismatch"):
         design_lab.export_report(run_dir)
+
+
+@pytest.mark.skipif(
+    not all(shutil.which(tool) for tool in ("iverilog", "vvp", "yosys")),
+    reason="Real Icarus/Yosys required for source-bound candidate export regression",
+)
+def test_mac_tampered_candidate_cannot_appear_in_report(tmp_path: Path):
+    run_dir = tmp_path / "mac-candidate-tamper"
+    manifest = design_lab.REPO / "benchmarks/open_source/rtlopt/mac/design.toml"
+    design_lab.prepare(manifest, run_dir)
+    candidate_root = run_dir / "campaign" / "0123456789ab"
+    candidate_root.mkdir(parents=True)
+    rtl_file = candidate_root / "candidate.v"
+    rtl_file.write_text("module mac; endmodule\\n", encoding="utf-8")
+    proposal = {
+        "candidate_id": candidate_root.name,
+        "model": "test-only",
+        "reference_module": "mac",
+        "reference_rtl": str(manifest.parent / "mac.v"),
+        "spec_path": str(manifest.parent / "spec.md"),
+        "baseline_report": str(run_dir / "baseline/baseline_report.json"),
+        "rtl_path": str(rtl_file),
+        "hypothesis": "Synthetic tampered artifact for integrity test",
+        "parent_sha256": "0" * 64,
+        "spec_sha256": "0" * 64,
+        "baseline_report_sha256": design_lab.sha256_file(
+            run_dir / "baseline/baseline_report.json"
+        ),
+        "candidate_sha256": "0" * 64,
+        "finish_reason": None,
+        "repair_count": 0,
+        "preflight_status": "PASS",
+        "preflight_error": None,
+        "validation_errors": [],
+        "status": "GENERATED_PREFLIGHT_PASSED",
+    }
+    (candidate_root / "proposal.json").write_text(
+        json.dumps(proposal) + "\\n", encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="Candidate RTL missing, outside attempt, or hash mismatch"):
+        design_lab.export_report(run_dir)
