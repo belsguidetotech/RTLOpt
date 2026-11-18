@@ -64,10 +64,30 @@ To run one genuine Designer/Evaluator/Learner attempt:
       -f learner_mode=deterministic -F max_iterations=1
 
 Optional reflective GLM Learner: change learner_mode to reflective (extra
-paid model calls). Remote physical feedback additionally needs
-feedback_mode=physical, physical_approved=true, and an approved existing
-physical/... branch. The physical path publishes candidate RTL and dispatches
-paired ORFS implementation; it must be authorized independently.
+paid model calls). To automatically measure each locally verified candidate
+through the paired routed PPA workflow and let the next Designer use physical
+feedback, launch the same design workflow with explicit physical approval:
+
+    gh workflow run rtlrecipe-design-experiment.yml \
+      --repo belsguidetotech/RTLOpt --ref main \
+      -f manifest=benchmarks/open_source/rtlopt/mac/design.toml \
+      -F execute=true -f feedback_mode=physical \
+      -f learner_mode=reflective -F max_iterations=2 \
+      -F physical_approved=true
+
+No pre-created physical branch or manual candidate ZIP staging is necessary.
+The orchestrator creates a unique `physical/rtlrecipe-RUN_ID-ATTEMPT` branch
+**only after** a candidate passes compilation, functional simulation, EQY formal
+equivalence, and generic synthesis. It independently re-verifies candidate
+bytes, publishes a hash-checked RTL commit, triggers a pinned physical workflow,
+downloads the paired evidence, independently replays it, and attaches a new
+physical Evaluator and deterministic Learner record before the next iteration.
+Only the explicitly approved physical feedback arm exposes physical measurements
+to the next Designer. Failed or repeated candidates never enter physical PPA.
+If a suitable existing branch is intentionally approved, pass `physical_branch`
+as before; this preserves the reviewed legacy behavior. A 2-iteration campaign
+can invoke up to two separate paired PPA implementations; provider spending
+limits and GitHub Actions compute authorization remain the operator's duty.
 
 Observe and download:
 
@@ -105,7 +125,10 @@ configuration; do not upload proprietary designs to public Actions.
 - campaign/<candidate>/learning/: Learner feedback, evidence and next action.
 - exports/checks.csv: all 14 protocol checks PER candidate, with clear PASS,
   FAIL, NOT_RUN or UNAVAILABLE labels.
-- exports/report.md and report.json: candidate RTL pointers and evaluation table.
+- exports/report.md and report.json: candidate RTL pointers, evaluation table,
+  physical progress and run IDs, paired routed metric deltas, and independently
+  classified `IMPROVEMENT` / `NO_GAIN` / `TRADEOFF` where available.
+  Formal verification alone is never classified as a PPA gain.
 - exports/trajectory.mmd: editable Mermaid agent flow diagram.
 - agent_exit.json: genuine model campaign subprocess outcome if executed.
 

@@ -431,3 +431,61 @@ def test_reuse_without_published_candidate_cannot_push(environment, monkeypatch)
     assert cli.gh_dispatch_count == 0
     assert not any(args[:2] == ["git", "push"] for args in cli.calls)
     assert job._read_session()["stage"] == "VERIFIED"
+
+
+def test_auto_creates_remote_branch_only_with_opt_in(environment, monkeypatch):
+    from dataclasses import replace
+
+    config, bare = environment
+    branch = "physical/rtlrecipe-automatic-test"
+    auto = replace(config, branch=branch, create_branch=True)
+    job, cli = build((auto, bare), monkeypatch)
+    commit = job._publish()
+    assert git(bare, "rev-parse", f"refs/heads/{branch}") == commit
+    assert cli.gh_dispatch_count == 0
+    published = subprocess.run(
+        ["git", "--git-dir", str(bare), "show", f"{branch}:{job.published_path}"],
+        capture_output=True,
+        check=True,
+    ).stdout
+    assert published == job.candidate.read_bytes()
+
+
+def test_missing_physical_branch_is_not_auto_created_without_opt_in(environment, monkeypatch):
+    from dataclasses import replace
+
+    config, bare = environment
+    branch = "physical/rtlrecipe-not-authorized"
+    job, cli = build((replace(config, branch=branch), bare), monkeypatch)
+    with pytest.raises(PhysicalAutomationError, match="does not exist"):
+        job._publish()
+    assert git(bare, "for-each-ref", "--format=%(refname)", f"refs/heads/{branch}") == ""
+    assert cli.gh_dispatch_count == 0
+
+
+def test_failed_local_verification_never_creates_remote_branch(environment, monkeypatch):
+    from dataclasses import replace
+
+    config, bare = environment
+    branch = "physical/rtlrecipe-failed-gate"
+    job, cli = build((replace(config, branch=branch, create_branch=True), bare), monkeypatch)
+
+    def invalid(**kwargs):
+        verification = fake_verifier(**kwargs)
+        verification["stages"]["formal_equivalence"]["status"] = "FAIL"
+        Path(kwargs["output_dir"], "verification.json").write_text(json.dumps(verification))
+        return verification
+
+    job._verifier = invalid
+    with pytest.raises(PhysicalAutomationError, match="correctness gates"):
+        job.run()
+    assert git(bare, "for-each-ref", "--format=%(refname)", f"refs/heads/{branch}") == ""
+    assert cli.gh_dispatch_count == 0
+
+
+def test_auto_create_refuses_branch_outside_physical_namespace(environment):
+    from dataclasses import replace
+
+    config, _ = environment
+    with pytest.raises(PhysicalAutomationError, match="physical/ branches"):
+        PhysicalAutomation(replace(config, create_branch=True))

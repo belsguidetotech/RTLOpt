@@ -37,7 +37,7 @@ on:
         required: true
         default: false
       physical_branch:
-        description: "Existing approved physical/... branch, only for physical mode"
+        description: "Existing physical/... branch; blank auto-creates after verification"
         type: string
         required: false
 
@@ -129,9 +129,19 @@ jobs:
               echo "Physical feedback requires separate approval." >&2
               exit 1
             fi
-            test -n "$PHYSICAL_BRANCH"
-            gh api "repos/$GITHUB_REPOSITORY/branches/$PHYSICAL_BRANCH" >/dev/null
-            args+=(--physical-approved --physical-branch "$PHYSICAL_BRANCH")
+            # GitHub Actions has no default commit identity for isolated
+            # candidate publication; configure the bot only in this checkout.
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            if [[ -n "$PHYSICAL_BRANCH" ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/branches/$PHYSICAL_BRANCH" >/dev/null
+              args+=(--physical-approved --physical-branch "$PHYSICAL_BRANCH")
+            else
+              # Unique per Actions attempt; the orchestrator creates it ONLY
+              # after a candidate passes compile/simulation/formal/synthesis.
+              auto_branch="physical/rtlrecipe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+              args+=(--physical-approved --physical-branch "$auto_branch" --physical-create-branch)
+            fi
           elif [[ "$PHYSICAL_APPROVED" == "true" || -n "$PHYSICAL_BRANCH" ]]; then
             echo "Unexpected physical approval or branch for a local-only run." >&2
             exit 1

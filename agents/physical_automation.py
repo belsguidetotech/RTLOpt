@@ -76,6 +76,7 @@ class PhysicalAutomationConfig:
     timeout_seconds: float = 7200.0
     allow_push: bool = False
     workflow: str = WORKFLOW
+    create_branch: bool = False
 
 
 class PhysicalAutomation:
@@ -106,6 +107,10 @@ class PhysicalAutomation:
         ):
             raise PhysicalAutomationError(
                 "Physical publication requires a safe test/, automation/, or physical/ branch"
+            )
+        if config.create_branch and not config.branch.startswith("physical/"):
+            raise PhysicalAutomationError(
+                "Automatic branch creation is restricted to physical/ branches"
             )
         if not CAMPAIGN_ID.fullmatch(config.campaign_id):
             raise PhysicalAutomationError("Invalid physical campaign ID")
@@ -212,6 +217,8 @@ class PhysicalAutomation:
             "testbench_top": config.testbench_top,
             "success_marker": config.success_marker,
         }
+        if config.create_branch:
+            self.input_record["auto_create_branch"] = True
         self.input_digest = hashlib.sha256(
             json.dumps(self.input_record, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
@@ -403,13 +410,20 @@ class PhysicalAutomation:
 
     def _publish(self, *, reuse_only: bool = False) -> str:
         self._verify_remote()
-        # The branch must already exist. No protected branch, force push, or user-tree modifications.
-        output = self._cmd(
-            ["git", "ls-remote", "--exit-code", "--heads", "origin", f"refs/heads/{self.c.branch}"]
-        )
-        if not output or not output.split()[0]:
-            raise PhysicalAutomationError("The dedicated remote test branch does not exist")
-        self._cmd(["git", "fetch", "--no-tags", "origin", f"refs/heads/{self.c.branch}"])
+        # Never publish on a protected branch or touch the user's checkout.
+        # For explicitly approved runs, create the dedicated branch only AFTER
+        # the independent local verification in run() succeeds.
+        remote_ref = f"refs/heads/{self.c.branch}"
+        output = self._cmd(["git", "ls-remote", "--heads", "origin", remote_ref])
+        if not output:
+            if not self.c.create_branch or reuse_only:
+                raise PhysicalAutomationError("The dedicated remote test branch does not exist")
+            pinned_head = self._cmd(["git", "rev-parse", "HEAD"])
+            self._cmd(["git", "push", "origin", f"{pinned_head}:{remote_ref}"])
+            output = self._cmd(["git", "ls-remote", "--heads", "origin", remote_ref])
+            if not output or output.split()[0] != pinned_head:
+                raise PhysicalAutomationError("Auto-created branch differs from frozen commit")
+        self._cmd(["git", "fetch", "--no-tags", "origin", remote_ref])
         remote_sha = self._cmd(["git", "rev-parse", "FETCH_HEAD"])
         with tempfile.TemporaryDirectory(prefix="rtloopt-physical-worktree-") as temp:
             checkout = Path(temp) / "checkout"
