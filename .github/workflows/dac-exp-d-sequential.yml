@@ -104,30 +104,9 @@ jobs:
               }
               mkdir -p "$RUNNER_TEMP/previous-$DESIGN" ".dac-exp-d/$DESIGN"
               gh run download "$SUPERSEDES_RUN" -R "$GITHUB_REPOSITORY" -n "dac-exp-d-live-$DESIGN" -D "$RUNNER_TEMP/previous-$DESIGN"
-              OLD_DIR="$RUNNER_TEMP/previous-$DESIGN" uv run --no-sync python - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-
-          from research.benchmark_harness import build_schedule
-
-          base = Path(os.environ["OLD_DIR"])
-          design = os.environ["DESIGN"]
-          schedule = build_schedule(
-              Path("."), Path("configs/experiments/dac_sonnet_glm_generalization_v2.toml")
-          )
-          previous = json.loads((base / "results/manifests/pilot_schedule.json").read_text())
-          if previous["input_fingerprint_sha256"] != schedule["input_fingerprint_sha256"]:
-              raise SystemExit("Prior run does not have the same frozen trial identities")
-          results = sorted((base / "results/trials").glob("*.json"))
-          if not results:
-              raise SystemExit("Prior run has no auditable trial receipts")
-          for path in results:
-              row = json.loads(path.read_text())
-              if row.get("design_id") != design or row.get("confirmatory_eligible") is True:
-                  raise SystemExit("Supersession refused: prior run includes eligible data")
-          print(f"Verified superseded {design} receipts: {len(results)} with 0 eligible trials")
-          PY
+              uv run --no-sync python -m research.failed_run_supersession \
+                --bundle "$RUNNER_TEMP/previous-$DESIGN" \
+                --design "$DESIGN" --plan "$PLAN"
               printf '{"supersedes_run_id":"%s","status":"PRIOR_FAILED_EVIDENCE_PRESERVED"}\n' "$SUPERSEDES_RUN" > ".dac-exp-d/$DESIGN/supersession.json"
             fi
           fi
