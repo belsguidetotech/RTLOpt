@@ -158,6 +158,12 @@ def prepare(
         "cohort": schedule["experiment_id"],
         "trials": schedule["task_count"],
         "approved_cost_cap_usd": cap,
+        "approved_total_cap_usd": total_cap if fixed_price is not None else None,
+        "fixed_all_inclusive_max_per_trial_usd": fixed_price,
+        "pricing_admission_basis": (
+            "VERIFIED_BINDING_ALL_INCLUSIVE_PRICE"
+            if fixed_price is not None else "CONSERVATIVE_TOKEN_ALLOCATION"
+        ),
         "worst_case_estimated_inference_usd": budget["estimated_inference_upper_cost_usd"],
         "physical_branch": branch,
         "baseline_designs": sorted(files),
