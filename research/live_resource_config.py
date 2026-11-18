@@ -88,17 +88,19 @@ def prepare(
         if authorized.get("contractual_price_verified") is not True:
             raise ValueError("Fixed trial price requires verified binding all-inclusive contract")
         total_cap = _number(authorized.get("max_total_usd"), "max_total_usd")
-        physical_cap = _number(
-            authorized.get("max_remote_physical_usd"), "max_remote_physical_usd"
-        )
+        physical_cap = _number(authorized.get("max_remote_physical_usd"), "max_remote_physical_usd")
         if cap + physical_cap > total_cap:
             raise ValueError("Separate inference and physical caps exceed total approved budget")
         if fixed_price * schedule["task_count"] > total_cap:
-            raise ValueError("Guaranteed full-cohort fixed-price maximum exceeds total approved budget")
+            raise ValueError(
+                "Guaranteed full-cohort fixed-price maximum exceeds total approved budget"
+            )
         # The service contract must cover inference, retries, and physical scoring;
         # otherwise the conservative admission calculation is still required.
         if authorized.get("contract_includes_inference_retries_and_physical") is not True:
-            raise ValueError("Fixed price must explicitly include retries and remote physical scoring")
+            raise ValueError(
+                "Fixed price must explicitly include retries and remote physical scoring"
+            )
     benchmarks = payload.get("benchmarks")
     if not isinstance(benchmarks, dict):
         raise ValueError("Reviewed baseline paths and digests are required")
@@ -162,7 +164,8 @@ def prepare(
         "fixed_all_inclusive_max_per_trial_usd": fixed_price,
         "pricing_admission_basis": (
             "VERIFIED_BINDING_ALL_INCLUSIVE_PRICE"
-            if fixed_price is not None else "CONSERVATIVE_TOKEN_ALLOCATION"
+            if fixed_price is not None
+            else "CONSERVATIVE_TOKEN_ALLOCATION"
         ),
         "worst_case_estimated_inference_usd": budget["estimated_inference_upper_cost_usd"],
         "physical_branch": branch,
