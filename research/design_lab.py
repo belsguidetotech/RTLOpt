@@ -398,9 +398,7 @@ def _inference_failures(run_dir: Path) -> list[dict]:
             if event.get("event") != "INFERENCE_FAILED":
                 continue
             candidate_id = event.get("attempt_id")
-            if not isinstance(candidate_id, str) or not re.fullmatch(
-                r"[0-9a-f]{12}", candidate_id
-            ):
+            if not isinstance(candidate_id, str) or not re.fullmatch(r"[0-9a-f]{12}", candidate_id):
                 raise ValueError("Invalid Designer inference failure ledger ID")
             if candidate_id in recorded:
                 raise ValueError("Duplicate Designer inference failure ledger ID")
@@ -421,8 +419,7 @@ def _inference_failures(run_dir: Path) -> list[dict]:
             or receipt.get("status") != "INFERENCE_FAILED"
             or receipt.get("candidate_id") != candidate_id
             or not all(
-                isinstance(receipt.get(k), str) and receipt[k]
-                for k in ("error_code", "stage")
+                isinstance(receipt.get(k), str) and receipt[k] for k in ("error_code", "stage")
             )
         ):
             raise ValueError("Invalid Designer inference failure evidence")
@@ -714,9 +711,7 @@ def export_report(run_dir: Path) -> None:
                 f"| {item['attempt_id']} | {item['stage']} | "
                 f"{item['error_code']} | {item['status']} |"
             )
-        lines.append(
-            "Failures do not count as verified RTL candidates or routed PPA results."
-        )
+        lines.append("Failures do not count as verified RTL candidates or routed PPA results.")
     lines.extend(["", "## Learner trajectory", ""])
     for c in summary:
         lines.append(f"### {c['candidate_id']}")
