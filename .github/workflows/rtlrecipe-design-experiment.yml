@@ -40,10 +40,10 @@ on:
         description: "Existing physical/... branch; blank auto-creates after verification"
         type: string
         required: false
-    seed:
-      description: "Experiment seed"
-      type: number
-      required: true
+      seed:
+        description: "Experiment seed"
+        type: number
+        required: true
 
 permissions:
   contents: write
