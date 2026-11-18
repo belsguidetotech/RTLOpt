@@ -173,7 +173,8 @@ def prepare(
         "trials": schedule["task_count"],
         "approved_cost_cap_usd": cap,
         "per_design_cap_usd": cap / len(schedule["immutable_inputs"]["benchmarks"])
-        if budget_mode == "per_design_guard" else None,
+        if budget_mode == "per_design_guard"
+        else None,
         "approved_total_cap_usd": total_cap if fixed_price is not None else None,
         "fixed_all_inclusive_max_per_trial_usd": fixed_price,
         "pricing_admission_basis": (
