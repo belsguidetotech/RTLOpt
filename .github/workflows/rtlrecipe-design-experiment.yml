@@ -146,6 +146,40 @@ jobs:
           else
             echo "Preparation failed before an input receipt was created."
           fi
+      - name: Publish verification and Learner report in Actions Summary
+        if: always()
+        shell: bash
+        run: |
+          echo "# RTLRecipe: correctness and evaluation" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -f "$RUN_DIR/baseline/baseline_report.json" ]]; then
+            python3 - "$RUN_DIR/baseline/baseline_report.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          print("## Golden baseline checks")
+          print("| Gate | Status |")
+          print("|---|---|")
+          for key, label in (
+              ("compilation", "Compilation"),
+              ("functional_validation", "Functional correctness and simulation"),
+              ("generic_synthesis", "Generic synthesis"),
+              ("technology_mapping", "Technology mapping"),
+              ("physical_ppa", "Routed PPA"),
+          ):
+              print(f"| {label} | **{data.get(key, {}).get('status', 'NOT_RUN')}** |")
+          print()
+          PY
+          else
+            echo "**Golden baseline:** NOT_RUN or unavailable. See failed workflow steps." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [[ -f "$RUN_DIR/exports/report.md" ]]; then
+            cat "$RUN_DIR/exports/report.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "**Candidate evaluation report:** NOT_RUN or unavailable. No success inferred." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Retain all evidence, including incomplete outcomes
         if: always()
         uses: actions/upload-artifact@v4
