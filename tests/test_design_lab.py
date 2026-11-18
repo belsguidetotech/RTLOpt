@@ -1,0 +1,68 @@
+"""No-spend contract checks for the generic RTLRecipe design experiment."""
+
+from pathlib import Path
+
+import pytest
+
+from research import design_lab
+
+
+def test_existing_mac_manifest_has_real_testbench_and_physical_pins():
+    config = design_lab._config(
+        design_lab.REPO / "benchmarks/open_source/rtlopt/mac/design.toml"
+    )
+    assert config["design_id"] == "rtlopt_mac"
+    assert config["testbench_top"] == "rtlopt_mac_tb"
+    assert config["success_marker"] == "RTLRECIPE_MAC_PASS"
+    assert config["physical_pins"].endswith("rtlopt_mac_orfs.toml")
+    assert config["files"][config["manifest"]]
+
+
+def test_manifest_must_be_inside_benchmark_or_submission_area(tmp_path: Path):
+    candidate = tmp_path / "design.toml"
+    candidate.write_text("[design]\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="benchmarks/ or submissions/"):
+        design_lab._allowed(candidate)
+
+
+def test_no_candidate_has_no_passes():
+    assert design_lab._checks(None, has_constraints=False) == {}
+
+
+def test_missing_formal_never_promotes_and_missing_drc_energy_are_not_pass():
+    candidate = {
+        "stages": {
+            "input_validation": {"status": "PASS"},
+            "compilation": {"status": "PASS"},
+            "functional_simulation": {"status": "PASS"},
+            "generic_synthesis": {"status": "PASS"},
+            "physical_ppa": {"status": "NOT_RUN"},
+        },
+        "formal_equivalence": {"status": "NOT_RUN"},
+    }
+    matrix = design_lab._checks(candidate, has_constraints=True)
+    assert matrix["T1.C1"][0] == "PASS"
+    assert matrix["T2.C2"][0] == "PASS"
+    assert matrix["T3.C4"][0] == "PASS"
+    assert matrix["T4.C6"][0] == "NOT_RUN"
+    assert matrix["T5.C7"][0] == "PASS"
+    for check in ("T2.C3", "T3.C5", "T6.C10", "T7.C12", "T8.C13"):
+        assert matrix[check][0] == "UNAVAILABLE"
+    assert matrix["T8.C14"][0] == "NOT_RUN"
+
+
+def test_formal_mismatch_is_a_failure_not_inconclusive():
+    record = {
+        "stages": {"formal_equivalence": {"status": "FAIL"}},
+        "formal_equivalence": {"status": "FAIL"},
+    }
+    assert design_lab._checks(record, has_constraints=False)["T4.C6"][0] == "FAIL"
+
+
+def test_exact_protocol_has_fourteen_unique_checks():
+    import yaml
+
+    protocol = yaml.safe_load(design_lab.PROTOCOL.read_text(encoding="utf-8"))
+    checks = [c["id"] for f in protocol["families"] for c in f["checks"]]
+    assert len(protocol["families"]) == 8
+    assert len(checks) == len(set(checks)) == 14
