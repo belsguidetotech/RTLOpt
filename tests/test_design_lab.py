@@ -125,7 +125,7 @@ def test_mac_tampered_baseline_blocks_agents_and_report(tmp_path: Path):
     manifest = design_lab.REPO / "benchmarks/open_source/rtlopt/mac/design.toml"
     design_lab.prepare(manifest, run_dir)
     baseline = run_dir / "baseline/baseline_report.json"
-    baseline.write_text(baseline.read_text(encoding="utf-8") + "\\n", encoding="utf-8")
+    baseline.write_text(baseline.read_text(encoding="utf-8") + "X", encoding="utf-8")
     with pytest.raises(ValueError, match="baseline report hash/path mismatch"):
         design_lab.execute(run_dir, 1, "local", "deterministic", None, False)
     with pytest.raises(ValueError, match="baseline report hash/path mismatch"):
@@ -143,7 +143,7 @@ def test_mac_tampered_candidate_cannot_appear_in_report(tmp_path: Path):
     candidate_root = run_dir / "campaign" / "0123456789ab"
     candidate_root.mkdir(parents=True)
     rtl_file = candidate_root / "candidate.v"
-    rtl_file.write_text("module mac; endmodule\\n", encoding="utf-8")
+    rtl_file.write_text("module mac; endmodule", encoding="utf-8")
     proposal = {
         "candidate_id": candidate_root.name,
         "model": "test-only",
@@ -167,7 +167,9 @@ def test_mac_tampered_candidate_cannot_appear_in_report(tmp_path: Path):
         "status": "GENERATED_PREFLIGHT_PASSED",
     }
     (candidate_root / "proposal.json").write_text(
-        json.dumps(proposal) + "\\n", encoding="utf-8"
+        json.dumps(proposal), encoding="utf-8"
     )
-    with pytest.raises(ValueError, match="Candidate RTL missing, outside attempt, or hash mismatch"):
+    with pytest.raises(
+        ValueError, match="Candidate RTL missing, outside attempt, or hash mismatch"
+    ):
         design_lab.export_report(run_dir)
