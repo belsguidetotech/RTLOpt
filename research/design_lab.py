@@ -146,10 +146,9 @@ def _verified_baseline_admission(run_dir: Path) -> dict:
     admission = json.loads(admission_path.read_text(encoding="utf-8"))
     if admission.get("status") != "PASS":
         raise ValueError("Cannot optimize an unverified golden baseline")
-    if (
-        admission.get("report") != str(report_path.resolve())
-        or admission.get("report_sha256") != sha256_file(report_path)
-    ):
+    if admission.get("report") != str(report_path.resolve()) or admission.get(
+        "report_sha256"
+    ) != sha256_file(report_path):
         raise ValueError("Frozen baseline report hash/path mismatch")
     report = json.loads(report_path.read_text(encoding="utf-8"))
     statuses = [
