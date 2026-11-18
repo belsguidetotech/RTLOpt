@@ -35,11 +35,11 @@ def _setup(monkeypatch, tmp_path, *, failed=False):
     resources = tmp_path / "resources.toml"
     resources.write_text(
         '[authorization]\nbudget_mode = "per_design_guard"\n'
-        'max_inference_usd = 10.0\n'
-        '[pricing]\ninput_usd_per_million = 3.0\n'
-        'output_usd_per_million = 15.0\n'
-        'learner_input_usd_per_million = 0.179\n'
-        'learner_output_usd_per_million = 1.4\n'
+        "max_inference_usd = 10.0\n"
+        "[pricing]\ninput_usd_per_million = 3.0\n"
+        "output_usd_per_million = 15.0\n"
+        "learner_input_usd_per_million = 0.179\n"
+        "learner_output_usd_per_million = 1.4\n"
     )
     schedule = {
         "tasks": [
@@ -101,11 +101,11 @@ def test_runs_nine_sequential_and_resume_does_not_duplicate(monkeypatch, tmp_pat
 def test_stops_before_next_paid_trial_after_bad_receipt(monkeypatch, tmp_path):
     tasks, resources, called = _setup(monkeypatch, tmp_path, failed=True)
     with pytest.raises(ExecutionError, match="lacks audited data"):
-        sequential.run(tmp_path, tmp_path / "plan.toml", tmp_path / "design", resources, "counter_12")
+        sequential.run(
+            tmp_path, tmp_path / "plan.toml", tmp_path / "design", resources, "counter_12"
+        )
     assert called == [tasks[0]["trial_id"]]
-    summary = json.loads(
-        (tmp_path / "design/manifests/sequential_progress.json").read_text()
-    )
+    summary = json.loads((tmp_path / "design/manifests/sequential_progress.json").read_text())
     assert summary["audited_completed"] == 0
     assert summary["remaining"] == 9
 
