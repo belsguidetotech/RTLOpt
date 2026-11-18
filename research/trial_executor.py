@@ -309,10 +309,14 @@ def readiness(repo: Path, schedule: dict[str, Any], resources: dict) -> dict[str
                 and cap > 0
                 and approval.get("max_remote_physical_usd") == 0
             )
-            if not is_contract and not guard_mode and (
-                type(cap) not in (int, float)
-                or not math.isfinite(cap)
-                or cap < budget["estimated_inference_upper_cost_usd"]
+            if (
+                not is_contract
+                and not guard_mode
+                and (
+                    type(cap) not in (int, float)
+                    or not math.isfinite(cap)
+                    or cap < budget["estimated_inference_upper_cost_usd"]
+                )
             ):
                 blockers.append("COST_ESTIMATE_EXCEEDS_APPROVED_CAP")
         if schedule["immutable_inputs"]["inference"]["backend"] == "vllm":
