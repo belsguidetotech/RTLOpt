@@ -19,6 +19,10 @@ on:
         description: 'Prior failed DAC D run ID with zero audited valid results (fresh restart)'
         type: string
         default: ''
+      canary_only:
+        description: 'Execute ONLY first Counter12 trial; freeze all 36 and archive every design for exact-source resume'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,6 +58,7 @@ jobs:
       APPROVED_JSON: ${{ inputs.authorization_json }}
       RESUME_RUN: ${{ inputs.resume_run_id }}
       SUPERSEDES_RUN: ${{ inputs.supersedes_run_id }}
+      CANARY_ONLY: ${{ inputs.canary_only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -134,9 +139,17 @@ jobs:
           if [[ "$EXECUTE" == true ]]; then ARGS+=(--resources "$RUNNER_TEMP/d-resources.toml"); fi
           uv run --no-sync python -m research.trial_executor --plan "$PLAN" --output-dir "$ROOT" --dry-run "${ARGS[@]}" > "$RUNNER_TEMP/dry-run-$DESIGN.json"
           if [[ "$EXECUTE" == true ]]; then
-            uv run --no-sync python -m research.dac_sequential_live \
-              --repo . --plan "$PLAN" --output-dir "$ROOT" \
-              --resources "$RUNNER_TEMP/d-resources.toml" --design "$DESIGN"
+            if [[ "$CANARY_ONLY" == true && "$DESIGN" != counter_12 ]]; then
+              echo "CANARY: $DESIGN is frozen and archived without paid trial execution"
+            else
+              LIMIT_ARGS=()
+              if [[ "$CANARY_ONLY" == true ]]; then
+                LIMIT_ARGS+=(--max-trials 1 --require-physical-canary)
+              fi
+              uv run --no-sync python -m research.dac_sequential_live \
+                --repo . --plan "$PLAN" --output-dir "$ROOT" \
+                --resources "$RUNNER_TEMP/d-resources.toml" --design "$DESIGN" "${LIMIT_ARGS[@]}"
+            fi
           fi
       - name: Exercise real local controls without model or remote requests
         if: ${{ !inputs.execute && matrix.design == 'counter_12' }}
@@ -184,6 +197,7 @@ jobs:
       - name: Gather sequential results and reconcile all four when complete
         env:
           MODE: ${{ inputs.execute && 'live' || 'rehearsal' }}
+          CANARY_ONLY: ${{ inputs.canary_only }}
         run: |
           set -euo pipefail
           mkdir -p .dac-exp-d/reconciled
@@ -197,7 +211,9 @@ jobs:
               COUNT=$((COUNT+1))
             fi
           done
-          if [[ "$COUNT" -eq 4 ]]; then
+          if [[ "$CANARY_ONLY" == true ]]; then
+            printf '{"status":"ONE_TRIAL_CANARY_NOT_FINAL_COHORT","design_artifacts":%s,"expected":4}\n' "$COUNT" > .dac-exp-d/reconciled/canary_status.json
+          elif [[ "$COUNT" -eq 4 ]]; then
             uv run --no-sync python -m research.generalization_evidence \
               --schedule .dac-exp-d/counter_12/results/manifests/pilot_schedule.json \
               "${ARGS[@]}" --output-dir .dac-exp-d/reconciled
