@@ -55,9 +55,7 @@ class DesignSpendGuard:
             booked = {}
             settled = {}
             previous = None
-            for expected_seq, line in enumerate(
-                ledger.read_text(encoding="utf-8").splitlines(), 1
-            ):
+            for expected_seq, line in enumerate(ledger.read_text(encoding="utf-8").splitlines(), 1):
                 event = json.loads(line)
                 digest = event.pop("sha256")
                 if (
