@@ -128,6 +128,7 @@ def test_http_failure_not_counted_as_audited():
     row["model_usage_audited"] = False
     assert not sequential.audited(row)
 
+
 def test_named_local_feedback_canary_and_exactly_once_resume(monkeypatch, tmp_path):
     tasks, resources, called = _setup(monkeypatch, tmp_path)
     tasks[3]["arm"] = "local_feedback"
@@ -181,6 +182,7 @@ def test_named_canary_requires_metered_learner(monkeypatch, tmp_path):
             require_learner_canary=True,
         )
     assert called == [tasks[3]["trial_id"]]
+
 
 def test_canary_executes_one_and_full_resume_skips_that_trial(monkeypatch, tmp_path):
     tasks, resources, called = _setup(monkeypatch, tmp_path)
