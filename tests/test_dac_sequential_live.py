@@ -128,6 +128,60 @@ def test_http_failure_not_counted_as_audited():
     row["model_usage_audited"] = False
     assert not sequential.audited(row)
 
+def test_named_local_feedback_canary_and_exactly_once_resume(monkeypatch, tmp_path):
+    tasks, resources, called = _setup(monkeypatch, tmp_path)
+    tasks[3]["arm"] = "local_feedback"
+    tasks[3]["seed_requested"] = 11
+    original_execute = sequential.execute_trials
+
+    def execute_with_evidence(repo, output, schedule, resources, *, selected_trial):
+        original_execute(repo, output, schedule, resources, selected_trial=selected_trial)
+        path = output / "trials" / f"{selected_trial}.json"
+        record = json.loads(path.read_text())
+        record["physical_scoring_runs"] = 1
+        record["role_usage"] = {"learner": {"calls": 1, "tokens": 41}}
+        sequential.projection(path, record)
+
+    monkeypatch.setattr(sequential, "execute_trials", execute_with_evidence)
+    kwargs = dict(
+        repo=tmp_path,
+        plan=tmp_path / "plan.toml",
+        output=tmp_path / "design",
+        resource_path=resources,
+        design="counter_12",
+    )
+    canary = sequential.run(
+        **kwargs,
+        max_trials=1,
+        canary_arm="local_feedback",
+        require_physical_canary=True,
+        require_learner_canary=True,
+    )
+    assert canary["audited_completed"] == 1
+    assert called == [tasks[3]["trial_id"]]
+    after_resume = sequential.run(**kwargs)
+    assert after_resume["audited_completed"] == 9
+    assert len(called) == 9
+    assert called.count(tasks[3]["trial_id"]) == 1
+
+
+def test_named_canary_requires_metered_learner(monkeypatch, tmp_path):
+    tasks, resources, called = _setup(monkeypatch, tmp_path)
+    tasks[3]["arm"] = "local_feedback"
+    tasks[3]["seed_requested"] = 11
+    with pytest.raises(ExecutionError, match="Learner evidence"):
+        sequential.run(
+            tmp_path,
+            tmp_path / "plan.toml",
+            tmp_path / "design",
+            resources,
+            "counter_12",
+            max_trials=1,
+            canary_arm="local_feedback",
+            require_learner_canary=True,
+        )
+    assert called == [tasks[3]["trial_id"]]
+
 def test_canary_executes_one_and_full_resume_skips_that_trial(monkeypatch, tmp_path):
     tasks, resources, called = _setup(monkeypatch, tmp_path)
     kwargs = dict(
