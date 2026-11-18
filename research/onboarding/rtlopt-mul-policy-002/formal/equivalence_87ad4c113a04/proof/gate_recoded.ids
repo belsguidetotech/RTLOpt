@@ -1,0 +1,18 @@
+mul_subexpression . A:top=1 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-mul-policy-002/expert_normalized.v:1.1-31.10"
+mul_subexpression multiplicand w=7:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-mul-policy-002/expert_normalized.v:2.17-2.29" P=I
+mul_subexpression multiplier w=7:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-mul-policy-002/expert_normalized.v:3.17-3.27" P=I
+mul_subexpression partial_products[0] w=7:0
+mul_subexpression partial_products[1] w=8:0
+mul_subexpression partial_products[2] w=9:0
+mul_subexpression partial_products[3] w=10:0
+mul_subexpression partial_products[4] w=11:0
+mul_subexpression partial_products[5] w=12:0
+mul_subexpression partial_products[6] w=13:0
+mul_subexpression partial_products[7] w=14:0
+mul_subexpression product w=15:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-mul-policy-002/expert_normalized.v:4.19-4.26" P=O
+mul_subexpression sum_stage1[0] w=15:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-mul-policy-002/expert_normalized.v:18.13-18.23"
+mul_subexpression sum_stage1[1] w=15:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-mul-policy-002/expert_normalized.v:18.13-18.23"
+mul_subexpression sum_stage1[2] w=15:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-mul-policy-002/expert_normalized.v:18.13-18.23"
+mul_subexpression sum_stage1[3] w=15:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-mul-policy-002/expert_normalized.v:18.13-18.23"
+mul_subexpression sum_stage2[0] w=15:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-mul-policy-002/expert_normalized.v:19.13-19.23"
+mul_subexpression sum_stage2[1] w=15:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-mul-policy-002/expert_normalized.v:19.13-19.23"

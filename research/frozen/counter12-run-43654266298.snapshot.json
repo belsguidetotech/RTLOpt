@@ -1,0 +1,119 @@
+{
+  "candidate_id": "c827ca2d92f0",
+  "created_at_utc": "2026-11-15T00:29:05.057396+00:00",
+  "design_id": "counter_12",
+  "evidence": {
+    "baseline_report": {
+      "path": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/reports/baselines/rtllm/counter_12/rebuilt/baseline_report.json",
+      "sha256": "663b2f9e092090e0b6fc3a9165084266dd76a22e3ba08be5945c7da7ad4c664b"
+    },
+    "candidate_sha256": "30a2114bb6dc37bc8f62781d0b26f23def8d323f49801bf0b2f9689fc1bac9fd",
+    "comparison": {
+      "path": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/reports/physical_runs/43654266298/physical-evidence/comparison.json",
+      "sha256": "3a8d905c8498b66c214d2679184af160def23abe4ec751f3eb63409bfa380c74"
+    },
+    "design_manifest": {
+      "path": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtllm/counter_12/design.toml",
+      "sha256": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a"
+    },
+    "evaluation": {
+      "path": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/experiments/counter_12/c827ca2d92f0/evaluations/ppa-43654266298-c827ca2d92f0-auto-01/evaluation.json",
+      "sha256": "939c25c69babd57da13cbb45ac8d910e42ba8f9c40ba14b8cb04eacec22e8cdd"
+    }
+  },
+  "meaning": "Committed source snapshot and internally consistent physical evidence; not a claim of bit-for-bit reproduction or optimization improvement",
+  "orchestrator_source_commit": "b20e7845f3c9e849b1601043d79a44648999a6aa",
+  "physical_execution_commit": "2f49f2af1c065c3d4dbd3581e8b4d6f9a09ae758",
+  "physical_run_id": "43654266298",
+  "physical_selection": "NO_GAIN",
+  "power_basis": "DEFAULT_ACTIVITY_ESTIMATE",
+  "python_version_of_freezer": "3.14.2",
+  "report": {
+    "formal_status": "PROVED",
+    "physical_status": "PASS",
+    "ppa_metrics": {
+      "estimated_fmax_mhz": {
+        "baseline": 446.961,
+        "candidate": 446.961,
+        "candidate_minus_baseline": 0.0,
+        "endpoint": "post_route",
+        "method": "OpenROAD final estimated Fmax",
+        "relative_change_pct": 0.0,
+        "settings_sha256": "f4edf0b8ef608357ea385cb837229df1c50ce8c09ee1ebf50e90f09af4fb8ad2",
+        "unit": "MHz"
+      },
+      "estimated_power_mw": {
+        "baseline": 0.0883645,
+        "candidate": 0.0883645,
+        "candidate_minus_baseline": 0.0,
+        "endpoint": "post_route",
+        "method": "OpenROAD default-activity power estimate",
+        "relative_change_pct": 0.0,
+        "settings_sha256": "f4edf0b8ef608357ea385cb837229df1c50ce8c09ee1ebf50e90f09af4fb8ad2",
+        "unit": "mW"
+      },
+      "final_stdcell_area_um2": {
+        "baseline": 356.592,
+        "candidate": 356.592,
+        "candidate_minus_baseline": 0.0,
+        "endpoint": "post_route",
+        "method": "OpenROAD final standard-cell area",
+        "relative_change_pct": 0.0,
+        "settings_sha256": "f4edf0b8ef608357ea385cb837229df1c50ce8c09ee1ebf50e90f09af4fb8ad2",
+        "unit": "um2"
+      },
+      "hold_wns_ns": {
+        "baseline": 0.00676154,
+        "candidate": 0.00676154,
+        "candidate_minus_baseline": 0.0,
+        "endpoint": "post_route",
+        "method": "OpenROAD final hold WNS",
+        "relative_change_pct": 0.0,
+        "settings_sha256": "f4edf0b8ef608357ea385cb837229df1c50ce8c09ee1ebf50e90f09af4fb8ad2",
+        "unit": "ns"
+      },
+      "setup_wns_ns": {
+        "baseline": 7.76267,
+        "candidate": 7.76267,
+        "candidate_minus_baseline": 0.0,
+        "endpoint": "post_route",
+        "method": "OpenROAD final setup WNS",
+        "relative_change_pct": 0.0,
+        "settings_sha256": "f4edf0b8ef608357ea385cb837229df1c50ce8c09ee1ebf50e90f09af4fb8ad2",
+        "unit": "ns"
+      }
+    }
+  },
+  "schema_version": "1.0",
+  "status": "AUDITED_SNAPSHOT",
+  "tracked_source_sha256": {
+    ".github/workflows/counter12-candidate-ppa.yml": "f0b3174221a9766a78c7a2ea39f0f6494b80f73ea8b1aef84176643ad50ec8b3",
+    "agents/coordinator.py": "af2d70d0c1ecf9e935bd42f63a414c5e0b863f90698c26b99922239d065eb13d",
+    "agents/designer.py": "a3f17764f4faf3313373163cb86aa19f39c704a75d501cd8acad512135fa79ed",
+    "agents/evaluation_engine.py": "d247cf6467be5621950f3d2ac3909f5d4f8282127fcfa49d26f939cde1caf7f1",
+    "agents/evaluator.py": "731e678701f99d85d064f9836bdc23874a932013dec7d38267720c2537ead79b",
+    "agents/inference/client.py": "29ed372b06dc7f003859fe59a25226de772e5282998b2f619753bfce0cc915e4",
+    "agents/learner.py": "bf3f7904ded63ae984f75738cb67d2a361814de96c9fb26878b0c0bf5c26a02f",
+    "agents/learning_engine.py": "f0fea65e01a79163a954d17dc4ca435d513edcacc62eade37913b5000ca24359",
+    "agents/physical_automation.py": "fce644ad070bfb3706165073eba9e0837005682412f2c8c9215e2584cda8eb0a",
+    "agents/physical_evidence.py": "111ca00a7fbdafa2f9bc6e187634d199aece5e8f1339054177a5ef80be814458",
+    "agents/physical_feedback.py": "68149877d2811e97f2391d798207a71dbed0b6c031ec834d618b9678a78895b0",
+    "agents/physical_selection.py": "4b075bda3ae7d44b21768a95ef3b1ec309dcf00f3dcf0babf2e18627ba482e57",
+    "agents/provenance.py": "42e65cdbeb5313539df0c1181d193f7935a5d04b8d4e27d8df8e580eecce14f4",
+    "agents/run_campaign.py": "9ce4efa221676cbebf2bcd85282fe74d9b01ac9a3da9cce43d04a18b19759385",
+    "agents/run_designer.py": "62f399001f4c8352bf729c2b4ebf991d144223ae90165d5dc05ba6d0a9f48d57",
+    "agents/schemas.py": "730f8e4bbb384a791310678b13a324abb812ee674b4046b5b62b52c340296c34",
+    "configs/toolchains/openroad_orfs.toml": "73549398608faf8a8fe36079f745344d2074bd237791ee2cd8e69041e4555d32",
+    "configs/toolchains/oss_cad_suite.toml": "d44a5086539c9b73b18a24abcb8a8263236ed289d932244b426ee72d86b2efe8",
+    "pyproject.toml": "cb491015b0b55df561c23a565636f7c7510ba7faad143e188fb82c93b4dce4ad",
+    "research/audit_feedback_chain.py": "5b6218674151ae0a05c38f75f646a8704133095850ca5a7c3e3ff319bf8b9bfe",
+    "research/collect.py": "99e239d6fad1c99cfa19150b9bb85c470ccb66833ef865873d51e7c00232104a",
+    "research/freeze_pipeline.py": "d8f24c0f6b7c57351e7928ab69f7209f9e5e102ff1cd6cad852bb80ad3053f70",
+    "rtlbaseline/backends/orfs_pair.py": "d4d9660d0d2adf84ef4b7c2525041c52e54038ba2a64196651be1b5c30742d9f",
+    "scripts/physical/attach_evaluation.py": "bf63c3c8676d0b54357eb7adab26b96ce6b56be05a2c089ec4069468239b1a72",
+    "scripts/physical/automate_candidate.py": "81270a691d686c0c341b97af374e94e14e08dc009d4ee234f06b39a2c20de6c0",
+    "scripts/physical/replay_evaluation.py": "a3ad93dab36fcef4ae4ff3a5455d46502ef233245397406486207d3cec70fc49",
+    "scripts/physical/verify_candidate.py": "068274efd4e984bc788293edc4722aafbb56e01a57a7870e15a7f83ccd63fee1",
+    "uv.lock": "5e0d654080c983dfe8027055e5df77db28b8e2dfd5c5f108cd5db2f2f29cd542"
+  }
+}

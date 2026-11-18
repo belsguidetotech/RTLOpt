@@ -1,0 +1,199 @@
+{
+  "candidate_path": "benchmarks/open_source/rtlopt/fsm/expert.v",
+  "candidate_sha256": "ad2ab49224011da4a38d15b6f772265d8b97ab5b9f642dbc43c2756bfb2354cb",
+  "design_id": "rtlopt_fsm",
+  "golden_sha256": "285c544c48a267772bff7dfd1fdf845ad914eafa56b96be9bf00d712bb3a584e",
+  "manifest_path": "benchmarks/open_source/rtlopt/fsm/design.toml",
+  "manifest_sha256": "39263dfe80b6d6e7866694bbe1eaa6b8f202146a79e1cd89a9be07fffa83f656",
+  "pins_file": "configs/toolchains/rtlopt_fsm_orfs.toml",
+  "pins_sha256": "92bc84dd1db78e8e376eeea008ec60bc407cbff70796b11202dfaf20b3578186",
+  "raw_stages": {
+    "compilation": {
+      "execution": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-Wall",
+          "-s",
+          "fsm",
+          "-t",
+          "null",
+          "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/expert.v"
+        ],
+        "duration_seconds": 0.04,
+        "error": null,
+        "log_file": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/compilation/compilation.log",
+        "returncode": 0,
+        "started_at_utc": "2026-11-16T17:16:05.853035+00:00",
+        "status": "PASS"
+      },
+      "rtl_files": [
+        {
+          "path": "expert.v",
+          "sha256": "ad2ab49224011da4a38d15b6f772265d8b97ab5b9f642dbc43c2756bfb2354cb"
+        }
+      ],
+      "status": "PASS",
+      "tool": "iverilog",
+      "tool_version": "Icarus Verilog version 14.0 (devel) (s20260301-948-gbd5af2914-dirty)",
+      "top_module": "fsm"
+    },
+    "formal_equivalence": {
+      "candidate": [
+        {
+          "path": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/expert.v",
+          "sha256": "ad2ab49224011da4a38d15b6f772265d8b97ab5b9f642dbc43c2756bfb2354cb"
+        }
+      ],
+      "configuration": {
+        "depth": 12,
+        "path": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/comparison.eqy",
+        "sha256": "265e3d0346c79241132febac82ec6c6ecdb7cc2214894bab9b4c36159a772607",
+        "yosys_version": "Yosys 0.70+368 (git sha1 7cf88aca6, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)"
+      },
+      "eqy_output_directory": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof",
+      "execution": {
+        "command": [
+          "eqy",
+          "-d",
+          "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof",
+          "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/comparison.eqy"
+        ],
+        "duration_seconds": 0.598,
+        "error": null,
+        "log_file": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/eqy_equivalence.log",
+        "returncode": 0,
+        "started_at_utc": "2026-11-16T17:16:06.405366+00:00",
+        "status": "PASS"
+      },
+      "proof_status": {
+        "path": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof/PASS",
+        "sha256": "0ff826b439f7561036478258ae483eb09cc801b1c99cc54485d4f9ed0f1ee85f"
+      },
+      "reason": null,
+      "reference": [
+        {
+          "path": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm.v",
+          "sha256": "285c544c48a267772bff7dfd1fdf845ad914eafa56b96be9bf00d712bb3a584e"
+        }
+      ],
+      "sanity_check_identical_files": false,
+      "status": "PASS",
+      "tool": "eqy",
+      "top_module": "fsm"
+    },
+    "functional_simulation": {
+      "compilation": {
+        "command": [
+          "iverilog",
+          "-g2012",
+          "-Wall",
+          "-s",
+          "rtlopt_fsm_tb",
+          "-o",
+          "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/simulation/functional_sim.vvp",
+          "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/expert.v",
+          "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm_tb.v"
+        ],
+        "duration_seconds": 0.098,
+        "error": null,
+        "log_file": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/simulation/simulation_compile.log",
+        "returncode": 0,
+        "started_at_utc": "2026-11-16T17:16:06.133431+00:00",
+        "status": "PASS"
+      },
+      "execution": {
+        "command": [
+          "vvp",
+          "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/simulation/functional_sim.vvp"
+        ],
+        "duration_seconds": 0.04,
+        "error": null,
+        "log_file": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/simulation/simulation_run.log",
+        "returncode": 0,
+        "started_at_utc": "2026-11-16T17:16:06.364158+00:00",
+        "status": "PASS"
+      },
+      "failure_markers_found": [],
+      "functional_correctness_proven": false,
+      "iverilog_version": "Icarus Verilog version 14.0 (devel) (s20260301-948-gbd5af2914-dirty)",
+      "status": "PASS",
+      "success_marker_found": true,
+      "testbench": {
+        "path": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm_tb.v",
+        "sha256": "737f750c0d052e5a267b674f4f05a455b56483e11f4e31aa6ea41be1d3c82530",
+        "top_module": "rtlopt_fsm_tb"
+      },
+      "tool": "iverilog/vvp",
+      "validation_kind": "BENCHMARK_TESTBENCH"
+    },
+    "generic_synthesis": {
+      "execution": {
+        "command": [
+          "yosys",
+          "-s",
+          "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/synthesis/generic_synthesis.ys"
+        ],
+        "duration_seconds": 0.233,
+        "error": null,
+        "log_file": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/synthesis/generic_synthesis.log",
+        "returncode": 0,
+        "started_at_utc": "2026-11-16T17:16:07.054536+00:00",
+        "status": "PASS"
+      },
+      "generic_synthesis_stats": {
+        "cells_by_type": {
+          "$_ANDNOT_": 7,
+          "$_AND_": 21,
+          "$_DFF_PN0_": 8,
+          "$_DFF_PN1_": 1,
+          "$_MUX_": 4,
+          "$_NAND_": 28,
+          "$_NOR_": 6,
+          "$_ORNOT_": 7,
+          "$_OR_": 6,
+          "$_XNOR_": 2,
+          "$_XOR_": 4
+        },
+        "total_cells": 94
+      },
+      "netlist_file": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/synthesis/generic_netlist.json",
+      "netlist_sha256": "211fde33892c0d39e4c2583560753f0f31075bde0d8689d2a838bbf270b22624",
+      "parse_error": null,
+      "rtl_files": [
+        {
+          "path": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/expert.v",
+          "sha256": "ad2ab49224011da4a38d15b6f772265d8b97ab5b9f642dbc43c2756bfb2354cb"
+        }
+      ],
+      "script_file": "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/synthesis/generic_synthesis.ys",
+      "script_sha256": "33988efc4fa46150d9ac5766e36e7ca98738372a2b7c76448365620f2a8008ae",
+      "status": "PASS",
+      "synthesis_kind": "generic",
+      "technology": null,
+      "tool": "yosys",
+      "tool_version": "Yosys 0.70+368 (git sha1 7cf88aca6, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)",
+      "top_module": "fsm"
+    }
+  },
+  "schema_version": "1.1",
+  "stages": {
+    "compilation": {
+      "status": "PASS"
+    },
+    "formal_equivalence": {
+      "status": "PASS"
+    },
+    "functional_simulation": {
+      "status": "PASS"
+    },
+    "generic_synthesis": {
+      "status": "PASS"
+    }
+  },
+  "status": "PASS",
+  "success_marker": "RTLRECIPE_FSM_PASS",
+  "testbench_sha256": "737f750c0d052e5a267b674f4f05a455b56483e11f4e31aa6ea41be1d3c82530",
+  "testbench_top": "rtlopt_fsm_tb",
+  "top_module": "fsm"
+}

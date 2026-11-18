@@ -1,0 +1,11 @@
+[gold]
+read_verilog -sv "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm.v"
+prep -top fsm
+
+[gate]
+read_verilog -sv "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/expert.v"
+prep -top fsm
+
+[strategy induction]
+use sat
+depth 12

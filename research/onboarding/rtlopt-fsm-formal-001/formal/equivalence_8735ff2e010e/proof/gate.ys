@@ -1,0 +1,6 @@
+read_verilog -sv "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-fsm-formal-001/expert_normalized.v"
+prep -top fsm
+opt_clean
+check -initdrv
+setundef -undriven -undef
+write_rtlil /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-fsm-formal-001/formal/equivalence_8735ff2e010e/proof/gate.il

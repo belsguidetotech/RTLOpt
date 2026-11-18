@@ -1,0 +1,11 @@
+# [*] gold-nomatch Add_0
+# [*] gate-nomatch Add_0
+# [*] gold-match *
+adder DATA_1 DATA_1
+adder DATA_2 DATA_2
+adder SEL_0 SEL_0
+adder SEL_1 SEL_1
+adder clk clk
+adder mux_0 mux_0
+adder mux_1 mux_1
+adder reg_0 reg_0

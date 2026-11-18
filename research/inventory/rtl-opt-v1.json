@@ -1,0 +1,921 @@
+{
+  "dataset": "RTL-OPT",
+  "design_count": 40,
+  "designs": [
+    {
+      "design": "add_sub",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/add_sub_ref/add_sub_ref.v",
+          "sha256": "2b84a15d62a13363d6aa25f3084288bf7f0ec9fb70fb0025466e3b8c7702c319"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/add_sub/add_sub.v",
+          "sha256": "3e24786b2d37cbd97e8c69805d4686f50eb1c188bc68bb0acc5e555600041b96"
+        }
+      ]
+    },
+    {
+      "design": "adder",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/adder_ref/adder_ref.v",
+          "sha256": "a4d49979c1a59d83af7deda83039924f21601f98f97abdeaa814e226ab28877f"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/adder/adder.v",
+          "sha256": "e2ba0e7c653d5c90bb859b035a2ebe2912eb269e055b68a6021cd8138940cd44"
+        }
+      ]
+    },
+    {
+      "design": "adder_carry",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/adder_carry_ref/adder_carry_ref.v",
+          "sha256": "6203fb4a6788340511724441a125b09e6c1e7ecd5237659704b29e2da065bc6c"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/adder_carry/adder_carry.v",
+          "sha256": "6962f7266a7d53d8e5b91a64ba101d228fe1182abb05aea583575f12614bb63a"
+        }
+      ]
+    },
+    {
+      "design": "adder_select",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/adder_select_ref/adder_select_ref.v",
+          "sha256": "d4946a1ac77bfaed378e2bb030b142210e8166f3f5809a183d4b490c4ea43e66"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/adder_select/adder_select.v",
+          "sha256": "d23a66177b24fa62ad29a0a120c5cae83ff97bec61fb3ab73f17ada8883e54e0"
+        }
+      ]
+    },
+    {
+      "design": "addr_calcu",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/addr_calcu_ref/addr_calcu_ref.v",
+          "sha256": "79a4672c5aa87a04d231b0e40de1b90971ab9a1611139abde747da3d6e57d510"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/addr_calcu/addr_calcu.v",
+          "sha256": "dbef1644da5cebbf6eada8f03b9dbb937b8e990bff72a2e81fb68fb80d8ab247"
+        }
+      ]
+    },
+    {
+      "design": "alu_64bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/alu_64bit_ref/alu_64bit_ref.v",
+          "sha256": "8f9b1e55ddaf535fb41324cc56645a3b55cc45a879a654683dee053f2695d05a"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/alu_64bit/alu_64bit.v",
+          "sha256": "ebeb308e82a39e2c12b45a87466638240f0a079f1d0e3ee2bf38c55e687a09f6"
+        }
+      ]
+    },
+    {
+      "design": "alu_8bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/alu_8bit_ref/alu_8bit_ref.v",
+          "sha256": "acf687c233e9fcce20e027d133b90f6732785b1e8edbb3e109e845426c592fbf"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/alu_8bit/alu_8bit.v",
+          "sha256": "907fa9b86a6a68dce1017825592bfdb93e9725a5a766d011b9c85276484f631d"
+        }
+      ]
+    },
+    {
+      "design": "calculation",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/calculation_ref/calculation_ref.v",
+          "sha256": "8e24a1fa66b5377d302565287a318a3ff4460bba373131d5ce8c3f18a465ca09"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/calculation/calculation.v",
+          "sha256": "8daa914e16be185dfc30471fe032218fda4349db1a89cba98b4d9e2caa1ea5e9"
+        }
+      ]
+    },
+    {
+      "design": "comparator",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/comparator_ref/comparator_ref.v",
+          "sha256": "f3de2f33dd7f65989b66f5c7d492ccb9f0fe88ddde3234848f7aa4d482a5f75d"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/comparator/comparator.v",
+          "sha256": "f17e486f9af6526abe22b0ae2ff2a8873febc28883e945db680bfabc22208526"
+        }
+      ]
+    },
+    {
+      "design": "comparator_16bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/comparator_16bit_ref/comparator_16bit_ref.v",
+          "sha256": "584af6da3a665085cae5e98bab8863bce46a142e41d7a8ff1fb67f9f703e7dd4"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/comparator_16bit/comparator_16bit.v",
+          "sha256": "40ab895c1078844acc0948b374cfc7fb5cea2fdda26aa9c7f142e099e140540a"
+        }
+      ]
+    },
+    {
+      "design": "comparator_2bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/comparator_2bit_ref/comparator_2bit_ref.v",
+          "sha256": "5c0514cf7c736c4dbea1489a61b9a81d1a30a82c40f5a8a4f4d2c60a998e6f0f"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/comparator_2bit/comparator_2bit.v",
+          "sha256": "588648f1553b2fe0f6efa3b7e1d91092ff6b29309ba52b4b0d65f0b27aab359f"
+        }
+      ]
+    },
+    {
+      "design": "comparator_4bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/comparator_4bit_ref/comparator_4bit_ref.v",
+          "sha256": "2d6e915f21ae74e667d1324739044a22dae259b18333a4e964b133383c1d72bb"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/comparator_4bit/comparator_4bit.v",
+          "sha256": "722ba41893dd940dcb7d7c5bd5450c5ad9f44a95dfb42a3810fb50cb67c6d522"
+        }
+      ]
+    },
+    {
+      "design": "comparator_8bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/comparator_8bit_ref/comparator_8bit_ref.v",
+          "sha256": "48a1074b58149ba92a9f8fba13cab4bc72f58f266ad661b587aee87eeeebccec"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/comparator_8bit/comparator_8bit.v",
+          "sha256": "2d49d4ad1e86e4e9a1294655d41ab7f5a0127cfeab540fc4cf67d21ba6545596"
+        }
+      ]
+    },
+    {
+      "design": "decoder_6bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/decoder_6bit_ref/decoder_6bit_ref.v",
+          "sha256": "c9d0c55af61726a23e5b76461d2ddc7c5979628367b687a0f26b02a3c5e7bc25"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/decoder_6bit/decoder_6bit.v",
+          "sha256": "a0b33f6433bcd973b7114629f907ddf465cabc2be7704ff55f543c23b60030f1"
+        }
+      ]
+    },
+    {
+      "design": "decoder_8bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/decoder_8bit_ref/decoder_8bit_ref.v",
+          "sha256": "9b506dac58c6e6e371fafd3bb4b345b306fd61cfcb0422e4e2fb6e79eed7c8fb"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/decoder_8bit/decoder_8bit.v",
+          "sha256": "f8b37022691624de48b1bd016b00284955f121596335884e4565b8ac525bb557"
+        }
+      ]
+    },
+    {
+      "design": "divider_16bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/divider_16bit_ref/divider_16bit_ref.v",
+          "sha256": "b79a6f2770f43a0b2bbbaa96c2760c7daf2162f6380404305122ed30a11109d4"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/divider_16bit/divider_16bit.v",
+          "sha256": "0518e4488fd2b846991150b3b73a32d8377773f43ad146e4de61a109c44d1842"
+        }
+      ]
+    },
+    {
+      "design": "divider_32bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/divider_32bit_ref/divider_32bit_ref.v",
+          "sha256": "2468e86ff484b8d88f1aff1d437a8ca0242034ecc890468042391c38c121a375"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/divider_32bit/divider_32bit.v",
+          "sha256": "d5a3bc387ebfa437a08f74850641edb9be8b85f6789de76dc01ba11c8543bc84"
+        }
+      ]
+    },
+    {
+      "design": "divider_4bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/divider_4bit_ref/divider_4bit_ref.v",
+          "sha256": "466af469d2aced1a9ee25418f2bf00add2c6b216d6f4155d9400d5d5b4f8b5e8"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/divider_4bit/divider_4bit.v",
+          "sha256": "eaa18a54ed185ba45101040c2e4f0d63cf1b5dd78cadc78e826dd4899cf33cee"
+        }
+      ]
+    },
+    {
+      "design": "divider_8bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/divider_8bit_ref/divider_8bit_ref.v",
+          "sha256": "411f0bc3cff82ac02438006b7d7ab41b18cba720e5daa1b11c5be3d092c9cd94"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/divider_8bit/divider_8bit.v",
+          "sha256": "60511d24cfacb63ecc64be73d89edd4c07f41b863465b59d759f28c5e8958cbe"
+        }
+      ]
+    },
+    {
+      "design": "fsm",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/fsm_ref/fsm_ref.v",
+          "sha256": "fdb6aa54e690081c78a3661e545bb4dd6d0a268f3c525b0c6a9044fb41944d41"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/fsm/fsm.v",
+          "sha256": "285c544c48a267772bff7dfd1fdf845ad914eafa56b96be9bf00d712bb3a584e"
+        }
+      ]
+    },
+    {
+      "design": "fsm_encode",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/fsm_encode_ref/fsm_encode_ref.v",
+          "sha256": "f14676f27ed7e7a822c5d8b8a40e83748d3472c8edc973a805f143cc8c6841c3"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/fsm_encode/fsm_encode.v",
+          "sha256": "0e69d9660f00828d82790c6d5ef49fe373800319a0c7c1eb6d524bd9684b5b09"
+        }
+      ]
+    },
+    {
+      "design": "gray",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/gray_ref/gray_ref.v",
+          "sha256": "c7ccbd1f79c72d7e1e042c781577b47d8fd1f5b2a1f08b7c91083d54457a706b"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/gray/gray.v",
+          "sha256": "b1eb7afeff0f6f73d17bbaf83c0b1af98ffa99a2eb09aa672b28dd9aec994fc3"
+        }
+      ]
+    },
+    {
+      "design": "mac",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/mac_ref/mac_ref.v",
+          "sha256": "1cb2307eb1b3f16b5e9dafaea739892e8153910c676b055ab64651d0320bff74"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/mac/mac.v",
+          "sha256": "ceb3269d9a39da722bc97d46c2d5c2cdcc3f2ac3f17cba6e9e96605bebf75c6e"
+        }
+      ]
+    },
+    {
+      "design": "mul",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/mul_ref/mul_ref.v",
+          "sha256": "ff692c10b165dd734d3b8bc0c5c61da784db2a7cd3caa45ff9e8592335c94fb2"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/mul/mul.v",
+          "sha256": "81cb8f11fe1457c1e44216eba357d5a80678178029e03556727cd744935937a9"
+        }
+      ]
+    },
+    {
+      "design": "mul_const",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/mul_const_ref/mul_const_ref.v",
+          "sha256": "ec6c842c2f88768a7d0cb203a83e5ad9c423fe769422bcf038009d8ff0f299be"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/mul_const/mul_const.v",
+          "sha256": "3b83d8a61d49d4b63ff08684964a58f50ba4e4d9cca0c3a08c5b375cdae21a26"
+        }
+      ]
+    },
+    {
+      "design": "mul_subexpression",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/mul_subexpression_ref/mul_subexpression_ref.v",
+          "sha256": "4df6ea0f60811b261ab2a25442c513f37ae0201f3f8949d6d2b2dc81d8d767e6"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/mul_subexpression/mul_subexpression.v",
+          "sha256": "b63cc897d91792c44f2052f44d87f11221ac142b3035bbad0b5cf3f65410ff43"
+        }
+      ]
+    },
+    {
+      "design": "mult_if",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/mult_if_ref/mult_if_ref.v",
+          "sha256": "6cdce804995a2d1b7597e9a66561e02719b2d5a7d682fc11258774250ab79e8d"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/mult_if/mult_if.v",
+          "sha256": "6e6908191f555810160f25e21c4c3f6662b044b7252cf103cfb34cb81b31c2a7"
+        }
+      ]
+    },
+    {
+      "design": "mux_4to1_16bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/mux_4to1_16bit_ref/mux_4to1_16bit_ref.v",
+          "sha256": "b2def2d16812f80a2fe0d9437b9cc1043dbbdbc8ec9ce505f47f1009a6ed11d9"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/mux_4to1_16bit/mux_4to1_16bit.v",
+          "sha256": "8736bd39cb5f2b3803e18e2d84e74c2b09dcbd08093e58f0718785971df1d7bb"
+        }
+      ]
+    },
+    {
+      "design": "mux_4to1_64bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/mux_4to1_64bit_ref/mux_4to1_64bit_ref.v",
+          "sha256": "4653429ad6222ff707f3e5c58d45141012c8f1f9b1e496e8ac66a9368ae7c502"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/mux_4to1_64bit/mux_4to1_64bit.v",
+          "sha256": "48c44a6506cb2b165a84ca2fb1251ccb9f39bd72635000416db908fa679817e8"
+        }
+      ]
+    },
+    {
+      "design": "mux_dead",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/mux_dead_ref/mux_dead_ref.v",
+          "sha256": "da51c4360ab5eba05431a61cf842567b3f701c22efb065f160da69c08037ec6d"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/mux_dead/mux_dead.v",
+          "sha256": "32349edfb39ee3fbd672aeb1506b31fa728d7df9e7bb1363e395e456604b0d9f"
+        }
+      ]
+    },
+    {
+      "design": "mux_encode",
+      "expert_reference_rtl": [],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "INCOMPLETE_PAIR",
+      "suboptimal_rtl": []
+    },
+    {
+      "design": "mux_large",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/mux_large_ref/mux_large_ref.v",
+          "sha256": "60bd9b4476a7198eda5d8e6adc99966e29d1dfb047b7ec895965d91fe35b3b15"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/mux_large/mux_large.v",
+          "sha256": "4559cc484e66258f2a4d477231e3159ef80117eb2acff1bb1855074f38835611"
+        }
+      ]
+    },
+    {
+      "design": "register",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/register_ref/register_ref.v",
+          "sha256": "82a9e92699e9a18345fd49551a76825107d92607d3099562761a7128db42e384"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/register/register.v",
+          "sha256": "346024f16951831951c29b9070636de8e3ee3991a68eeceee9bcf04217d2358e"
+        }
+      ]
+    },
+    {
+      "design": "saturating_add",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/saturating_add_ref/saturating_add_ref.v",
+          "sha256": "7b74e54e800651a6bb177429c1de94a00a0de1a01b1cf91706bf690025417459"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/saturating_add/saturating_add.v",
+          "sha256": "9c5d801432c138af2daee3bb2299a68ccf2e4cab0f4621186692a75df35e5a90"
+        }
+      ]
+    },
+    {
+      "design": "selector",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/selector_ref/selector_ref.v",
+          "sha256": "cb1c7fa58a2eda6a2d935ea20bf5665141b6c7b6a716cd402e12278e73fece2d"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/selector/selector.v",
+          "sha256": "8add9ea17b54580851b94f55e23a16449a9daa8189bf49d19c237685ab249c90"
+        }
+      ]
+    },
+    {
+      "design": "sub_16bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/sub_16bit_ref/sub_16bit_ref.v",
+          "sha256": "29b8247845599982759ce7f371a6e9a359cb0d8de8d0953f6d7fe36cbb805556"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/sub_16bit/sub_16bit.v",
+          "sha256": "8d023a6b4ae896a214795cef8415e186f93bc2b73050fec0c437db3a9db5be45"
+        }
+      ]
+    },
+    {
+      "design": "sub_32bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/sub_32bit_ref/sub_32bit_ref.v",
+          "sha256": "c0892c37c1c4e30453179d30a2c6ca302b5f3e30081fe4cf51757dc587bdbd7d"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/sub_32bit/sub_32bit.v",
+          "sha256": "16007b6265c1ba93442db3bfd47c19ed6a2964552417b736c64378a1983b2784"
+        }
+      ]
+    },
+    {
+      "design": "sub_4bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/sub_4bit_ref/sub_4bit_ref.v",
+          "sha256": "0ad434cbacf786d1d659e79af90abb3e48670f3c6141cd8d792841fda8473341"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/sub_4bit/sub_4bit.v",
+          "sha256": "8ea0aa906533970c7505df4e8dc64c138378e4a1f46cd0c9d37334f21888ff28"
+        }
+      ]
+    },
+    {
+      "design": "sub_8bit",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/sub_8bit_ref/sub_8bit_ref.v",
+          "sha256": "cc722c80fa72cce4b8889b2115995d919697717058afec8d49b93c69ca0b685c"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/sub_8bit/sub_8bit.v",
+          "sha256": "0652256e6aba9c957c036bccd317ea40dc917389370f7970d6761e70fc9383e8"
+        }
+      ]
+    },
+    {
+      "design": "ticket_machine",
+      "expert_reference_rtl": [
+        {
+          "path": "benchmark/ticket_machine_ref/ticket_machine_ref.v",
+          "sha256": "18cb49cee245e6449e87a3da1f3c7384c7fe694d9b4a694bf7181a918a2e31a0"
+        }
+      ],
+      "formal_equivalence": "NOT_RUN",
+      "physical_ppa": "NOT_RUN",
+      "requires": [
+        "per-design top and interface validation",
+        "testbench and formal proof setup",
+        "physical constraints, Liberty, and per-design ORFS adapter"
+      ],
+      "status": "PAIR_FOUND_NOT_VALIDATED",
+      "suboptimal_rtl": [
+        {
+          "path": "benchmark/ticket_machine/ticket_machine.v",
+          "sha256": "990c07b612825a70b3b420454a1493be27928d57d6f71c1d561d83494105caaa"
+        }
+      ]
+    }
+  ],
+  "license_sha256": "82e13b3ce62a09cb770a2e2efdf034c6f71a1798406a4905753c6ed256eb59a1",
+  "pairs_found": 39,
+  "schema_version": "1.0",
+  "upstream_git_revision": "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20",
+  "upstream_repository": "https://github.com/hkust-zhiyao/RTL-OPT"
+}

@@ -1,0 +1,1 @@
+fsm fsm.data_out xbits : state next_state done[0] data_out[7:0]
