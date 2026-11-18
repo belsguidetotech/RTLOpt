@@ -132,6 +132,35 @@ def prepare(manifest: Path, run_dir: Path) -> None:
         raise RuntimeError(f"Golden baseline did not pass compile/simulation/synthesis: {status}")
 
 
+def _verified_baseline_admission(run_dir: Path) -> dict:
+    """Fail closed when the frozen baseline report or admission receipt changed."""
+    admission_path = run_dir / "baseline_admission.json"
+    report_path = run_dir / "baseline" / "baseline_report.json"
+    if (
+        not admission_path.is_file()
+        or admission_path.is_symlink()
+        or not report_path.is_file()
+        or report_path.is_symlink()
+    ):
+        raise ValueError("Missing trusted baseline admission or baseline report")
+    admission = json.loads(admission_path.read_text(encoding="utf-8"))
+    if admission.get("status") != "PASS":
+        raise ValueError("Cannot optimize an unverified golden baseline")
+    if (
+        admission.get("report") != str(report_path.resolve())
+        or admission.get("report_sha256") != sha256_file(report_path)
+    ):
+        raise ValueError("Frozen baseline report hash/path mismatch")
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    statuses = [
+        report.get(key, {}).get("status")
+        for key in ("compilation", "functional_validation", "generic_synthesis")
+    ]
+    if statuses != ["PASS"] * 3:
+        raise ValueError("Stored baseline report no longer passes mandatory golden gates")
+    return admission
+
+
 def execute(
     run_dir: Path,
     max_iterations: int,
@@ -142,9 +171,7 @@ def execute(
 ) -> int:
     run_dir = run_dir.resolve(strict=True)
     identity = json.loads((run_dir / "input.json").read_text())
-    admission = json.loads((run_dir / "baseline_admission.json").read_text())
-    if admission["status"] != "PASS":
-        raise ValueError("Cannot optimize an unverified golden baseline")
+    _verified_baseline_admission(run_dir)
     if any(
         not Path(p).is_file() or sha256_file(Path(p)) != h for p, h in identity["files"].items()
     ):
@@ -320,6 +347,11 @@ def _checks(record: dict | None, has_constraints: bool) -> dict[str, tuple[str, 
 def export_report(run_dir: Path) -> None:
     run_dir = run_dir.resolve(strict=True)
     identity = json.loads((run_dir / "input.json").read_text())
+    admission_path = run_dir / "baseline_admission.json"
+    if admission_path.is_file():
+        admission = json.loads(admission_path.read_text(encoding="utf-8"))
+        if admission.get("status") == "PASS":
+            _verified_baseline_admission(run_dir)
     protocol = yaml.safe_load(PROTOCOL.read_text())
     items = [
         (family["id"], check["id"], check["name"])
