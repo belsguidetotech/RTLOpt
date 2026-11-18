@@ -11,6 +11,8 @@ import json
 import math
 from pathlib import Path
 
+from research.benchmark_harness import _canonical, _hash
+
 
 class SpendLimitError(ValueError):
     """The design's approved inference allocation cannot admit a model request."""
@@ -52,8 +54,20 @@ class DesignSpendGuard:
                 raise SpendLimitError("Symlinked spending ledger")
             booked = {}
             settled = {}
-            for line in ledger.read_text(encoding="utf-8").splitlines():
+            previous = None
+            for expected_seq, line in enumerate(
+                ledger.read_text(encoding="utf-8").splitlines(), 1
+            ):
                 event = json.loads(line)
+                digest = event.pop("sha256")
+                if (
+                    digest != _hash(_canonical(event))
+                    or event["previous_sha256"] != previous
+                    or event["seq"] != expected_seq
+                    or event["trial_id"] != ledger.parent.name
+                ):
+                    raise SpendLimitError("Corrupt model spending ledger")
+                previous = digest
                 payload = event["payload"]
                 if event["event"] == "MODEL_CALL_RESERVED":
                     number = payload["number"]
@@ -77,8 +91,13 @@ class DesignSpendGuard:
                 receipt = settled.get(number)
                 amount = receipt.get("cost_usd") if receipt else None
                 basis = receipt.get("cost_basis") if receipt else None
-                if basis == "PROVIDER_REPORTED_USAGE_COST_USD" and type(amount) in (float, int) and math.isfinite(amount) and amount >= 0:
-                    total += max(reserved, float(amount)) if amount > reserved else float(amount)
+                if (
+                    basis == "PROVIDER_REPORTED_USAGE_COST_USD"
+                    and type(amount) in (float, int)
+                    and math.isfinite(amount)
+                    and amount >= 0
+                ):
+                    total += float(amount)
                 else:
                     total += reserved
         return total
