@@ -102,9 +102,9 @@ def _config(manifest: Path) -> dict:
 def prepare(manifest: Path, run_dir: Path) -> None:
     identity = _config(_allowed(manifest))
     run_dir = run_dir.resolve()
-    run_dir.mkdir(parents=True, exist_ok=False)
     if run_dir.is_relative_to(REPO / "benchmarks") or run_dir.is_relative_to(REPO / "submissions"):
         raise ValueError("Evidence must not overwrite the design input")
+    run_dir.mkdir(parents=True, exist_ok=False)
     _write(run_dir / "input.json", identity)
     report, path = run_baseline(
         identity["manifest"],
@@ -315,13 +315,13 @@ def export_report(run_dir: Path) -> None:
         f"# RTLRecipe design experiment — {identity['design_id']}", "",
         "Exploratory workflow: **not** an independently preregistered DAC A/D trial.",
         "Unavailable/Not Run checks are **not** passes. Estimated power is not measured energy.",
-        "", f"Baseline: \`{run_dir / 'baseline/baseline_report.json'}\`", "",
+        "", f"Baseline: `{run_dir / 'baseline/baseline_report.json'}`", "",
         "## New RTL candidates", "",
     ]
     if not summary:
         lines.append("No candidate produced. Model inference may be disabled or blocked.")
     for c in summary:
-        lines.extend([f"### {c['candidate_id']}", f"RTL: \`{c['candidate_rtl']}\`",
+        lines.extend([f"### {c['candidate_id']}", f"RTL: `{c['candidate_rtl']}`",
                       f"Evaluation: **{c['evaluation_status']}**", f"Hypothesis: {c['hypothesis']}", ""])
     lines.extend(["## Fourteen verification checks", "",
                   "| Candidate | Check | Status | Reason |", "|---|---|---|---|"])
@@ -336,7 +336,7 @@ def export_report(run_dir: Path) -> None:
         for item in c["learning"]:
             lines.extend([f"- Next action: **{item['next_action']}**",
                           f"- Finding: {item['finding']}", f"- Feedback: {item['feedback_for_designer']}",
-                          f"- Evidence: \`{item['path']}\`"])
+                          f"- Evidence: `{item['path']}`"])
         lines.append("")
     (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     diagram = ["flowchart LR", '  Input["Golden RTL / spec / constraints"] --> Baseline["Frozen baseline"]']
