@@ -80,8 +80,18 @@ def prepare(
     # Optional binding *maximum*, not an observed/average per-trial price.
     # A verbal estimate or prior invoice cannot satisfy this contract.
     fixed_price = authorized.get("contractual_all_inclusive_max_usd_per_trial")
+    budget_mode = authorized.get("budget_mode")
+    if budget_mode not in (None, "per_design_guard"):
+        raise ValueError("Unknown D budget mode")
+    if budget_mode == "per_design_guard":
+        if fixed_price is not None:
+            raise ValueError("Choose either fixed contractual price or guarded variable pricing")
+        if _number(authorized.get("max_remote_physical_usd"), "max_remote_physical_usd") != 0:
+            raise ValueError("Per-design guard requires no separately billed physical costs")
+        if cap <= 0:
+            raise ValueError("Per-design guard requires a positive inference allowance")
     if fixed_price is None:
-        if budget["estimated_inference_upper_cost_usd"] > cap:
+        if budget_mode is None and budget["estimated_inference_upper_cost_usd"] > cap:
             raise ValueError("Planned worst-case inference allocation exceeds approved cost cap")
     else:
         fixed_price = _number(fixed_price, "contractual_all_inclusive_max_usd_per_trial")
@@ -141,6 +151,8 @@ def prepare(
             for key in ("max_paired_physical_runs", "max_remote_physical_usd"):
                 stream.write(f"{key} = {authorized[key]!r}\n")
         stream.write(f"max_inference_usd = {cap!r}\n")
+        if budget_mode == "per_design_guard":
+            stream.write('budget_mode = "per_design_guard"\n')
         if fixed_price is not None:
             stream.write(f"max_total_usd = {total_cap!r}\n")
             stream.write(f"contractual_all_inclusive_max_usd_per_trial = {fixed_price!r}\n")
@@ -160,6 +172,8 @@ def prepare(
         "cohort": schedule["experiment_id"],
         "trials": schedule["task_count"],
         "approved_cost_cap_usd": cap,
+        "per_design_cap_usd": cap / len(schedule["immutable_inputs"]["benchmarks"])
+        if budget_mode == "per_design_guard" else None,
         "approved_total_cap_usd": total_cap if fixed_price is not None else None,
         "fixed_all_inclusive_max_per_trial_usd": fixed_price,
         "pricing_admission_basis": (
