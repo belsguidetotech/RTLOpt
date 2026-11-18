@@ -224,3 +224,97 @@ def test_cost_sum_requires_a_receipt_for_every_call(tmp_path):
         "MODEL_CALL_FINISHED", number=3, usage={"prompt_tokens": 1, "completion_tokens": 1}
     )
     assert usage(store)["measured_cost_usd"] is None
+
+
+def test_fixed_price_requires_contractual_max_not_estimate(tmp_path, monkeypatch):
+    import hashlib
+    import tomllib
+
+    import research.live_resource_config as live_resources
+
+    schedule = build_schedule(REPO, PLAN)
+    monkeypatch.setattr(live_resources, "build_schedule", lambda *_: schedule)
+    import research.dac_baseline_validation as validation
+
+    monkeypatch.setattr(validation, "validate_baseline", lambda *args: None)
+    benchmarks = {}
+    for design in schedule["immutable_inputs"]["benchmarks"]:
+        relative = f"reference/{design['id']}/baseline_report.json"
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('{"fixture":true}')
+        benchmarks[design["id"]] = {
+            "baseline_report": relative,
+            "baseline_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        }
+    auth = {
+        "experiment_id": schedule["experiment_id"],
+        "input_fingerprint_sha256": schedule["input_fingerprint_sha256"],
+        "inference": True,
+        "remote_physical": True,
+        "candidate_publication": True,
+        "pricing_verified": True,
+        "providers_verified": True,
+        "github_secrets_verified": True,
+        "max_paired_physical_runs": 72,
+        "max_remote_physical_usd": 0.0,
+        "max_inference_usd": 10.0,
+        "max_total_usd": 10.0,
+        "contractual_all_inclusive_max_usd_per_trial": 0.03,
+        "contractual_price_verified": False,
+        "contract_includes_inference_retries_and_physical": True,
+    }
+    payload = {
+        "authorization": auth,
+        "execution": {
+            "github_repo": "belsguidetotech/RTLOpt",
+            "physical_branch": "physical/approved",
+        },
+        "pricing": {
+            "input_usd_per_million": 3.0,
+            "output_usd_per_million": 15.0,
+            "learner_input_usd_per_million": 1.0,
+            "learner_output_usd_per_million": 3.0,
+        },
+        "benchmarks": benchmarks,
+    }
+    out = tmp_path / "live.toml"
+    with pytest.raises(ValueError, match="verified binding"):
+        live_resources.prepare(
+            tmp_path, PLAN, payload, out,
+            repo_name="belsguidetotech/RTLOpt", require_keys=False,
+        )
+    assert not out.exists()
+    auth["contractual_price_verified"] = True
+    auth["contract_includes_inference_retries_and_physical"] = False
+    with pytest.raises(ValueError, match="include retries"):
+        live_resources.prepare(
+            tmp_path, PLAN, payload, out,
+            repo_name="belsguidetotech/RTLOpt", require_keys=False,
+        )
+    auth["contract_includes_inference_retries_and_physical"] = True
+    auth["max_total_usd"] = 1.0
+    with pytest.raises(ValueError, match="exceed total approved"):
+        live_resources.prepare(
+            tmp_path, PLAN, payload, out,
+            repo_name="belsguidetotech/RTLOpt", require_keys=False,
+        )
+    auth["max_total_usd"] = 10.0
+    summary = live_resources.prepare(
+        tmp_path, PLAN, payload, out,
+        repo_name="belsguidetotech/RTLOpt", require_keys=False,
+    )
+    assert summary["trials"] == 36
+    result = tomllib.loads(out.read_text())
+    assert result["authorization"]["max_total_usd"] == 10.0
+    assert result["authorization"]["contractual_all_inclusive_max_usd_per_trial"] == 0.03
+
+
+def test_fixed_price_approvals_still_require_original_d_cohort_attestations():
+    schedule = build_schedule(REPO, PLAN)
+    resources = {"authorization": {
+        "contractual_all_inclusive_max_usd_per_trial": 0.03,
+        "contractual_price_verified": True,
+        "max_total_usd": 10.0,
+    }}
+    assert cohort_authorization_blockers(schedule, resources)
