@@ -776,12 +776,14 @@ def execute_trial(
     return result
 
 
-def execute_trials(repo, output, schedule, resources, *, selected_design=None):
+def execute_trials(repo, output, schedule, resources, *, selected_design=None, selected_trial=None):
     ready = readiness(repo, schedule, resources)
     designs = {d["id"]: d for d in schedule["immutable_inputs"]["benchmarks"]}
     allowed = {d["design_id"] for d in ready["designs"] if not d["blockers"]}
     for task in schedule["tasks"]:
         if selected_design and task["design_id"] != selected_design:
+            continue
+        if selected_trial and task["trial_id"] != selected_trial:
             continue
         if task["design_id"] not in allowed:
             continue
