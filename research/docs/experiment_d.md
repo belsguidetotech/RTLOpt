@@ -170,10 +170,10 @@ measurement protocol are unchanged.
 
 Before committing the full 36-trial live run, use the **same**
 `.github/workflows/dac-exp-d-sequential.yml` with `canary_only=true`.
-This executes **only the first Counter12 trial** and dry-freezes the other
+This executes **only the Counter12 local_feedback trial at seed 11** and dry-freezes the other
 three design bundles without paying for their model calls. The canary's success
-requires audited model usage/cost **and at least one real paired physical PPA
-scoring run**; a generation without verified physical scoring is not proof
+requires audited Claude and GLM usage/cost **and at least one real paired
+physical PPA scoring run**; a generation without verified physical scoring is not proof
 of the full EDA path. Failed canaries retain their evidence and never silently
 retry uncertain inference or physical effects.
 
@@ -195,7 +195,7 @@ gh workflow run dac-exp-d-sequential.yml \
 gh run list --repo belsguidetotech/RTLOpt \
   --workflow dac-exp-d-sequential.yml --limit 3
 
-# Once the first Counter12 trial has independently verified
+# Once the local-feedback Counter12 trial has independently verified
 # Designer -> evaluation -> paired PPA evidence and audited cost:
 CANARY_RUN=REPLACE_WITH_VERIFIED_CANARY_RUN_ID
 gh workflow run dac-exp-d-sequential.yml \
