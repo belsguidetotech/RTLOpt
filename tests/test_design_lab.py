@@ -1,6 +1,7 @@
 """No-spend contract checks for the generic RTLRecipe design experiment."""
 
 import csv
+import json
 import shutil
 from pathlib import Path
 
@@ -84,3 +85,48 @@ def test_no_spend_golden_baseline_produces_honest_report(tmp_path: Path):
     assert all(row["status"] == "NOT_RUN" for row in rows)
     assert (root / "exports/report.md").is_file()
     assert (root / "exports/trajectory.mmd").is_file()
+
+
+@pytest.mark.skipif(
+    not all(shutil.which(tool) for tool in ("iverilog", "vvp", "yosys")),
+    reason="Real Icarus/Yosys are required for the MAC golden smoke test",
+)
+def test_mac_real_golden_baseline_and_no_spend_report(tmp_path: Path):
+    """Run the actual MAC TB and Yosys; a golden baseline is not a PPA result."""
+    run_dir = tmp_path / "mac-golden-smoke"
+    manifest = design_lab.REPO / "benchmarks/open_source/rtlopt/mac/design.toml"
+    design_lab.prepare(manifest, run_dir)
+    admission = json.loads((run_dir / "baseline_admission.json").read_text())
+    report = json.loads((run_dir / "baseline/baseline_report.json").read_text())
+    assert admission["status"] == "PASS"
+    assert all(
+        report[name]["status"] == "PASS"
+        for name in ("compilation", "functional_validation", "generic_synthesis")
+    )
+    assert report["physical_ppa"]["status"] == "NOT_MEASURED"
+    design_lab.export_report(run_dir)
+    with (run_dir / "exports/checks.csv").open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 14
+    assert all(row["candidate_id"] == "NO_CANDIDATE" for row in rows)
+    assert all(row["status"] == "NOT_RUN" for row in rows)
+    exported = json.loads((run_dir / "exports/report.json").read_text())
+    assert exported["design"]["design_id"] == "rtlopt_mac"
+    assert exported["candidates"] == []
+
+
+@pytest.mark.skipif(
+    not all(shutil.which(tool) for tool in ("iverilog", "vvp", "yosys")),
+    reason="Real Icarus/Yosys are required for the MAC tamper regression",
+)
+def test_mac_tampered_baseline_blocks_agents_and_report(tmp_path: Path):
+    """Changing only baseline_report.json must block inference and reporting."""
+    run_dir = tmp_path / "mac-baseline-tamper"
+    manifest = design_lab.REPO / "benchmarks/open_source/rtlopt/mac/design.toml"
+    design_lab.prepare(manifest, run_dir)
+    baseline = run_dir / "baseline/baseline_report.json"
+    baseline.write_text(baseline.read_text(encoding="utf-8") + "\\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="baseline report hash/path mismatch"):
+        design_lab.execute(run_dir, 1, "local", "deterministic", None, False)
+    with pytest.raises(ValueError, match="baseline report hash/path mismatch"):
+        design_lab.export_report(run_dir)
