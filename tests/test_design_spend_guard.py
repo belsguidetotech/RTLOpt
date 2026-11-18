@@ -3,10 +3,10 @@
 import json
 
 import pytest
+from test_trial_executor import task
 
 from research.design_spend_guard import DesignSpendGuard, SpendLimitError
 from research.trial_executor import ExecutionError, TrialStore
-from test_trial_executor import task
 
 
 PRICES = {
