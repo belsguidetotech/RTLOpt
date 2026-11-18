@@ -177,9 +177,11 @@ def test_physical_summary_never_claims_unmeasured_gain():
         "classification": "NOT_RUN",
         "metrics": {},
     }
-    assert design_lab._physical_summary(
-        {"stages": {"physical_ppa": {"status": "FAIL"}}}
-    ) == {"status": "FAIL", "classification": "NOT_RUN", "metrics": {}}
+    assert design_lab._physical_summary({"stages": {"physical_ppa": {"status": "FAIL"}}}) == {
+        "status": "FAIL",
+        "classification": "NOT_RUN",
+        "metrics": {},
+    }
 
 
 def test_physical_summary_uses_authoritative_classifier(monkeypatch):
