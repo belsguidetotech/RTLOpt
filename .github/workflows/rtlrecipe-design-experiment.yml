@@ -40,13 +40,17 @@ on:
         description: "Existing physical/... branch; blank auto-creates after verification"
         type: string
         required: false
+    seed:
+      description: "Experiment seed"
+      type: number
+      required: true
 
 permissions:
   contents: write
   actions: write
 
 concurrency:
-  group: rtlrecipe-design-${{ github.ref }}
+  group: rtlrecipe-design-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -69,7 +73,7 @@ jobs:
       RTLOPT_LLM_BASE_URL: https://openrouter.ai/api/v1
       RTLOPT_OPENROUTER_PROVIDER: amazon-bedrock/global
       RTLOPT_LLM_SEND_SEED: "0"
-      RTLOPT_LLM_SEED: "11"
+      RTLOPT_LLM_SEED: ${{ inputs.seed }}
       RTLOPT_LLM_MAX_TOKENS: "8192"
       RTLOPT_LLM_HYPOTHESIS_MAX_TOKENS: "2048"
       RTLOPT_LLM_TIMEOUT: "300"
@@ -77,7 +81,7 @@ jobs:
       RTLOPT_LEARNER_MODEL: z-ai/glm-5.3
       RTLOPT_LEARNER_BASE_URL: https://openrouter.ai/api/v1
       RTLOPT_LEARNER_OPENROUTER_PROVIDER: wafer/us
-      RTLOPT_LEARNER_SEED: "11"
+      RTLOPT_LEARNER_SEED: ${{ inputs.seed }}
 
     steps:
       - name: Checkout exact workflow revision
