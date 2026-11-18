@@ -115,6 +115,57 @@ branch. Each job has a 350-minute limit; if its nine trials need more time,
 resume its retained receipts in another job rather than extending the study's
 budgets. Do not dispatch the shared A/live workflow for D.
 
+## Sequential 36-trial live workflow (independent from baseline CI)
+
+Use `.github/workflows/dac-exp-d-sequential.yml` for paid Study D, **not**
+`RTL Baseline CI` and not the earlier `dac-exp-d.yml` retry workflow.
+The new job copies the same checksum-pinned Linux OSS CAD Suite bootstrap and
+retrieves the same reviewed golden baselines. It serializes the four design jobs
+(`max-parallel: 1`, `fail-fast: true`). Each job freezes the **whole original
+36-trial plan** but executes only its own nine trials, one after another. Within
+a design, the next trial starts only after the previous trial is
+`confirmatory_eligible`, has audited tokens and a provider-reported USD cost.
+An inference HTTP 404 or unknown usage stops subsequent paid trial dispatches,
+rather than generating 36 unusable records. The workflow retains progress CSV,
+per-trial JSON, hash-chained receipts and failed evidence as Actions artifacts.
+
+The new workflow uses separate `dac-exp-d-sequential-live-<design>` artifact
+names. Fresh launch is refused if an earlier sequential bundle exists; reruns
+must supply `resume_run_id` for an exact matching source revision and recover
+the previous ledgers. Before the *first* fresh launch, if the original
+`dac-exp-d-live-<design>` artifacts exist, supply `supersedes_run_id` for
+the **completed old workflow run**. The runner verifies that run's frozen input
+fingerprint and that its selected design has **zero confirmatory-eligible trial
+receipts**. Old artifacts are not deleted or relabeled as valid data. Do not
+supply an unrelated run ID or silently repeat successful old results.
+
+For a first live launch after merging the workflow into `main`:
+
+```bash
+gh run list --repo belsguidetotech/RTLOpt --workflow dac-exp-d.yml --limit 10
+# Identify the earlier failed live run ID that produced the 404 artifacts.
+OLD_FAILED_RUN=REPLACE_WITH_VERIFIED_RUN_ID
+gh workflow run dac-exp-d-sequential.yml \
+  --repo belsguidetotech/RTLOpt --ref main \
+  -f execute=true \
+  -f authorization_json="$(cat d-authorization.json)" \
+  -f supersedes_run_id="$OLD_FAILED_RUN"
+```
+
+The authorization JSON must use independently verified **real** pricing,
+`budget_mode="per_design_guard"`, and a deliberately approved positive
+`max_inference_usd`. The existing guard allocates one quarter to each design
+($2.50 each for $10 total). It reserves cost before every inference request,
+releasing unused reservation only for provider-reported actual charges.
+Unknown charges stay reserved. This limits *newly dispatched model requests*,
+not any unknown external charges from the superseded run or remotely billed
+physical resources. **A $10 cap cannot guarantee 36 successful trials:** a
+design stops if its quarter is exhausted. An operator must explicitly approve
+any higher ceiling; the workflow does not raise one silently.
+
+The original workflow, preregistered treatment arms, seeds, and paired PPA
+measurement protocol are unchanged.
+
 ## $10 incremental admission with published model prices
 
 For an explicitly approved $10 inference budget and **zero separately billed**
