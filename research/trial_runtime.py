@@ -243,7 +243,7 @@ class LiveOperations:
             self.store,
             role="designer",
             model=self.task["model"],
-            cohort_inference_cap_usd=self.cohort_inference_cap_usd,
+            cohort_inference_cap_usd=getattr(self, "cohort_inference_cap_usd", None),
         )
 
         async def generate():
@@ -411,7 +411,7 @@ class LiveOperations:
             self.store,
             role="learner",
             model=config.model,
-            cohort_inference_cap_usd=self.cohort_inference_cap_usd,
+            cohort_inference_cap_usd=getattr(self, "cohort_inference_cap_usd", None),
         )
         refined = ReflectiveLearner(config, chat=chat).refine(
             evaluation_path=evaluation,
