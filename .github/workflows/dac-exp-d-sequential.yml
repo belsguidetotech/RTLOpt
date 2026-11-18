@@ -144,7 +144,7 @@ jobs:
             else
               LIMIT_ARGS=()
               if [[ "$CANARY_ONLY" == true ]]; then
-                LIMIT_ARGS+=(--max-trials 1 --require-physical-canary)
+                LIMIT_ARGS+=(--max-trials 1 --canary-arm local_feedback --require-physical-canary --require-learner-canary)
               fi
               uv run --no-sync python -m research.dac_sequential_live \
                 --repo . --plan "$PLAN" --output-dir "$ROOT" \
