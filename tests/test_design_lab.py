@@ -155,9 +155,7 @@ def test_mac_tampered_candidate_cannot_appear_in_report(tmp_path: Path):
         "hypothesis": "Synthetic tampered artifact for integrity test",
         "parent_sha256": "0" * 64,
         "spec_sha256": "0" * 64,
-        "baseline_report_sha256": design_lab.sha256_file(
-            run_dir / "baseline/baseline_report.json"
-        ),
+        "baseline_report_sha256": design_lab.sha256_file(run_dir / "baseline/baseline_report.json"),
         "candidate_sha256": "0" * 64,
         "finish_reason": None,
         "repair_count": 0,
@@ -166,9 +164,7 @@ def test_mac_tampered_candidate_cannot_appear_in_report(tmp_path: Path):
         "validation_errors": [],
         "status": "GENERATED_PREFLIGHT_PASSED",
     }
-    (candidate_root / "proposal.json").write_text(
-        json.dumps(proposal), encoding="utf-8"
-    )
+    (candidate_root / "proposal.json").write_text(json.dumps(proposal), encoding="utf-8")
     with pytest.raises(
         ValueError, match="Candidate RTL missing, outside attempt, or hash mismatch"
     ):
