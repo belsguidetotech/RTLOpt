@@ -110,8 +110,7 @@ def run(
     if max_trials not in (1, 9):
         raise ExecutionError("Sequential limit must be 1 (canary) or 9 (full design)")
     if canary_arm is not None and (
-        max_trials != 1
-        or canary_arm not in ("single_shot", "local_feedback", "physical_feedback")
+        max_trials != 1 or canary_arm not in ("single_shot", "local_feedback", "physical_feedback")
     ):
         raise ExecutionError("A named canary arm requires exactly one trial")
     if (require_physical_canary or require_learner_canary) and max_trials != 1:
@@ -140,9 +139,7 @@ def run(
     selected_tasks = tasks[:max_trials]
     if canary_arm is not None:
         selected_tasks = [
-            task
-            for task in tasks
-            if task["arm"] == canary_arm and task["seed_requested"] == 11
+            task for task in tasks if task["arm"] == canary_arm and task["seed_requested"] == 11
         ]
         if len(selected_tasks) != 1:
             raise ExecutionError("Selected canary arm/seed is missing or duplicated")
@@ -193,9 +190,7 @@ def run(
                 f"Canary {task['trial_id']} has no paired PPA scoring; inspect preserved receipts"
             )
         if require_learner_canary and not _learner_called(row):
-            raise ExecutionError(
-                f"Canary {task['trial_id']} lacks metered GLM Learner evidence"
-            )
+            raise ExecutionError(f"Canary {task['trial_id']} lacks metered GLM Learner evidence")
     return report(output, tasks, guard)
 
 
