@@ -200,7 +200,6 @@ jobs:
           CANARY_ONLY: ${{ inputs.canary_only }}
         run: |
           set -euo pipefail
-          mkdir -p .dac-exp-d/reconciled
           ARGS=()
           COUNT=0
           for DESIGN in counter_12 rtlopt_mac rtlopt_alu64 rtlopt_fsm; do
@@ -212,12 +211,14 @@ jobs:
             fi
           done
           if [[ "$CANARY_ONLY" == true ]]; then
+            mkdir -p .dac-exp-d/reconciled
             printf '{"status":"ONE_TRIAL_CANARY_NOT_FINAL_COHORT","design_artifacts":%s,"expected":4}\n' "$COUNT" > .dac-exp-d/reconciled/canary_status.json
           elif [[ "$COUNT" -eq 4 ]]; then
             uv run --no-sync python -m research.generalization_evidence \
               --schedule .dac-exp-d/counter_12/results/manifests/pilot_schedule.json \
               "${ARGS[@]}" --output-dir .dac-exp-d/reconciled
           else
+            mkdir -p .dac-exp-d/reconciled
             printf '{"status":"PARTIAL_STOPPED","design_artifacts":%s,"expected":4}\n' "$COUNT" > .dac-exp-d/reconciled/partial_status.json
             echo 'Incomplete design jobs: preserving partial evidence, no 36-result claim'
           fi
