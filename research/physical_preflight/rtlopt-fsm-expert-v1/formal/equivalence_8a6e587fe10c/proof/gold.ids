@@ -1,0 +1,9 @@
+fsm . A:top=1 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm.v:1.1-60.10"
+fsm clk w=0:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm.v:2.11-2.14" P=I
+fsm data_in w=7:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm.v:5.17-5.24" P=I
+fsm data_out w=7:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm.v:6.22-6.30" P=O
+fsm done w=0:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm.v:7.16-7.20" P=O
+fsm next_state w=8:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm.v:21.18-21.28"
+fsm rst_n w=0:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm.v:3.11-3.16" P=I
+fsm start w=0:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm.v:4.11-4.16" P=I
+fsm state w=8:0 A:src="/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/benchmarks/open_source/rtlopt/fsm/fsm.v:21.11-21.16"

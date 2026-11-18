@@ -1,0 +1,10 @@
+Started UTC: 2026-11-16T15:26:10.402738+00:00
+Working directory: /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-mul-policy-002
+Command: iverilog -g2012 -Wall -s mul_subexpression -t null /Users/bellaho/Desktop/skillbuilder/0ml/computing/research_datasets/RTL-OPT/benchmark/mul_subexpression/mul_subexpression.v
+
+--- OUTPUT ---
+
+--- RESULT ---
+Status: PASS
+Return code: 0
+Duration seconds: 0.243

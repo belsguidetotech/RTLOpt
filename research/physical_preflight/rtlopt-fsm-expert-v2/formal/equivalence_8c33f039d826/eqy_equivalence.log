@@ -1,0 +1,28 @@
+Started UTC: 2026-11-16T17:16:06.405366+00:00
+Working directory: /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826
+Command: eqy -d /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/comparison.eqy
+
+--- OUTPUT ---
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] read_gold: starting process "yosys -ql /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof/gold.log /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof/gold.ys"
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] read_gold: finished (returncode=0)
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] read_gate: starting process "yosys -ql /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof/gate.log /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof/gate.ys"
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] read_gate: finished (returncode=0)
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] combine: starting process "yosys -ql /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof/combine.log /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof/combine.ys"
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] combine: finished (returncode=0)
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] partition: starting process "cd /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof; yosys -ql partition.log partition.ys"
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] partition: finished (returncode=0)
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] run: starting process "make -C /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof -f strategies.mk"
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] run: Running strategy 'induction' on 'fsm.data_out'..
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] run: Proved equivalence of partition 'fsm.data_out' using strategy 'induction'
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] run: /Library/Developer/CommandLineTools/usr/bin/make -f strategies.mk summary
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] run: finished (returncode=0)
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] Successfully proved equivalence of partition fsm.data_out
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] Successfully proved designs equivalent
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+EQY 11:16:06 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/physical_preflight/rtlopt-fsm-expert-v2/formal/equivalence_8c33f039d826/proof] DONE (PASS, rc=0)
+
+--- RESULT ---
+Status: PASS
+Return code: 0
+Duration seconds: 0.598

@@ -1,0 +1,610 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.70+368 (git sha1 7cf88aca6, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)
+
+-- Executing script file `partition.ys' --
+
+1. Executing RTLIL frontend.
+Input filename: combined.il
+
+2. Executing INSBUF pass (insert buffer cells for connected wires).
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$189: 1'0 -> \gen_sum[1].shifted_partial [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$190: 1'0 -> \gen_sum[2].shifted_partial [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$191: 1'0 -> \gen_sum[2].shifted_partial [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$192: 1'0 -> \gen_sum[3].shifted_partial [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$193: 1'0 -> \gen_sum[3].shifted_partial [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$194: 1'0 -> \gen_sum[3].shifted_partial [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$195: 1'0 -> \gen_sum[4].shifted_partial [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$196: 1'0 -> \gen_sum[4].shifted_partial [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$197: 1'0 -> \gen_sum[4].shifted_partial [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$198: 1'0 -> \gen_sum[4].shifted_partial [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$199: 1'0 -> \gen_sum[5].shifted_partial [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$200: 1'0 -> \gen_sum[5].shifted_partial [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$201: 1'0 -> \gen_sum[5].shifted_partial [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$202: 1'0 -> \gen_sum[5].shifted_partial [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$203: 1'0 -> \gen_sum[5].shifted_partial [4]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$204: 1'0 -> \gen_sum[6].shifted_partial [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$205: 1'0 -> \gen_sum[6].shifted_partial [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$206: 1'0 -> \gen_sum[6].shifted_partial [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$207: 1'0 -> \gen_sum[6].shifted_partial [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$208: 1'0 -> \gen_sum[6].shifted_partial [4]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$209: 1'0 -> \gen_sum[6].shifted_partial [5]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$210: 1'0 -> \gen_sum[7].shifted_partial [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$211: 1'0 -> \gen_sum[7].shifted_partial [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$212: 1'0 -> \gen_sum[7].shifted_partial [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$213: 1'0 -> \gen_sum[7].shifted_partial [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$214: 1'0 -> \gen_sum[7].shifted_partial [4]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$215: 1'0 -> \gen_sum[7].shifted_partial [5]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$216: 1'0 -> \gen_sum[7].shifted_partial [6]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$217: \sum[0] [0] -> \partial_products[0] [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$218: \sum[0] [1] -> \partial_products[0] [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$219: \sum[0] [2] -> \partial_products[0] [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$220: \sum[0] [3] -> \partial_products[0] [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$221: \sum[0] [4] -> \partial_products[0] [4]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$222: \sum[0] [5] -> \partial_products[0] [5]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$223: \sum[0] [6] -> \partial_products[0] [6]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$224: \sum[0] [7] -> \partial_products[0] [7]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$225: \gen_sum[1].shifted_partial [1] -> \partial_products[1] [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$226: \gen_sum[1].shifted_partial [2] -> \partial_products[1] [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$227: \gen_sum[1].shifted_partial [3] -> \partial_products[1] [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$228: \gen_sum[1].shifted_partial [4] -> \partial_products[1] [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$229: \gen_sum[1].shifted_partial [5] -> \partial_products[1] [4]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$230: \gen_sum[1].shifted_partial [6] -> \partial_products[1] [5]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$231: \gen_sum[1].shifted_partial [7] -> \partial_products[1] [6]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$232: \gen_sum[1].shifted_partial [8] -> \partial_products[1] [7]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$233: \gen_sum[2].shifted_partial [2] -> \partial_products[2] [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$234: \gen_sum[2].shifted_partial [3] -> \partial_products[2] [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$235: \gen_sum[2].shifted_partial [4] -> \partial_products[2] [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$236: \gen_sum[2].shifted_partial [5] -> \partial_products[2] [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$237: \gen_sum[2].shifted_partial [6] -> \partial_products[2] [4]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$238: \gen_sum[2].shifted_partial [7] -> \partial_products[2] [5]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$239: \gen_sum[2].shifted_partial [8] -> \partial_products[2] [6]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$240: \gen_sum[2].shifted_partial [9] -> \partial_products[2] [7]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$241: \gen_sum[3].shifted_partial [3] -> \partial_products[3] [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$242: \gen_sum[3].shifted_partial [4] -> \partial_products[3] [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$243: \gen_sum[3].shifted_partial [5] -> \partial_products[3] [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$244: \gen_sum[3].shifted_partial [6] -> \partial_products[3] [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$245: \gen_sum[3].shifted_partial [7] -> \partial_products[3] [4]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$246: \gen_sum[3].shifted_partial [8] -> \partial_products[3] [5]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$247: \gen_sum[3].shifted_partial [9] -> \partial_products[3] [6]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$248: \gen_sum[3].shifted_partial [10] -> \partial_products[3] [7]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$249: \gen_sum[4].shifted_partial [4] -> \partial_products[4] [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$250: \gen_sum[4].shifted_partial [5] -> \partial_products[4] [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$251: \gen_sum[4].shifted_partial [6] -> \partial_products[4] [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$252: \gen_sum[4].shifted_partial [7] -> \partial_products[4] [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$253: \gen_sum[4].shifted_partial [8] -> \partial_products[4] [4]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$254: \gen_sum[4].shifted_partial [9] -> \partial_products[4] [5]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$255: \gen_sum[4].shifted_partial [10] -> \partial_products[4] [6]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$256: \gen_sum[4].shifted_partial [11] -> \partial_products[4] [7]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$257: \gen_sum[5].shifted_partial [5] -> \partial_products[5] [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$258: \gen_sum[5].shifted_partial [6] -> \partial_products[5] [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$259: \gen_sum[5].shifted_partial [7] -> \partial_products[5] [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$260: \gen_sum[5].shifted_partial [8] -> \partial_products[5] [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$261: \gen_sum[5].shifted_partial [9] -> \partial_products[5] [4]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$262: \gen_sum[5].shifted_partial [10] -> \partial_products[5] [5]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$263: \gen_sum[5].shifted_partial [11] -> \partial_products[5] [6]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$264: \gen_sum[5].shifted_partial [12] -> \partial_products[5] [7]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$265: \gen_sum[6].shifted_partial [6] -> \partial_products[6] [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$266: \gen_sum[6].shifted_partial [7] -> \partial_products[6] [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$267: \gen_sum[6].shifted_partial [8] -> \partial_products[6] [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$268: \gen_sum[6].shifted_partial [9] -> \partial_products[6] [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$269: \gen_sum[6].shifted_partial [10] -> \partial_products[6] [4]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$270: \gen_sum[6].shifted_partial [11] -> \partial_products[6] [5]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$271: \gen_sum[6].shifted_partial [12] -> \partial_products[6] [6]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$272: \gen_sum[6].shifted_partial [13] -> \partial_products[6] [7]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$273: \gen_sum[7].shifted_partial [7] -> \partial_products[7] [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$274: \gen_sum[7].shifted_partial [8] -> \partial_products[7] [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$275: \gen_sum[7].shifted_partial [9] -> \partial_products[7] [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$276: \gen_sum[7].shifted_partial [10] -> \partial_products[7] [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$277: \gen_sum[7].shifted_partial [11] -> \partial_products[7] [4]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$278: \gen_sum[7].shifted_partial [12] -> \partial_products[7] [5]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$279: \gen_sum[7].shifted_partial [13] -> \partial_products[7] [6]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$280: \gen_sum[7].shifted_partial [14] -> \partial_products[7] [7]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$281: 1'0 -> \sum[0] [8]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$282: 1'0 -> \sum[0] [9]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$283: 1'0 -> \sum[0] [10]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$284: 1'0 -> \sum[0] [11]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$285: 1'0 -> \sum[0] [12]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$286: 1'0 -> \sum[0] [13]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$287: 1'0 -> \sum[0] [14]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$288: 1'0 -> \sum[0] [15]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$289: \product [0] -> \sum[7] [0]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$290: \product [1] -> \sum[7] [1]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$291: \product [2] -> \sum[7] [2]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$292: \product [3] -> \sum[7] [3]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$293: \product [4] -> \sum[7] [4]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$294: \product [5] -> \sum[7] [5]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$295: \product [6] -> \sum[7] [6]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$296: \product [7] -> \sum[7] [7]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$297: \product [8] -> \sum[7] [8]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$298: \product [9] -> \sum[7] [9]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$299: \product [10] -> \sum[7] [10]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$300: \product [11] -> \sum[7] [11]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$301: \product [12] -> \sum[7] [12]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$302: \product [13] -> \sum[7] [13]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$303: \product [14] -> \sum[7] [14]
+Add gold.mul_subexpression/$auto$insbuf.cc:97:execute$304: \product [15] -> \sum[7] [15]
+Rewrite gold.mul_subexpression/$/Users/bellaho/Desktop/skillbuilder/0ml/computing/research_datasets/RTL-OPT/benchmark/mul_subexpression/mul_subexpression.v:30$add$138/A: \sum[0] [7:0] -> \partial_products[0]
+Rewrite gold.mul_subexpression/$/Users/bellaho/Desktop/skillbuilder/0ml/computing/research_datasets/RTL-OPT/benchmark/mul_subexpression/mul_subexpression.v:30$add$138/B: { \gen_sum[1].shifted_partial [8:1] 1'0 } -> { \partial_products[1] 1'0 }
+Rewrite gold.mul_subexpression/$/Users/bellaho/Desktop/skillbuilder/0ml/computing/research_datasets/RTL-OPT/benchmark/mul_subexpression/mul_subexpression.v:30$add$140/B: { \gen_sum[2].shifted_partial [9:2] 2'00 } -> { \partial_products[2] 2'00 }
+Rewrite gold.mul_subexpression/$/Users/bellaho/Desktop/skillbuilder/0ml/computing/research_datasets/RTL-OPT/benchmark/mul_subexpression/mul_subexpression.v:30$add$142/B: { \gen_sum[3].shifted_partial [10:3] 3'000 } -> { \partial_products[3] 3'000 }
+Rewrite gold.mul_subexpression/$/Users/bellaho/Desktop/skillbuilder/0ml/computing/research_datasets/RTL-OPT/benchmark/mul_subexpression/mul_subexpression.v:30$add$144/B: { \gen_sum[4].shifted_partial [11:4] 4'0000 } -> { \partial_products[4] 4'0000 }
+Rewrite gold.mul_subexpression/$/Users/bellaho/Desktop/skillbuilder/0ml/computing/research_datasets/RTL-OPT/benchmark/mul_subexpression/mul_subexpression.v:30$add$146/B: { \gen_sum[5].shifted_partial [12:5] 5'00000 } -> { \partial_products[5] 5'00000 }
+Rewrite gold.mul_subexpression/$/Users/bellaho/Desktop/skillbuilder/0ml/computing/research_datasets/RTL-OPT/benchmark/mul_subexpression/mul_subexpression.v:30$add$148/B: { \gen_sum[6].shifted_partial [13:6] 6'000000 } -> { \partial_products[6] 6'000000 }
+Rewrite gold.mul_subexpression/$/Users/bellaho/Desktop/skillbuilder/0ml/computing/research_datasets/RTL-OPT/benchmark/mul_subexpression/mul_subexpression.v:30$add$150/B: { \gen_sum[7].shifted_partial [14:7] 7'0000000 } -> { \partial_products[7] 7'0000000 }
+
+3. Executing EQY PARTITION task.
+
+3.1. Processing module pair gold.mul_subexpression / gate.mul_subexpression.
+
+3.1.1. Processing matched IDs for module mul_subexpression.
+
+3.1.2. Create fragment partitions for module mul_subexpression.
+Adding output bit \product [15] to partition 0.
+Adding output bit \product [14] to partition 0.
+Adding output bit \product [13] to partition 0.
+Adding output bit \product [12] to partition 0.
+Adding output bit \product [11] to partition 0.
+Adding output bit \product [10] to partition 0.
+Adding output bit \product [9] to partition 0.
+Adding output bit \product [8] to partition 0.
+Adding output bit \product [7] to partition 0.
+Adding output bit \product [6] to partition 0.
+Adding output bit \product [5] to partition 0.
+Adding output bit \product [4] to partition 0.
+Adding output bit \product [3] to partition 0.
+Adding output bit \product [2] to partition 0.
+Adding output bit \product [1] to partition 0.
+Adding output bit \product [0] to partition 0.
+Adding output bit \partial_products[7] [7] to partition 0.
+Adding output bit \partial_products[7] [6] to partition 0.
+Adding output bit \partial_products[7] [5] to partition 0.
+Adding output bit \partial_products[7] [4] to partition 0.
+Adding output bit \partial_products[7] [3] to partition 0.
+Adding output bit \partial_products[7] [2] to partition 0.
+Adding output bit \partial_products[7] [1] to partition 0.
+Adding output bit \partial_products[7] [0] to partition 0.
+Adding output bit \partial_products[6] [7] to partition 0.
+Adding output bit \partial_products[6] [6] to partition 0.
+Adding output bit \partial_products[6] [5] to partition 0.
+Adding output bit \partial_products[6] [4] to partition 0.
+Adding output bit \partial_products[6] [3] to partition 0.
+Adding output bit \partial_products[6] [2] to partition 0.
+Adding output bit \partial_products[6] [1] to partition 0.
+Adding output bit \partial_products[6] [0] to partition 0.
+Adding output bit \partial_products[5] [7] to partition 0.
+Adding output bit \partial_products[5] [6] to partition 0.
+Adding output bit \partial_products[5] [5] to partition 0.
+Adding output bit \partial_products[5] [4] to partition 0.
+Adding output bit \partial_products[5] [3] to partition 0.
+Adding output bit \partial_products[5] [2] to partition 0.
+Adding output bit \partial_products[5] [1] to partition 0.
+Adding output bit \partial_products[5] [0] to partition 0.
+Adding output bit \partial_products[4] [7] to partition 0.
+Adding output bit \partial_products[4] [6] to partition 0.
+Adding output bit \partial_products[4] [5] to partition 0.
+Adding output bit \partial_products[4] [4] to partition 0.
+Adding output bit \partial_products[4] [3] to partition 0.
+Adding output bit \partial_products[4] [2] to partition 0.
+Adding output bit \partial_products[4] [1] to partition 0.
+Adding output bit \partial_products[4] [0] to partition 0.
+Adding output bit \partial_products[3] [7] to partition 0.
+Adding output bit \partial_products[3] [6] to partition 0.
+Adding output bit \partial_products[3] [5] to partition 0.
+Adding output bit \partial_products[3] [4] to partition 0.
+Adding output bit \partial_products[3] [3] to partition 0.
+Adding output bit \partial_products[3] [2] to partition 0.
+Adding output bit \partial_products[3] [1] to partition 0.
+Adding output bit \partial_products[3] [0] to partition 0.
+Adding output bit \partial_products[2] [7] to partition 0.
+Adding output bit \partial_products[2] [6] to partition 0.
+Adding output bit \partial_products[2] [5] to partition 0.
+Adding output bit \partial_products[2] [4] to partition 0.
+Adding output bit \partial_products[2] [3] to partition 0.
+Adding output bit \partial_products[2] [2] to partition 0.
+Adding output bit \partial_products[2] [1] to partition 0.
+Adding output bit \partial_products[2] [0] to partition 0.
+Adding output bit \partial_products[1] [7] to partition 0.
+Adding output bit \partial_products[1] [6] to partition 0.
+Adding output bit \partial_products[1] [5] to partition 0.
+Adding output bit \partial_products[1] [4] to partition 0.
+Adding output bit \partial_products[1] [3] to partition 0.
+Adding output bit \partial_products[1] [2] to partition 0.
+Adding output bit \partial_products[1] [1] to partition 0.
+Adding output bit \partial_products[1] [0] to partition 0.
+Adding output bit \partial_products[0] [7] to partition 1.
+Adding output bit \partial_products[0] [6] to partition 1.
+Adding output bit \partial_products[0] [5] to partition 1.
+Adding output bit \partial_products[0] [4] to partition 1.
+Adding output bit \partial_products[0] [3] to partition 1.
+Adding output bit \partial_products[0] [2] to partition 1.
+Adding output bit \partial_products[0] [1] to partition 1.
+Adding output bit \partial_products[0] [0] to partition 1.
+
+Final list of fragment partitions:
+  0 \partial_products[1] [0] \partial_products[1] [1] \partial_products[1] [2] \partial_products[1] [3] \partial_products[1] [4] \partial_products[1] [5] \partial_products[1] [6] \partial_products[1] [7] \partial_products[2] [0] \partial_products[2] [1] \partial_products[2] [2] \partial_products[2] [3] \partial_products[2] [4] \partial_products[2] [5] \partial_products[2] [6] \partial_products[2] [7] \partial_products[3] [0] \partial_products[3] [1] \partial_products[3] [2] \partial_products[3] [3] \partial_products[3] [4] \partial_products[3] [5] \partial_products[3] [6] \partial_products[3] [7] \partial_products[4] [0] \partial_products[4] [1] \partial_products[4] [2] \partial_products[4] [3] \partial_products[4] [4] \partial_products[4] [5] \partial_products[4] [6] \partial_products[4] [7] \partial_products[5] [0] \partial_products[5] [1] \partial_products[5] [2] \partial_products[5] [3] \partial_products[5] [4] \partial_products[5] [5] \partial_products[5] [6] \partial_products[5] [7] \partial_products[6] [0] \partial_products[6] [1] \partial_products[6] [2] \partial_products[6] [3] \partial_products[6] [4] \partial_products[6] [5] \partial_products[6] [6] \partial_products[6] [7] \partial_products[7] [0] \partial_products[7] [1] \partial_products[7] [2] \partial_products[7] [3] \partial_products[7] [4] \partial_products[7] [5] \partial_products[7] [6] \partial_products[7] [7] \product [0] \product [1] \product [2] \product [3] \product [4] \product [5] \product [6] \product [7] \product [8] \product [9] \product [10] \product [11] \product [12] \product [13] \product [14] \product [15] <= \multiplicand [7] \multiplicand [6] \multiplicand [5] \multiplicand [4] \multiplicand [3] \multiplicand [2] \multiplicand [1] \multiplicand [0] \multiplier [0] \multiplier [7] \multiplier [3] \multiplier [5] \multiplier [4] \multiplier [2] \multiplier [6] \multiplier [1] \partial_products[0] [7] \partial_products[0] [6] \partial_products[0] [5] \partial_products[0] [4] \partial_products[0] [3] \partial_products[0] [2] \partial_products[0] [1] \partial_products[0] [0]
+  1 \partial_products[0] [0] \partial_products[0] [1] \partial_products[0] [2] \partial_products[0] [3] \partial_products[0] [4] \partial_products[0] [5] \partial_products[0] [6] \partial_products[0] [7] <= \multiplier [1] \multiplier [2] \multiplier [3] \multiplier [4] \multiplier [5] \multiplier [6] \multiplier [7] \multiplier [0] \multiplicand [7] \multiplicand [6] \multiplicand [5] \multiplicand [4] \multiplicand [3] \multiplicand [2] \multiplicand [1] \multiplicand [0]
+
+3.1.3. Execute partitioning commands for module mul_subexpression.
+
+Amending partitions:
+Execute queued amend rules.
+Find automatic amend rules.
+  Checking partition 0:
+    Found 1 po matches and 0 auto/pi matches.
+  Checking partition 1:
+    Found 0 po matches and 0 auto/pi matches.
+
+Assigning partition names:
+Automatically naming partition 0 'partial_products.1' using a PO name: partial_products[1]
+Automatically naming partition 1 'partial_products.0' using a PO name: partial_products[0]
+
+Partition Summary:
+  Fragments:
+       0: \product, \partial_products[1], \partial_products[2], \partial_products[3], \partial_products[4], \partial_products[5], \partial_products[6], and 8 more bits
+       1: \partial_products[0]
+  Partitions:
+       0: partial_products.1
+       1: partial_products.0
+  Fragment-Partition-Matrix:
+           0          
+           01
+       0   #=  partial_products.1
+       1   .#  partial_products.0
+  Legend for Fragment-Partition-Matrix:
+      #  .... partition is this single fragment
+      *  .... fragments merged into single partition
+      +  .... fragments amended to the partition
+      =  .... fragment is driving a partition input
+      -  .... fragment is driving an amended fragment
+      .  .... no relationship between fragment and partition
+      ,  .... unused fragment index (as result of grouping)
+
+3.1.4. Write partitions for module mul_subexpression.
+Adding output bit \product [15] to partition 2.
+Adding output bit \product [14] to partition 2.
+Adding output bit \product [13] to partition 2.
+Adding output bit \product [12] to partition 2.
+Adding output bit \product [11] to partition 2.
+Adding output bit \product [10] to partition 2.
+Adding output bit \product [9] to partition 2.
+Adding output bit \product [8] to partition 2.
+Adding output bit \product [7] to partition 2.
+Adding output bit \product [6] to partition 2.
+Adding output bit \product [5] to partition 2.
+Adding output bit \product [4] to partition 2.
+Adding output bit \product [3] to partition 2.
+Adding output bit \product [2] to partition 2.
+Adding output bit \product [1] to partition 2.
+Adding output bit \product [0] to partition 2.
+Adding non-output bit \partial_products[7] [7] to partition 2.
+Adding non-output bit \partial_products[7] [6] to partition 2.
+Adding non-output bit \partial_products[7] [5] to partition 2.
+Adding non-output bit \partial_products[7] [4] to partition 2.
+Adding non-output bit \partial_products[7] [3] to partition 2.
+Adding non-output bit \partial_products[7] [2] to partition 2.
+Adding non-output bit \partial_products[7] [1] to partition 2.
+Adding non-output bit \partial_products[7] [0] to partition 2.
+Adding non-output bit \partial_products[6] [7] to partition 2.
+Adding non-output bit \partial_products[6] [6] to partition 2.
+Adding non-output bit \partial_products[6] [5] to partition 2.
+Adding non-output bit \partial_products[6] [4] to partition 2.
+Adding non-output bit \partial_products[6] [3] to partition 2.
+Adding non-output bit \partial_products[6] [2] to partition 2.
+Adding non-output bit \partial_products[6] [1] to partition 2.
+Adding non-output bit \partial_products[6] [0] to partition 2.
+Adding non-output bit \partial_products[5] [7] to partition 2.
+Adding non-output bit \partial_products[5] [6] to partition 2.
+Adding non-output bit \partial_products[5] [5] to partition 2.
+Adding non-output bit \partial_products[5] [4] to partition 2.
+Adding non-output bit \partial_products[5] [3] to partition 2.
+Adding non-output bit \partial_products[5] [2] to partition 2.
+Adding non-output bit \partial_products[5] [1] to partition 2.
+Adding non-output bit \partial_products[5] [0] to partition 2.
+Adding non-output bit \partial_products[4] [7] to partition 2.
+Adding non-output bit \partial_products[4] [6] to partition 2.
+Adding non-output bit \partial_products[4] [5] to partition 2.
+Adding non-output bit \partial_products[4] [4] to partition 2.
+Adding non-output bit \partial_products[4] [3] to partition 2.
+Adding non-output bit \partial_products[4] [2] to partition 2.
+Adding non-output bit \partial_products[4] [1] to partition 2.
+Adding non-output bit \partial_products[4] [0] to partition 2.
+Adding non-output bit \partial_products[3] [7] to partition 2.
+Adding non-output bit \partial_products[3] [6] to partition 2.
+Adding non-output bit \partial_products[3] [5] to partition 2.
+Adding non-output bit \partial_products[3] [4] to partition 2.
+Adding non-output bit \partial_products[3] [3] to partition 2.
+Adding non-output bit \partial_products[3] [2] to partition 2.
+Adding non-output bit \partial_products[3] [1] to partition 2.
+Adding non-output bit \partial_products[3] [0] to partition 2.
+Adding non-output bit \partial_products[2] [7] to partition 2.
+Adding non-output bit \partial_products[2] [6] to partition 2.
+Adding non-output bit \partial_products[2] [5] to partition 2.
+Adding non-output bit \partial_products[2] [4] to partition 2.
+Adding non-output bit \partial_products[2] [3] to partition 2.
+Adding non-output bit \partial_products[2] [2] to partition 2.
+Adding non-output bit \partial_products[2] [1] to partition 2.
+Adding non-output bit \partial_products[2] [0] to partition 2.
+Adding non-output bit \partial_products[1] [7] to partition 2.
+Adding non-output bit \partial_products[1] [6] to partition 2.
+Adding non-output bit \partial_products[1] [5] to partition 2.
+Adding non-output bit \partial_products[1] [4] to partition 2.
+Adding non-output bit \partial_products[1] [3] to partition 2.
+Adding non-output bit \partial_products[1] [2] to partition 2.
+Adding non-output bit \partial_products[1] [1] to partition 2.
+Adding non-output bit \partial_products[1] [0] to partition 2.
+Adding non-output bit \partial_products[0] [7] to partition 2.
+Adding non-output bit \partial_products[0] [6] to partition 2.
+Adding non-output bit \partial_products[0] [5] to partition 2.
+Adding non-output bit \partial_products[0] [4] to partition 2.
+Adding non-output bit \partial_products[0] [3] to partition 2.
+Adding non-output bit \partial_products[0] [2] to partition 2.
+Adding non-output bit \partial_products[0] [1] to partition 2.
+Adding non-output bit \partial_products[0] [0] to partition 2.
+Adding non-output bit \multiplier [7] to partition 2.
+Adding non-output bit \multiplier [6] to partition 2.
+Adding non-output bit \multiplier [5] to partition 2.
+Adding non-output bit \multiplier [4] to partition 2.
+Adding non-output bit \multiplier [3] to partition 2.
+Adding non-output bit \multiplier [2] to partition 2.
+Adding non-output bit \multiplier [1] to partition 2.
+Adding non-output bit \multiplier [0] to partition 2.
+Adding non-output bit \multiplicand [7] to partition 2.
+Adding non-output bit \multiplicand [6] to partition 2.
+Adding non-output bit \multiplicand [5] to partition 2.
+Adding non-output bit \multiplicand [4] to partition 2.
+Adding non-output bit \multiplicand [3] to partition 2.
+Adding non-output bit \multiplicand [2] to partition 2.
+Adding non-output bit \multiplicand [1] to partition 2.
+Adding non-output bit \multiplicand [0] to partition 2.
+Writing partition 0 as mul_subexpression.partial_products.1.
+  partition pi bit 0: \multiplicand [7] <-> \multiplicand [7]
+  partition pi bit 1: \multiplicand [6] <-> \multiplicand [6]
+  partition pi bit 2: \multiplicand [5] <-> \multiplicand [5]
+  partition pi bit 3: \multiplicand [4] <-> \multiplicand [4]
+  partition pi bit 4: \multiplicand [3] <-> \multiplicand [3]
+  partition pi bit 5: \multiplicand [2] <-> \multiplicand [2]
+  partition pi bit 6: \multiplicand [1] <-> \multiplicand [1]
+  partition pi bit 7: \multiplicand [0] <-> \multiplicand [0]
+  partition pi bit 8: \multiplier [0] <-> \multiplier [0]
+  partition pi bit 9: \multiplier [7] <-> \multiplier [7]
+  partition pi bit 10: \multiplier [3] <-> \multiplier [3]
+  partition pi bit 11: \multiplier [5] <-> \multiplier [5]
+  partition pi bit 12: \multiplier [4] <-> \multiplier [4]
+  partition pi bit 13: \multiplier [2] <-> \multiplier [2]
+  partition pi bit 14: \multiplier [6] <-> \multiplier [6]
+  partition pi bit 15: \multiplier [1] <-> \multiplier [1]
+  partition pi bit 16: \partial_products[0] [7] <-> \partial_products[0] [7]
+  partition pi bit 17: \partial_products[0] [6] <-> \partial_products[0] [6]
+  partition pi bit 18: \partial_products[0] [5] <-> \partial_products[0] [5]
+  partition pi bit 19: \partial_products[0] [4] <-> \partial_products[0] [4]
+  partition pi bit 20: \partial_products[0] [3] <-> \partial_products[0] [3]
+  partition pi bit 21: \partial_products[0] [2] <-> \partial_products[0] [2]
+  partition pi bit 22: \partial_products[0] [1] <-> \partial_products[0] [1]
+  partition pi bit 23: \partial_products[0] [0] <-> \partial_products[0] [0]
+  partition po bit 0: \partial_products[1] [0] <-> \partial_products[1] [0]
+  partition po bit 1: \partial_products[1] [1] <-> \partial_products[1] [1]
+  partition po bit 2: \partial_products[1] [2] <-> \partial_products[1] [2]
+  partition po bit 3: \partial_products[1] [3] <-> \partial_products[1] [3]
+  partition po bit 4: \partial_products[1] [4] <-> \partial_products[1] [4]
+  partition po bit 5: \partial_products[1] [5] <-> \partial_products[1] [5]
+  partition po bit 6: \partial_products[1] [6] <-> \partial_products[1] [6]
+  partition po bit 7: \partial_products[1] [7] <-> \partial_products[1] [7]
+  partition po bit 8: \partial_products[2] [0] <-> \partial_products[2] [0]
+  partition po bit 9: \partial_products[2] [1] <-> \partial_products[2] [1]
+  partition po bit 10: \partial_products[2] [2] <-> \partial_products[2] [2]
+  partition po bit 11: \partial_products[2] [3] <-> \partial_products[2] [3]
+  partition po bit 12: \partial_products[2] [4] <-> \partial_products[2] [4]
+  partition po bit 13: \partial_products[2] [5] <-> \partial_products[2] [5]
+  partition po bit 14: \partial_products[2] [6] <-> \partial_products[2] [6]
+  partition po bit 15: \partial_products[2] [7] <-> \partial_products[2] [7]
+  partition po bit 16: \partial_products[3] [0] <-> \partial_products[3] [0]
+  partition po bit 17: \partial_products[3] [1] <-> \partial_products[3] [1]
+  partition po bit 18: \partial_products[3] [2] <-> \partial_products[3] [2]
+  partition po bit 19: \partial_products[3] [3] <-> \partial_products[3] [3]
+  partition po bit 20: \partial_products[3] [4] <-> \partial_products[3] [4]
+  partition po bit 21: \partial_products[3] [5] <-> \partial_products[3] [5]
+  partition po bit 22: \partial_products[3] [6] <-> \partial_products[3] [6]
+  partition po bit 23: \partial_products[3] [7] <-> \partial_products[3] [7]
+  partition po bit 24: \partial_products[4] [0] <-> \partial_products[4] [0]
+  partition po bit 25: \partial_products[4] [1] <-> \partial_products[4] [1]
+  partition po bit 26: \partial_products[4] [2] <-> \partial_products[4] [2]
+  partition po bit 27: \partial_products[4] [3] <-> \partial_products[4] [3]
+  partition po bit 28: \partial_products[4] [4] <-> \partial_products[4] [4]
+  partition po bit 29: \partial_products[4] [5] <-> \partial_products[4] [5]
+  partition po bit 30: \partial_products[4] [6] <-> \partial_products[4] [6]
+  partition po bit 31: \partial_products[4] [7] <-> \partial_products[4] [7]
+  partition po bit 32: \partial_products[5] [0] <-> \partial_products[5] [0]
+  partition po bit 33: \partial_products[5] [1] <-> \partial_products[5] [1]
+  partition po bit 34: \partial_products[5] [2] <-> \partial_products[5] [2]
+  partition po bit 35: \partial_products[5] [3] <-> \partial_products[5] [3]
+  partition po bit 36: \partial_products[5] [4] <-> \partial_products[5] [4]
+  partition po bit 37: \partial_products[5] [5] <-> \partial_products[5] [5]
+  partition po bit 38: \partial_products[5] [6] <-> \partial_products[5] [6]
+  partition po bit 39: \partial_products[5] [7] <-> \partial_products[5] [7]
+  partition po bit 40: \partial_products[6] [0] <-> \partial_products[6] [0]
+  partition po bit 41: \partial_products[6] [1] <-> \partial_products[6] [1]
+  partition po bit 42: \partial_products[6] [2] <-> \partial_products[6] [2]
+  partition po bit 43: \partial_products[6] [3] <-> \partial_products[6] [3]
+  partition po bit 44: \partial_products[6] [4] <-> \partial_products[6] [4]
+  partition po bit 45: \partial_products[6] [5] <-> \partial_products[6] [5]
+  partition po bit 46: \partial_products[6] [6] <-> \partial_products[6] [6]
+  partition po bit 47: \partial_products[6] [7] <-> \partial_products[6] [7]
+  partition po bit 48: \partial_products[7] [0] <-> \partial_products[7] [0]
+  partition po bit 49: \partial_products[7] [1] <-> \partial_products[7] [1]
+  partition po bit 50: \partial_products[7] [2] <-> \partial_products[7] [2]
+  partition po bit 51: \partial_products[7] [3] <-> \partial_products[7] [3]
+  partition po bit 52: \partial_products[7] [4] <-> \partial_products[7] [4]
+  partition po bit 53: \partial_products[7] [5] <-> \partial_products[7] [5]
+  partition po bit 54: \partial_products[7] [6] <-> \partial_products[7] [6]
+  partition po bit 55: \partial_products[7] [7] <-> \partial_products[7] [7]
+  partition po bit 56: \product [0] <-> \product [0]
+  partition po bit 57: \product [1] <-> \product [1]
+  partition po bit 58: \product [2] <-> \product [2]
+  partition po bit 59: \product [3] <-> \product [3]
+  partition po bit 60: \product [4] <-> \product [4]
+  partition po bit 61: \product [5] <-> \product [5]
+  partition po bit 62: \product [6] <-> \product [6]
+  partition po bit 63: \product [7] <-> \product [7]
+  partition po bit 64: \product [8] <-> \product [8]
+  partition po bit 65: \product [9] <-> \product [9]
+  partition po bit 66: \product [10] <-> \product [10]
+  partition po bit 67: \product [11] <-> \product [11]
+  partition po bit 68: \product [12] <-> \product [12]
+  partition po bit 69: \product [13] <-> \product [13]
+  partition po bit 70: \product [14] <-> \product [14]
+  partition po bit 71: \product [15] <-> \product [15]
+
+3.1.5. Executing RTLIL backend.
+Output filename: partitions/mul_subexpression.partial_products.1.il
+<suppressed ~3666 debug messages>
+
+3.1.6. Executing CHECK pass (checking for obvious problems).
+Checking module gate.mul_subexpression.partial_products.1...
+Checking module gold.mul_subexpression.partial_products.1...
+Found and reported 0 problems.
+
+Writing partition 1 as mul_subexpression.partial_products.0.
+  partition pi bit 0: \multiplier [1] <-> \multiplier [1]
+  partition pi bit 1: \multiplier [2] <-> \multiplier [2]
+  partition pi bit 2: \multiplier [3] <-> \multiplier [3]
+  partition pi bit 3: \multiplier [4] <-> \multiplier [4]
+  partition pi bit 4: \multiplier [5] <-> \multiplier [5]
+  partition pi bit 5: \multiplier [6] <-> \multiplier [6]
+  partition pi bit 6: \multiplier [7] <-> \multiplier [7]
+  partition pi bit 7: \multiplier [0] <-> \multiplier [0]
+  partition pi bit 8: \multiplicand [7] <-> \multiplicand [7]
+  partition pi bit 9: \multiplicand [6] <-> \multiplicand [6]
+  partition pi bit 10: \multiplicand [5] <-> \multiplicand [5]
+  partition pi bit 11: \multiplicand [4] <-> \multiplicand [4]
+  partition pi bit 12: \multiplicand [3] <-> \multiplicand [3]
+  partition pi bit 13: \multiplicand [2] <-> \multiplicand [2]
+  partition pi bit 14: \multiplicand [1] <-> \multiplicand [1]
+  partition pi bit 15: \multiplicand [0] <-> \multiplicand [0]
+  partition po bit 0: \partial_products[0] [0] <-> \partial_products[0] [0]
+  partition po bit 1: \partial_products[0] [1] <-> \partial_products[0] [1]
+  partition po bit 2: \partial_products[0] [2] <-> \partial_products[0] [2]
+  partition po bit 3: \partial_products[0] [3] <-> \partial_products[0] [3]
+  partition po bit 4: \partial_products[0] [4] <-> \partial_products[0] [4]
+  partition po bit 5: \partial_products[0] [5] <-> \partial_products[0] [5]
+  partition po bit 6: \partial_products[0] [6] <-> \partial_products[0] [6]
+  partition po bit 7: \partial_products[0] [7] <-> \partial_products[0] [7]
+
+3.1.7. Executing RTLIL backend.
+Output filename: partitions/mul_subexpression.partial_products.0.il
+<suppressed ~124 debug messages>
+
+3.1.8. Executing CHECK pass (checking for obvious problems).
+Checking module gate.mul_subexpression.partial_products.0...
+Checking module gold.mul_subexpression.partial_products.0...
+Found and reported 0 problems.
+
+Writing partition 2 as mul_subexpression.
+  partition pi bit 0: \multiplier [7] <-> \multiplier [7]
+  partition pi bit 1: \multiplier [6] <-> \multiplier [6]
+  partition pi bit 2: \multiplier [5] <-> \multiplier [5]
+  partition pi bit 3: \multiplier [4] <-> \multiplier [4]
+  partition pi bit 4: \multiplier [3] <-> \multiplier [3]
+  partition pi bit 5: \multiplier [2] <-> \multiplier [2]
+  partition pi bit 6: \multiplier [1] <-> \multiplier [1]
+  partition pi bit 7: \multiplier [0] <-> \multiplier [0]
+  partition pi bit 8: \multiplicand [7] <-> \multiplicand [7]
+  partition pi bit 9: \multiplicand [6] <-> \multiplicand [6]
+  partition pi bit 10: \multiplicand [5] <-> \multiplicand [5]
+  partition pi bit 11: \multiplicand [4] <-> \multiplicand [4]
+  partition pi bit 12: \multiplicand [3] <-> \multiplicand [3]
+  partition pi bit 13: \multiplicand [2] <-> \multiplicand [2]
+  partition pi bit 14: \multiplicand [1] <-> \multiplicand [1]
+  partition pi bit 15: \multiplicand [0] <-> \multiplicand [0]
+  partition mp bit 0: \partial_products[7] [7] <-> \partial_products[7] [7]
+  partition mp bit 1: \partial_products[7] [6] <-> \partial_products[7] [6]
+  partition mp bit 2: \partial_products[7] [5] <-> \partial_products[7] [5]
+  partition mp bit 3: \partial_products[7] [4] <-> \partial_products[7] [4]
+  partition mp bit 4: \partial_products[7] [3] <-> \partial_products[7] [3]
+  partition mp bit 5: \partial_products[7] [2] <-> \partial_products[7] [2]
+  partition mp bit 6: \partial_products[7] [1] <-> \partial_products[7] [1]
+  partition mp bit 7: \partial_products[7] [0] <-> \partial_products[7] [0]
+  partition mp bit 8: \partial_products[6] [7] <-> \partial_products[6] [7]
+  partition mp bit 9: \partial_products[6] [6] <-> \partial_products[6] [6]
+  partition mp bit 10: \partial_products[6] [5] <-> \partial_products[6] [5]
+  partition mp bit 11: \partial_products[6] [4] <-> \partial_products[6] [4]
+  partition mp bit 12: \partial_products[6] [3] <-> \partial_products[6] [3]
+  partition mp bit 13: \partial_products[6] [2] <-> \partial_products[6] [2]
+  partition mp bit 14: \partial_products[6] [1] <-> \partial_products[6] [1]
+  partition mp bit 15: \partial_products[6] [0] <-> \partial_products[6] [0]
+  partition mp bit 16: \partial_products[5] [7] <-> \partial_products[5] [7]
+  partition mp bit 17: \partial_products[5] [6] <-> \partial_products[5] [6]
+  partition mp bit 18: \partial_products[5] [5] <-> \partial_products[5] [5]
+  partition mp bit 19: \partial_products[5] [4] <-> \partial_products[5] [4]
+  partition mp bit 20: \partial_products[5] [3] <-> \partial_products[5] [3]
+  partition mp bit 21: \partial_products[5] [2] <-> \partial_products[5] [2]
+  partition mp bit 22: \partial_products[5] [1] <-> \partial_products[5] [1]
+  partition mp bit 23: \partial_products[5] [0] <-> \partial_products[5] [0]
+  partition mp bit 24: \partial_products[4] [7] <-> \partial_products[4] [7]
+  partition mp bit 25: \partial_products[4] [6] <-> \partial_products[4] [6]
+  partition mp bit 26: \partial_products[4] [5] <-> \partial_products[4] [5]
+  partition mp bit 27: \partial_products[4] [4] <-> \partial_products[4] [4]
+  partition mp bit 28: \partial_products[4] [3] <-> \partial_products[4] [3]
+  partition mp bit 29: \partial_products[4] [2] <-> \partial_products[4] [2]
+  partition mp bit 30: \partial_products[4] [1] <-> \partial_products[4] [1]
+  partition mp bit 31: \partial_products[4] [0] <-> \partial_products[4] [0]
+  partition mp bit 32: \partial_products[3] [7] <-> \partial_products[3] [7]
+  partition mp bit 33: \partial_products[3] [6] <-> \partial_products[3] [6]
+  partition mp bit 34: \partial_products[3] [5] <-> \partial_products[3] [5]
+  partition mp bit 35: \partial_products[3] [4] <-> \partial_products[3] [4]
+  partition mp bit 36: \partial_products[3] [3] <-> \partial_products[3] [3]
+  partition mp bit 37: \partial_products[3] [2] <-> \partial_products[3] [2]
+  partition mp bit 38: \partial_products[3] [1] <-> \partial_products[3] [1]
+  partition mp bit 39: \partial_products[3] [0] <-> \partial_products[3] [0]
+  partition mp bit 40: \partial_products[2] [7] <-> \partial_products[2] [7]
+  partition mp bit 41: \partial_products[2] [6] <-> \partial_products[2] [6]
+  partition mp bit 42: \partial_products[2] [5] <-> \partial_products[2] [5]
+  partition mp bit 43: \partial_products[2] [4] <-> \partial_products[2] [4]
+  partition mp bit 44: \partial_products[2] [3] <-> \partial_products[2] [3]
+  partition mp bit 45: \partial_products[2] [2] <-> \partial_products[2] [2]
+  partition mp bit 46: \partial_products[2] [1] <-> \partial_products[2] [1]
+  partition mp bit 47: \partial_products[2] [0] <-> \partial_products[2] [0]
+  partition mp bit 48: \partial_products[1] [7] <-> \partial_products[1] [7]
+  partition mp bit 49: \partial_products[1] [6] <-> \partial_products[1] [6]
+  partition mp bit 50: \partial_products[1] [5] <-> \partial_products[1] [5]
+  partition mp bit 51: \partial_products[1] [4] <-> \partial_products[1] [4]
+  partition mp bit 52: \partial_products[1] [3] <-> \partial_products[1] [3]
+  partition mp bit 53: \partial_products[1] [2] <-> \partial_products[1] [2]
+  partition mp bit 54: \partial_products[1] [1] <-> \partial_products[1] [1]
+  partition mp bit 55: \partial_products[1] [0] <-> \partial_products[1] [0]
+  partition mp bit 56: \partial_products[0] [7] <-> \partial_products[0] [7]
+  partition mp bit 57: \partial_products[0] [6] <-> \partial_products[0] [6]
+  partition mp bit 58: \partial_products[0] [5] <-> \partial_products[0] [5]
+  partition mp bit 59: \partial_products[0] [4] <-> \partial_products[0] [4]
+  partition mp bit 60: \partial_products[0] [3] <-> \partial_products[0] [3]
+  partition mp bit 61: \partial_products[0] [2] <-> \partial_products[0] [2]
+  partition mp bit 62: \partial_products[0] [1] <-> \partial_products[0] [1]
+  partition mp bit 63: \partial_products[0] [0] <-> \partial_products[0] [0]
+  partition po bit 0: \product [0] <-> \product [0]
+  partition po bit 1: \product [1] <-> \product [1]
+  partition po bit 2: \product [2] <-> \product [2]
+  partition po bit 3: \product [3] <-> \product [3]
+  partition po bit 4: \product [4] <-> \product [4]
+  partition po bit 5: \product [5] <-> \product [5]
+  partition po bit 6: \product [6] <-> \product [6]
+  partition po bit 7: \product [7] <-> \product [7]
+  partition po bit 8: \product [8] <-> \product [8]
+  partition po bit 9: \product [9] <-> \product [9]
+  partition po bit 10: \product [10] <-> \product [10]
+  partition po bit 11: \product [11] <-> \product [11]
+  partition po bit 12: \product [12] <-> \product [12]
+  partition po bit 13: \product [13] <-> \product [13]
+  partition po bit 14: \product [14] <-> \product [14]
+  partition po bit 15: \product [15] <-> \product [15]
+
+3.1.9. Executing RTLIL backend.
+Output filename: modules/mul_subexpression.il
+<suppressed ~1041 debug messages>
+
+End of script. Logfile hash: e3a2ea7c53, time: 0.02s, user: 0.02s, system: 0.01s, MEM: 12.12 MB peak
+Yosys 0.70+368 (git sha1 7cf88aca6, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)
+Time spent: 56% 1x eqy_partition (0 sec), 15% 3x write_rtlil (0 sec), ...

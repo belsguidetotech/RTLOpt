@@ -1,0 +1,51 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.70+368 (git sha1 7cf88aca6, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)
+
+-- Executing script file `/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-fsm-formal-002/formal/equivalence_2c9d6162d2b8/proof/combine.ys' --
+
+1. Executing RTLIL frontend.
+Input filename: /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-fsm-formal-002/formal/equivalence_2c9d6162d2b8/proof/gold.il
+
+2. Executing UNIQUIFY pass (creating unique copies of modules).
+Created 0 unique modules.
+
+3. Executing HIERARCHY pass (managing design hierarchy).
+Attribute `top' found on module `fsm'. Setting top module to fsm.
+
+3.1. Analyzing design hierarchy..
+Top module:  \fsm
+
+3.2. Analyzing design hierarchy..
+Top module:  \fsm
+Removed 0 unused modules.
+
+4. Executing RTLIL frontend.
+Input filename: /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-fsm-formal-002/formal/equivalence_2c9d6162d2b8/proof/gate_recoded.il
+
+5. Executing UNIQUIFY pass (creating unique copies of modules).
+Created 0 unique modules.
+
+6. Executing HIERARCHY pass (managing design hierarchy).
+Attribute `top' found on module `fsm'. Setting top module to fsm.
+
+6.1. Analyzing design hierarchy..
+Top module:  \fsm
+
+6.2. Analyzing design hierarchy..
+Top module:  \fsm
+Removed 0 unused modules.
+
+7. Executing MITER pass (creating miter circuit).
+Creating miter cell "miter" with gold cell "gold.fsm" and gate cell "gate.fsm".
+
+8. Executing RTLIL backend.
+Output filename: /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-fsm-formal-002/formal/equivalence_2c9d6162d2b8/proof/combined.il
+
+End of script. Logfile hash: a54e8190dc, time: 0.01s, user: 0.01s, system: 0.01s, MEM: 11.12 MB peak
+Yosys 0.70+368 (git sha1 7cf88aca6, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)
+Time spent: 31% 2x write_rtlil (0 sec), 30% 1x plugin (0 sec), ...

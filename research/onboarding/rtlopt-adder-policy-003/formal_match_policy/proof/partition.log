@@ -1,0 +1,794 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.70+368 (git sha1 7cf88aca6, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)
+
+-- Executing script file `partition.ys' --
+
+1. Executing RTLIL frontend.
+Input filename: combined.il
+
+2. Executing INSBUF pass (insert buffer cells for connected wires).
+
+3. Executing EQY PARTITION task.
+
+3.1. Processing module pair gold.adder / gate.adder.
+
+3.1.1. Processing matched IDs for module adder.
+
+3.1.2. Create fragment partitions for module adder.
+Adding output bit \reg_0 [31] to partition 0.
+Adding output bit \reg_0 [30] to partition 0.
+Adding output bit \reg_0 [29] to partition 0.
+Adding output bit \reg_0 [28] to partition 0.
+Adding output bit \reg_0 [27] to partition 0.
+Adding output bit \reg_0 [26] to partition 0.
+Adding output bit \reg_0 [25] to partition 0.
+Adding output bit \reg_0 [24] to partition 0.
+Adding output bit \reg_0 [23] to partition 0.
+Adding output bit \reg_0 [22] to partition 0.
+Adding output bit \reg_0 [21] to partition 0.
+Adding output bit \reg_0 [20] to partition 0.
+Adding output bit \reg_0 [19] to partition 0.
+Adding output bit \reg_0 [18] to partition 0.
+Adding output bit \reg_0 [17] to partition 0.
+Adding output bit \reg_0 [16] to partition 0.
+Adding output bit \reg_0 [15] to partition 0.
+Adding output bit \reg_0 [14] to partition 0.
+Adding output bit \reg_0 [13] to partition 0.
+Adding output bit \reg_0 [12] to partition 0.
+Adding output bit \reg_0 [11] to partition 0.
+Adding output bit \reg_0 [10] to partition 0.
+Adding output bit \reg_0 [9] to partition 0.
+Adding output bit \reg_0 [8] to partition 0.
+Adding output bit \reg_0 [7] to partition 0.
+Adding output bit \reg_0 [6] to partition 0.
+Adding output bit \reg_0 [5] to partition 0.
+Adding output bit \reg_0 [4] to partition 0.
+Adding output bit \reg_0 [3] to partition 0.
+Adding output bit \reg_0 [2] to partition 0.
+Adding output bit \reg_0 [1] to partition 0.
+Adding output bit \reg_0 [0] to partition 0.
+Adding output bit \mux_1 [31] to partition 1.
+Adding output bit \mux_1 [30] to partition 1.
+Adding output bit \mux_1 [29] to partition 1.
+Adding output bit \mux_1 [28] to partition 1.
+Adding output bit \mux_1 [27] to partition 1.
+Adding output bit \mux_1 [26] to partition 1.
+Adding output bit \mux_1 [25] to partition 1.
+Adding output bit \mux_1 [24] to partition 1.
+Adding output bit \mux_1 [23] to partition 1.
+Adding output bit \mux_1 [22] to partition 1.
+Adding output bit \mux_1 [21] to partition 1.
+Adding output bit \mux_1 [20] to partition 1.
+Adding output bit \mux_1 [19] to partition 1.
+Adding output bit \mux_1 [18] to partition 1.
+Adding output bit \mux_1 [17] to partition 1.
+Adding output bit \mux_1 [16] to partition 1.
+Adding output bit \mux_1 [15] to partition 1.
+Adding output bit \mux_1 [14] to partition 1.
+Adding output bit \mux_1 [13] to partition 1.
+Adding output bit \mux_1 [12] to partition 1.
+Adding output bit \mux_1 [11] to partition 1.
+Adding output bit \mux_1 [10] to partition 1.
+Adding output bit \mux_1 [9] to partition 1.
+Adding output bit \mux_1 [8] to partition 1.
+Adding output bit \mux_1 [7] to partition 1.
+Adding output bit \mux_1 [6] to partition 1.
+Adding output bit \mux_1 [5] to partition 1.
+Adding output bit \mux_1 [4] to partition 1.
+Adding output bit \mux_1 [3] to partition 1.
+Adding output bit \mux_1 [2] to partition 1.
+Adding output bit \mux_1 [1] to partition 1.
+Adding output bit \mux_1 [0] to partition 1.
+Adding output bit \mux_0 [31] to partition 2.
+Adding output bit \mux_0 [30] to partition 2.
+Adding output bit \mux_0 [29] to partition 2.
+Adding output bit \mux_0 [28] to partition 2.
+Adding output bit \mux_0 [27] to partition 2.
+Adding output bit \mux_0 [26] to partition 2.
+Adding output bit \mux_0 [25] to partition 2.
+Adding output bit \mux_0 [24] to partition 2.
+Adding output bit \mux_0 [23] to partition 2.
+Adding output bit \mux_0 [22] to partition 2.
+Adding output bit \mux_0 [21] to partition 2.
+Adding output bit \mux_0 [20] to partition 2.
+Adding output bit \mux_0 [19] to partition 2.
+Adding output bit \mux_0 [18] to partition 2.
+Adding output bit \mux_0 [17] to partition 2.
+Adding output bit \mux_0 [16] to partition 2.
+Adding output bit \mux_0 [15] to partition 2.
+Adding output bit \mux_0 [14] to partition 2.
+Adding output bit \mux_0 [13] to partition 2.
+Adding output bit \mux_0 [12] to partition 2.
+Adding output bit \mux_0 [11] to partition 2.
+Adding output bit \mux_0 [10] to partition 2.
+Adding output bit \mux_0 [9] to partition 2.
+Adding output bit \mux_0 [8] to partition 2.
+Adding output bit \mux_0 [7] to partition 2.
+Adding output bit \mux_0 [6] to partition 2.
+Adding output bit \mux_0 [5] to partition 2.
+Adding output bit \mux_0 [4] to partition 2.
+Adding output bit \mux_0 [3] to partition 2.
+Adding output bit \mux_0 [2] to partition 2.
+Adding output bit \mux_0 [1] to partition 2.
+Adding output bit \mux_0 [0] to partition 2.
+
+Final list of fragment partitions:
+  0 \reg_0 [0] \reg_0 [1] \reg_0 [2] \reg_0 [3] \reg_0 [4] \reg_0 [5] \reg_0 [6] \reg_0 [7] \reg_0 [8] \reg_0 [9] \reg_0 [10] \reg_0 [11] \reg_0 [12] \reg_0 [13] \reg_0 [14] \reg_0 [15] \reg_0 [16] \reg_0 [17] \reg_0 [18] \reg_0 [19] \reg_0 [20] \reg_0 [21] \reg_0 [22] \reg_0 [23] \reg_0 [24] \reg_0 [25] \reg_0 [26] \reg_0 [27] \reg_0 [28] \reg_0 [29] \reg_0 [30] \reg_0 [31] <= \mux_1 [31] \mux_1 [30] \mux_1 [29] \mux_1 [28] \mux_1 [27] \mux_1 [26] \mux_1 [25] \mux_1 [24] \mux_1 [23] \mux_1 [22] \mux_1 [21] \mux_1 [20] \mux_1 [19] \mux_1 [18] \mux_1 [17] \mux_1 [16] \mux_1 [15] \mux_1 [14] \mux_1 [13] \mux_1 [12] \mux_1 [11] \mux_1 [10] \mux_1 [9] \mux_1 [8] \mux_1 [7] \mux_1 [6] \mux_1 [5] \mux_1 [4] \mux_1 [3] \mux_1 [2] \mux_1 [1] \mux_1 [0] \clk
+  1 \mux_1 [0] \mux_1 [1] \mux_1 [2] \mux_1 [3] \mux_1 [4] \mux_1 [5] \mux_1 [6] \mux_1 [7] \mux_1 [8] \mux_1 [9] \mux_1 [10] \mux_1 [11] \mux_1 [12] \mux_1 [13] \mux_1 [14] \mux_1 [15] \mux_1 [16] \mux_1 [17] \mux_1 [18] \mux_1 [19] \mux_1 [20] \mux_1 [21] \mux_1 [22] \mux_1 [23] \mux_1 [24] \mux_1 [25] \mux_1 [26] \mux_1 [27] \mux_1 [28] \mux_1 [29] \mux_1 [30] \mux_1 [31] <= \SEL_1 \DATA_2 [31] \DATA_2 [30] \DATA_2 [29] \DATA_2 [28] \DATA_2 [27] \DATA_2 [26] \DATA_2 [25] \DATA_2 [24] \DATA_2 [23] \DATA_2 [22] \DATA_2 [21] \DATA_2 [20] \DATA_2 [19] \DATA_2 [18] \DATA_2 [17] \DATA_2 [16] \DATA_2 [15] \DATA_2 [14] \DATA_2 [13] \DATA_2 [12] \DATA_2 [11] \DATA_2 [10] \DATA_2 [9] \DATA_2 [8] \DATA_2 [7] \DATA_2 [6] \DATA_2 [5] \DATA_2 [4] \DATA_2 [3] \DATA_2 [2] \DATA_2 [1] \DATA_2 [0] \mux_0 [31] \mux_0 [30] \mux_0 [29] \mux_0 [28] \mux_0 [27] \mux_0 [26] \mux_0 [25] \mux_0 [24] \mux_0 [23] \mux_0 [22] \mux_0 [21] \mux_0 [20] \mux_0 [19] \mux_0 [18] \mux_0 [17] \mux_0 [16] \mux_0 [15] \mux_0 [14] \mux_0 [13] \mux_0 [12] \mux_0 [11] \mux_0 [10] \mux_0 [9] \mux_0 [8] \mux_0 [7] \mux_0 [6] \mux_0 [5] \mux_0 [4] \mux_0 [3] \mux_0 [2] \mux_0 [1] \mux_0 [0]
+  2 \mux_0 [0] \mux_0 [1] \mux_0 [2] \mux_0 [3] \mux_0 [4] \mux_0 [5] \mux_0 [6] \mux_0 [7] \mux_0 [8] \mux_0 [9] \mux_0 [10] \mux_0 [11] \mux_0 [12] \mux_0 [13] \mux_0 [14] \mux_0 [15] \mux_0 [16] \mux_0 [17] \mux_0 [18] \mux_0 [19] \mux_0 [20] \mux_0 [21] \mux_0 [22] \mux_0 [23] \mux_0 [24] \mux_0 [25] \mux_0 [26] \mux_0 [27] \mux_0 [28] \mux_0 [29] \mux_0 [30] \mux_0 [31] <= \SEL_1 \SEL_0 \DATA_2 [31] \DATA_2 [30] \DATA_2 [29] \DATA_2 [28] \DATA_2 [27] \DATA_2 [26] \DATA_2 [25] \DATA_2 [24] \DATA_2 [23] \DATA_2 [22] \DATA_2 [21] \DATA_2 [20] \DATA_2 [19] \DATA_2 [18] \DATA_2 [17] \DATA_2 [16] \DATA_2 [15] \DATA_2 [14] \DATA_2 [13] \DATA_2 [12] \DATA_2 [11] \DATA_2 [10] \DATA_2 [9] \DATA_2 [8] \DATA_2 [7] \DATA_2 [6] \DATA_2 [5] \DATA_2 [4] \DATA_2 [3] \DATA_2 [2] \DATA_2 [1] \DATA_2 [0] \DATA_1 [31] \DATA_1 [30] \DATA_1 [29] \DATA_1 [28] \DATA_1 [27] \DATA_1 [26] \DATA_1 [25] \DATA_1 [24] \DATA_1 [23] \DATA_1 [22] \DATA_1 [21] \DATA_1 [20] \DATA_1 [19] \DATA_1 [18] \DATA_1 [17] \DATA_1 [16] \DATA_1 [15] \DATA_1 [14] \DATA_1 [13] \DATA_1 [12] \DATA_1 [11] \DATA_1 [10] \DATA_1 [9] \DATA_1 [8] \DATA_1 [7] \DATA_1 [6] \DATA_1 [5] \DATA_1 [4] \DATA_1 [3] \DATA_1 [2] \DATA_1 [1] \DATA_1 [0]
+
+3.1.3. Execute partitioning commands for module adder.
+
+Amending partitions:
+Execute queued amend rules.
+Find automatic amend rules.
+  Checking partition 0:
+    Found 1 po matches and 0 auto/pi matches.
+  Checking partition 1:
+    Found 1 po matches and 0 auto/pi matches.
+  Checking partition 2:
+    Found 0 po matches and 0 auto/pi matches.
+
+Assigning partition names:
+Automatically naming partition 0 'reg_0' using a PO name: reg_0
+Automatically naming partition 1 'mux_1' using a PO name: mux_1
+Automatically naming partition 2 'mux_0' using a PO name: mux_0
+
+Partition Summary:
+  Fragments:
+       0: \reg_0
+       1: \mux_1
+       2: \mux_0
+  Partitions:
+       0: reg_0
+       1: mux_1
+       2: mux_0
+  Fragment-Partition-Matrix:
+           0          
+           012
+       0   #=.  reg_0
+       1   .#=  mux_1
+       2   ..#  mux_0
+  Legend for Fragment-Partition-Matrix:
+      #  .... partition is this single fragment
+      *  .... fragments merged into single partition
+      +  .... fragments amended to the partition
+      =  .... fragment is driving a partition input
+      -  .... fragment is driving an amended fragment
+      .  .... no relationship between fragment and partition
+      ,  .... unused fragment index (as result of grouping)
+
+3.1.4. Write partitions for module adder.
+Adding output bit \reg_0 [31] to partition 3.
+Adding output bit \reg_0 [30] to partition 3.
+Adding output bit \reg_0 [29] to partition 3.
+Adding output bit \reg_0 [28] to partition 3.
+Adding output bit \reg_0 [27] to partition 3.
+Adding output bit \reg_0 [26] to partition 3.
+Adding output bit \reg_0 [25] to partition 3.
+Adding output bit \reg_0 [24] to partition 3.
+Adding output bit \reg_0 [23] to partition 3.
+Adding output bit \reg_0 [22] to partition 3.
+Adding output bit \reg_0 [21] to partition 3.
+Adding output bit \reg_0 [20] to partition 3.
+Adding output bit \reg_0 [19] to partition 3.
+Adding output bit \reg_0 [18] to partition 3.
+Adding output bit \reg_0 [17] to partition 3.
+Adding output bit \reg_0 [16] to partition 3.
+Adding output bit \reg_0 [15] to partition 3.
+Adding output bit \reg_0 [14] to partition 3.
+Adding output bit \reg_0 [13] to partition 3.
+Adding output bit \reg_0 [12] to partition 3.
+Adding output bit \reg_0 [11] to partition 3.
+Adding output bit \reg_0 [10] to partition 3.
+Adding output bit \reg_0 [9] to partition 3.
+Adding output bit \reg_0 [8] to partition 3.
+Adding output bit \reg_0 [7] to partition 3.
+Adding output bit \reg_0 [6] to partition 3.
+Adding output bit \reg_0 [5] to partition 3.
+Adding output bit \reg_0 [4] to partition 3.
+Adding output bit \reg_0 [3] to partition 3.
+Adding output bit \reg_0 [2] to partition 3.
+Adding output bit \reg_0 [1] to partition 3.
+Adding output bit \reg_0 [0] to partition 3.
+Adding non-output bit \mux_1 [31] to partition 3.
+Adding non-output bit \mux_1 [30] to partition 3.
+Adding non-output bit \mux_1 [29] to partition 3.
+Adding non-output bit \mux_1 [28] to partition 3.
+Adding non-output bit \mux_1 [27] to partition 3.
+Adding non-output bit \mux_1 [26] to partition 3.
+Adding non-output bit \mux_1 [25] to partition 3.
+Adding non-output bit \mux_1 [24] to partition 3.
+Adding non-output bit \mux_1 [23] to partition 3.
+Adding non-output bit \mux_1 [22] to partition 3.
+Adding non-output bit \mux_1 [21] to partition 3.
+Adding non-output bit \mux_1 [20] to partition 3.
+Adding non-output bit \mux_1 [19] to partition 3.
+Adding non-output bit \mux_1 [18] to partition 3.
+Adding non-output bit \mux_1 [17] to partition 3.
+Adding non-output bit \mux_1 [16] to partition 3.
+Adding non-output bit \mux_1 [15] to partition 3.
+Adding non-output bit \mux_1 [14] to partition 3.
+Adding non-output bit \mux_1 [13] to partition 3.
+Adding non-output bit \mux_1 [12] to partition 3.
+Adding non-output bit \mux_1 [11] to partition 3.
+Adding non-output bit \mux_1 [10] to partition 3.
+Adding non-output bit \mux_1 [9] to partition 3.
+Adding non-output bit \mux_1 [8] to partition 3.
+Adding non-output bit \mux_1 [7] to partition 3.
+Adding non-output bit \mux_1 [6] to partition 3.
+Adding non-output bit \mux_1 [5] to partition 3.
+Adding non-output bit \mux_1 [4] to partition 3.
+Adding non-output bit \mux_1 [3] to partition 3.
+Adding non-output bit \mux_1 [2] to partition 3.
+Adding non-output bit \mux_1 [1] to partition 3.
+Adding non-output bit \mux_1 [0] to partition 3.
+Adding non-output bit \mux_0 [31] to partition 3.
+Adding non-output bit \mux_0 [30] to partition 3.
+Adding non-output bit \mux_0 [29] to partition 3.
+Adding non-output bit \mux_0 [28] to partition 3.
+Adding non-output bit \mux_0 [27] to partition 3.
+Adding non-output bit \mux_0 [26] to partition 3.
+Adding non-output bit \mux_0 [25] to partition 3.
+Adding non-output bit \mux_0 [24] to partition 3.
+Adding non-output bit \mux_0 [23] to partition 3.
+Adding non-output bit \mux_0 [22] to partition 3.
+Adding non-output bit \mux_0 [21] to partition 3.
+Adding non-output bit \mux_0 [20] to partition 3.
+Adding non-output bit \mux_0 [19] to partition 3.
+Adding non-output bit \mux_0 [18] to partition 3.
+Adding non-output bit \mux_0 [17] to partition 3.
+Adding non-output bit \mux_0 [16] to partition 3.
+Adding non-output bit \mux_0 [15] to partition 3.
+Adding non-output bit \mux_0 [14] to partition 3.
+Adding non-output bit \mux_0 [13] to partition 3.
+Adding non-output bit \mux_0 [12] to partition 3.
+Adding non-output bit \mux_0 [11] to partition 3.
+Adding non-output bit \mux_0 [10] to partition 3.
+Adding non-output bit \mux_0 [9] to partition 3.
+Adding non-output bit \mux_0 [8] to partition 3.
+Adding non-output bit \mux_0 [7] to partition 3.
+Adding non-output bit \mux_0 [6] to partition 3.
+Adding non-output bit \mux_0 [5] to partition 3.
+Adding non-output bit \mux_0 [4] to partition 3.
+Adding non-output bit \mux_0 [3] to partition 3.
+Adding non-output bit \mux_0 [2] to partition 3.
+Adding non-output bit \mux_0 [1] to partition 3.
+Adding non-output bit \mux_0 [0] to partition 3.
+Adding non-output bit \clk to partition 3.
+Adding non-output bit \SEL_1 to partition 3.
+Adding non-output bit \SEL_0 to partition 3.
+Adding non-output bit \DATA_2 [31] to partition 3.
+Adding non-output bit \DATA_2 [30] to partition 3.
+Adding non-output bit \DATA_2 [29] to partition 3.
+Adding non-output bit \DATA_2 [28] to partition 3.
+Adding non-output bit \DATA_2 [27] to partition 3.
+Adding non-output bit \DATA_2 [26] to partition 3.
+Adding non-output bit \DATA_2 [25] to partition 3.
+Adding non-output bit \DATA_2 [24] to partition 3.
+Adding non-output bit \DATA_2 [23] to partition 3.
+Adding non-output bit \DATA_2 [22] to partition 3.
+Adding non-output bit \DATA_2 [21] to partition 3.
+Adding non-output bit \DATA_2 [20] to partition 3.
+Adding non-output bit \DATA_2 [19] to partition 3.
+Adding non-output bit \DATA_2 [18] to partition 3.
+Adding non-output bit \DATA_2 [17] to partition 3.
+Adding non-output bit \DATA_2 [16] to partition 3.
+Adding non-output bit \DATA_2 [15] to partition 3.
+Adding non-output bit \DATA_2 [14] to partition 3.
+Adding non-output bit \DATA_2 [13] to partition 3.
+Adding non-output bit \DATA_2 [12] to partition 3.
+Adding non-output bit \DATA_2 [11] to partition 3.
+Adding non-output bit \DATA_2 [10] to partition 3.
+Adding non-output bit \DATA_2 [9] to partition 3.
+Adding non-output bit \DATA_2 [8] to partition 3.
+Adding non-output bit \DATA_2 [7] to partition 3.
+Adding non-output bit \DATA_2 [6] to partition 3.
+Adding non-output bit \DATA_2 [5] to partition 3.
+Adding non-output bit \DATA_2 [4] to partition 3.
+Adding non-output bit \DATA_2 [3] to partition 3.
+Adding non-output bit \DATA_2 [2] to partition 3.
+Adding non-output bit \DATA_2 [1] to partition 3.
+Adding non-output bit \DATA_2 [0] to partition 3.
+Adding non-output bit \DATA_1 [31] to partition 3.
+Adding non-output bit \DATA_1 [30] to partition 3.
+Adding non-output bit \DATA_1 [29] to partition 3.
+Adding non-output bit \DATA_1 [28] to partition 3.
+Adding non-output bit \DATA_1 [27] to partition 3.
+Adding non-output bit \DATA_1 [26] to partition 3.
+Adding non-output bit \DATA_1 [25] to partition 3.
+Adding non-output bit \DATA_1 [24] to partition 3.
+Adding non-output bit \DATA_1 [23] to partition 3.
+Adding non-output bit \DATA_1 [22] to partition 3.
+Adding non-output bit \DATA_1 [21] to partition 3.
+Adding non-output bit \DATA_1 [20] to partition 3.
+Adding non-output bit \DATA_1 [19] to partition 3.
+Adding non-output bit \DATA_1 [18] to partition 3.
+Adding non-output bit \DATA_1 [17] to partition 3.
+Adding non-output bit \DATA_1 [16] to partition 3.
+Adding non-output bit \DATA_1 [15] to partition 3.
+Adding non-output bit \DATA_1 [14] to partition 3.
+Adding non-output bit \DATA_1 [13] to partition 3.
+Adding non-output bit \DATA_1 [12] to partition 3.
+Adding non-output bit \DATA_1 [11] to partition 3.
+Adding non-output bit \DATA_1 [10] to partition 3.
+Adding non-output bit \DATA_1 [9] to partition 3.
+Adding non-output bit \DATA_1 [8] to partition 3.
+Adding non-output bit \DATA_1 [7] to partition 3.
+Adding non-output bit \DATA_1 [6] to partition 3.
+Adding non-output bit \DATA_1 [5] to partition 3.
+Adding non-output bit \DATA_1 [4] to partition 3.
+Adding non-output bit \DATA_1 [3] to partition 3.
+Adding non-output bit \DATA_1 [2] to partition 3.
+Adding non-output bit \DATA_1 [1] to partition 3.
+Adding non-output bit \DATA_1 [0] to partition 3.
+Writing partition 0 as adder.reg_0.
+  partition pi bit 0: \mux_1 [31] <-> \mux_1 [31]
+  partition pi bit 1: \mux_1 [30] <-> \mux_1 [30]
+  partition pi bit 2: \mux_1 [29] <-> \mux_1 [29]
+  partition pi bit 3: \mux_1 [28] <-> \mux_1 [28]
+  partition pi bit 4: \mux_1 [27] <-> \mux_1 [27]
+  partition pi bit 5: \mux_1 [26] <-> \mux_1 [26]
+  partition pi bit 6: \mux_1 [25] <-> \mux_1 [25]
+  partition pi bit 7: \mux_1 [24] <-> \mux_1 [24]
+  partition pi bit 8: \mux_1 [23] <-> \mux_1 [23]
+  partition pi bit 9: \mux_1 [22] <-> \mux_1 [22]
+  partition pi bit 10: \mux_1 [21] <-> \mux_1 [21]
+  partition pi bit 11: \mux_1 [20] <-> \mux_1 [20]
+  partition pi bit 12: \mux_1 [19] <-> \mux_1 [19]
+  partition pi bit 13: \mux_1 [18] <-> \mux_1 [18]
+  partition pi bit 14: \mux_1 [17] <-> \mux_1 [17]
+  partition pi bit 15: \mux_1 [16] <-> \mux_1 [16]
+  partition pi bit 16: \mux_1 [15] <-> \mux_1 [15]
+  partition pi bit 17: \mux_1 [14] <-> \mux_1 [14]
+  partition pi bit 18: \mux_1 [13] <-> \mux_1 [13]
+  partition pi bit 19: \mux_1 [12] <-> \mux_1 [12]
+  partition pi bit 20: \mux_1 [11] <-> \mux_1 [11]
+  partition pi bit 21: \mux_1 [10] <-> \mux_1 [10]
+  partition pi bit 22: \mux_1 [9] <-> \mux_1 [9]
+  partition pi bit 23: \mux_1 [8] <-> \mux_1 [8]
+  partition pi bit 24: \mux_1 [7] <-> \mux_1 [7]
+  partition pi bit 25: \mux_1 [6] <-> \mux_1 [6]
+  partition pi bit 26: \mux_1 [5] <-> \mux_1 [5]
+  partition pi bit 27: \mux_1 [4] <-> \mux_1 [4]
+  partition pi bit 28: \mux_1 [3] <-> \mux_1 [3]
+  partition pi bit 29: \mux_1 [2] <-> \mux_1 [2]
+  partition pi bit 30: \mux_1 [1] <-> \mux_1 [1]
+  partition pi bit 31: \mux_1 [0] <-> \mux_1 [0]
+  partition pi bit 32: \clk <-> \clk
+  partition po bit 0: \reg_0 [0] <-> \reg_0 [0]
+  partition po bit 1: \reg_0 [1] <-> \reg_0 [1]
+  partition po bit 2: \reg_0 [2] <-> \reg_0 [2]
+  partition po bit 3: \reg_0 [3] <-> \reg_0 [3]
+  partition po bit 4: \reg_0 [4] <-> \reg_0 [4]
+  partition po bit 5: \reg_0 [5] <-> \reg_0 [5]
+  partition po bit 6: \reg_0 [6] <-> \reg_0 [6]
+  partition po bit 7: \reg_0 [7] <-> \reg_0 [7]
+  partition po bit 8: \reg_0 [8] <-> \reg_0 [8]
+  partition po bit 9: \reg_0 [9] <-> \reg_0 [9]
+  partition po bit 10: \reg_0 [10] <-> \reg_0 [10]
+  partition po bit 11: \reg_0 [11] <-> \reg_0 [11]
+  partition po bit 12: \reg_0 [12] <-> \reg_0 [12]
+  partition po bit 13: \reg_0 [13] <-> \reg_0 [13]
+  partition po bit 14: \reg_0 [14] <-> \reg_0 [14]
+  partition po bit 15: \reg_0 [15] <-> \reg_0 [15]
+  partition po bit 16: \reg_0 [16] <-> \reg_0 [16]
+  partition po bit 17: \reg_0 [17] <-> \reg_0 [17]
+  partition po bit 18: \reg_0 [18] <-> \reg_0 [18]
+  partition po bit 19: \reg_0 [19] <-> \reg_0 [19]
+  partition po bit 20: \reg_0 [20] <-> \reg_0 [20]
+  partition po bit 21: \reg_0 [21] <-> \reg_0 [21]
+  partition po bit 22: \reg_0 [22] <-> \reg_0 [22]
+  partition po bit 23: \reg_0 [23] <-> \reg_0 [23]
+  partition po bit 24: \reg_0 [24] <-> \reg_0 [24]
+  partition po bit 25: \reg_0 [25] <-> \reg_0 [25]
+  partition po bit 26: \reg_0 [26] <-> \reg_0 [26]
+  partition po bit 27: \reg_0 [27] <-> \reg_0 [27]
+  partition po bit 28: \reg_0 [28] <-> \reg_0 [28]
+  partition po bit 29: \reg_0 [29] <-> \reg_0 [29]
+  partition po bit 30: \reg_0 [30] <-> \reg_0 [30]
+  partition po bit 31: \reg_0 [31] <-> \reg_0 [31]
+
+3.1.5. Executing RTLIL backend.
+Output filename: partitions/adder.reg_0.il
+<suppressed ~2865 debug messages>
+
+3.1.6. Executing CHECK pass (checking for obvious problems).
+Checking module gate.adder.reg_0...
+Checking module gold.adder.reg_0...
+Found and reported 0 problems.
+
+Writing partition 1 as adder.mux_1.
+  partition pi bit 0: \SEL_1 <-> \SEL_1
+  partition pi bit 1: \DATA_2 [31] <-> \DATA_2 [31]
+  partition pi bit 2: \DATA_2 [30] <-> \DATA_2 [30]
+  partition pi bit 3: \DATA_2 [29] <-> \DATA_2 [29]
+  partition pi bit 4: \DATA_2 [28] <-> \DATA_2 [28]
+  partition pi bit 5: \DATA_2 [27] <-> \DATA_2 [27]
+  partition pi bit 6: \DATA_2 [26] <-> \DATA_2 [26]
+  partition pi bit 7: \DATA_2 [25] <-> \DATA_2 [25]
+  partition pi bit 8: \DATA_2 [24] <-> \DATA_2 [24]
+  partition pi bit 9: \DATA_2 [23] <-> \DATA_2 [23]
+  partition pi bit 10: \DATA_2 [22] <-> \DATA_2 [22]
+  partition pi bit 11: \DATA_2 [21] <-> \DATA_2 [21]
+  partition pi bit 12: \DATA_2 [20] <-> \DATA_2 [20]
+  partition pi bit 13: \DATA_2 [19] <-> \DATA_2 [19]
+  partition pi bit 14: \DATA_2 [18] <-> \DATA_2 [18]
+  partition pi bit 15: \DATA_2 [17] <-> \DATA_2 [17]
+  partition pi bit 16: \DATA_2 [16] <-> \DATA_2 [16]
+  partition pi bit 17: \DATA_2 [15] <-> \DATA_2 [15]
+  partition pi bit 18: \DATA_2 [14] <-> \DATA_2 [14]
+  partition pi bit 19: \DATA_2 [13] <-> \DATA_2 [13]
+  partition pi bit 20: \DATA_2 [12] <-> \DATA_2 [12]
+  partition pi bit 21: \DATA_2 [11] <-> \DATA_2 [11]
+  partition pi bit 22: \DATA_2 [10] <-> \DATA_2 [10]
+  partition pi bit 23: \DATA_2 [9] <-> \DATA_2 [9]
+  partition pi bit 24: \DATA_2 [8] <-> \DATA_2 [8]
+  partition pi bit 25: \DATA_2 [7] <-> \DATA_2 [7]
+  partition pi bit 26: \DATA_2 [6] <-> \DATA_2 [6]
+  partition pi bit 27: \DATA_2 [5] <-> \DATA_2 [5]
+  partition pi bit 28: \DATA_2 [4] <-> \DATA_2 [4]
+  partition pi bit 29: \DATA_2 [3] <-> \DATA_2 [3]
+  partition pi bit 30: \DATA_2 [2] <-> \DATA_2 [2]
+  partition pi bit 31: \DATA_2 [1] <-> \DATA_2 [1]
+  partition pi bit 32: \DATA_2 [0] <-> \DATA_2 [0]
+  partition pi bit 33: \mux_0 [31] <-> \mux_0 [31]
+  partition pi bit 34: \mux_0 [30] <-> \mux_0 [30]
+  partition pi bit 35: \mux_0 [29] <-> \mux_0 [29]
+  partition pi bit 36: \mux_0 [28] <-> \mux_0 [28]
+  partition pi bit 37: \mux_0 [27] <-> \mux_0 [27]
+  partition pi bit 38: \mux_0 [26] <-> \mux_0 [26]
+  partition pi bit 39: \mux_0 [25] <-> \mux_0 [25]
+  partition pi bit 40: \mux_0 [24] <-> \mux_0 [24]
+  partition pi bit 41: \mux_0 [23] <-> \mux_0 [23]
+  partition pi bit 42: \mux_0 [22] <-> \mux_0 [22]
+  partition pi bit 43: \mux_0 [21] <-> \mux_0 [21]
+  partition pi bit 44: \mux_0 [20] <-> \mux_0 [20]
+  partition pi bit 45: \mux_0 [19] <-> \mux_0 [19]
+  partition pi bit 46: \mux_0 [18] <-> \mux_0 [18]
+  partition pi bit 47: \mux_0 [17] <-> \mux_0 [17]
+  partition pi bit 48: \mux_0 [16] <-> \mux_0 [16]
+  partition pi bit 49: \mux_0 [15] <-> \mux_0 [15]
+  partition pi bit 50: \mux_0 [14] <-> \mux_0 [14]
+  partition pi bit 51: \mux_0 [13] <-> \mux_0 [13]
+  partition pi bit 52: \mux_0 [12] <-> \mux_0 [12]
+  partition pi bit 53: \mux_0 [11] <-> \mux_0 [11]
+  partition pi bit 54: \mux_0 [10] <-> \mux_0 [10]
+  partition pi bit 55: \mux_0 [9] <-> \mux_0 [9]
+  partition pi bit 56: \mux_0 [8] <-> \mux_0 [8]
+  partition pi bit 57: \mux_0 [7] <-> \mux_0 [7]
+  partition pi bit 58: \mux_0 [6] <-> \mux_0 [6]
+  partition pi bit 59: \mux_0 [5] <-> \mux_0 [5]
+  partition pi bit 60: \mux_0 [4] <-> \mux_0 [4]
+  partition pi bit 61: \mux_0 [3] <-> \mux_0 [3]
+  partition pi bit 62: \mux_0 [2] <-> \mux_0 [2]
+  partition pi bit 63: \mux_0 [1] <-> \mux_0 [1]
+  partition pi bit 64: \mux_0 [0] <-> \mux_0 [0]
+  partition po bit 0: \mux_1 [0] <-> \mux_1 [0]
+  partition po bit 1: \mux_1 [1] <-> \mux_1 [1]
+  partition po bit 2: \mux_1 [2] <-> \mux_1 [2]
+  partition po bit 3: \mux_1 [3] <-> \mux_1 [3]
+  partition po bit 4: \mux_1 [4] <-> \mux_1 [4]
+  partition po bit 5: \mux_1 [5] <-> \mux_1 [5]
+  partition po bit 6: \mux_1 [6] <-> \mux_1 [6]
+  partition po bit 7: \mux_1 [7] <-> \mux_1 [7]
+  partition po bit 8: \mux_1 [8] <-> \mux_1 [8]
+  partition po bit 9: \mux_1 [9] <-> \mux_1 [9]
+  partition po bit 10: \mux_1 [10] <-> \mux_1 [10]
+  partition po bit 11: \mux_1 [11] <-> \mux_1 [11]
+  partition po bit 12: \mux_1 [12] <-> \mux_1 [12]
+  partition po bit 13: \mux_1 [13] <-> \mux_1 [13]
+  partition po bit 14: \mux_1 [14] <-> \mux_1 [14]
+  partition po bit 15: \mux_1 [15] <-> \mux_1 [15]
+  partition po bit 16: \mux_1 [16] <-> \mux_1 [16]
+  partition po bit 17: \mux_1 [17] <-> \mux_1 [17]
+  partition po bit 18: \mux_1 [18] <-> \mux_1 [18]
+  partition po bit 19: \mux_1 [19] <-> \mux_1 [19]
+  partition po bit 20: \mux_1 [20] <-> \mux_1 [20]
+  partition po bit 21: \mux_1 [21] <-> \mux_1 [21]
+  partition po bit 22: \mux_1 [22] <-> \mux_1 [22]
+  partition po bit 23: \mux_1 [23] <-> \mux_1 [23]
+  partition po bit 24: \mux_1 [24] <-> \mux_1 [24]
+  partition po bit 25: \mux_1 [25] <-> \mux_1 [25]
+  partition po bit 26: \mux_1 [26] <-> \mux_1 [26]
+  partition po bit 27: \mux_1 [27] <-> \mux_1 [27]
+  partition po bit 28: \mux_1 [28] <-> \mux_1 [28]
+  partition po bit 29: \mux_1 [29] <-> \mux_1 [29]
+  partition po bit 30: \mux_1 [30] <-> \mux_1 [30]
+  partition po bit 31: \mux_1 [31] <-> \mux_1 [31]
+
+3.1.7. Executing RTLIL backend.
+Output filename: partitions/adder.mux_1.il
+<suppressed ~212 debug messages>
+
+3.1.8. Executing CHECK pass (checking for obvious problems).
+Checking module gate.adder.mux_1...
+Checking module gold.adder.mux_1...
+Found and reported 0 problems.
+
+Writing partition 2 as adder.mux_0.
+  partition pi bit 0: \SEL_1 <-> \SEL_1
+  partition pi bit 1: \SEL_0 <-> \SEL_0
+  partition pi bit 2: \DATA_2 [31] <-> \DATA_2 [31]
+  partition pi bit 3: \DATA_2 [30] <-> \DATA_2 [30]
+  partition pi bit 4: \DATA_2 [29] <-> \DATA_2 [29]
+  partition pi bit 5: \DATA_2 [28] <-> \DATA_2 [28]
+  partition pi bit 6: \DATA_2 [27] <-> \DATA_2 [27]
+  partition pi bit 7: \DATA_2 [26] <-> \DATA_2 [26]
+  partition pi bit 8: \DATA_2 [25] <-> \DATA_2 [25]
+  partition pi bit 9: \DATA_2 [24] <-> \DATA_2 [24]
+  partition pi bit 10: \DATA_2 [23] <-> \DATA_2 [23]
+  partition pi bit 11: \DATA_2 [22] <-> \DATA_2 [22]
+  partition pi bit 12: \DATA_2 [21] <-> \DATA_2 [21]
+  partition pi bit 13: \DATA_2 [20] <-> \DATA_2 [20]
+  partition pi bit 14: \DATA_2 [19] <-> \DATA_2 [19]
+  partition pi bit 15: \DATA_2 [18] <-> \DATA_2 [18]
+  partition pi bit 16: \DATA_2 [17] <-> \DATA_2 [17]
+  partition pi bit 17: \DATA_2 [16] <-> \DATA_2 [16]
+  partition pi bit 18: \DATA_2 [15] <-> \DATA_2 [15]
+  partition pi bit 19: \DATA_2 [14] <-> \DATA_2 [14]
+  partition pi bit 20: \DATA_2 [13] <-> \DATA_2 [13]
+  partition pi bit 21: \DATA_2 [12] <-> \DATA_2 [12]
+  partition pi bit 22: \DATA_2 [11] <-> \DATA_2 [11]
+  partition pi bit 23: \DATA_2 [10] <-> \DATA_2 [10]
+  partition pi bit 24: \DATA_2 [9] <-> \DATA_2 [9]
+  partition pi bit 25: \DATA_2 [8] <-> \DATA_2 [8]
+  partition pi bit 26: \DATA_2 [7] <-> \DATA_2 [7]
+  partition pi bit 27: \DATA_2 [6] <-> \DATA_2 [6]
+  partition pi bit 28: \DATA_2 [5] <-> \DATA_2 [5]
+  partition pi bit 29: \DATA_2 [4] <-> \DATA_2 [4]
+  partition pi bit 30: \DATA_2 [3] <-> \DATA_2 [3]
+  partition pi bit 31: \DATA_2 [2] <-> \DATA_2 [2]
+  partition pi bit 32: \DATA_2 [1] <-> \DATA_2 [1]
+  partition pi bit 33: \DATA_2 [0] <-> \DATA_2 [0]
+  partition pi bit 34: \DATA_1 [31] <-> \DATA_1 [31]
+  partition pi bit 35: \DATA_1 [30] <-> \DATA_1 [30]
+  partition pi bit 36: \DATA_1 [29] <-> \DATA_1 [29]
+  partition pi bit 37: \DATA_1 [28] <-> \DATA_1 [28]
+  partition pi bit 38: \DATA_1 [27] <-> \DATA_1 [27]
+  partition pi bit 39: \DATA_1 [26] <-> \DATA_1 [26]
+  partition pi bit 40: \DATA_1 [25] <-> \DATA_1 [25]
+  partition pi bit 41: \DATA_1 [24] <-> \DATA_1 [24]
+  partition pi bit 42: \DATA_1 [23] <-> \DATA_1 [23]
+  partition pi bit 43: \DATA_1 [22] <-> \DATA_1 [22]
+  partition pi bit 44: \DATA_1 [21] <-> \DATA_1 [21]
+  partition pi bit 45: \DATA_1 [20] <-> \DATA_1 [20]
+  partition pi bit 46: \DATA_1 [19] <-> \DATA_1 [19]
+  partition pi bit 47: \DATA_1 [18] <-> \DATA_1 [18]
+  partition pi bit 48: \DATA_1 [17] <-> \DATA_1 [17]
+  partition pi bit 49: \DATA_1 [16] <-> \DATA_1 [16]
+  partition pi bit 50: \DATA_1 [15] <-> \DATA_1 [15]
+  partition pi bit 51: \DATA_1 [14] <-> \DATA_1 [14]
+  partition pi bit 52: \DATA_1 [13] <-> \DATA_1 [13]
+  partition pi bit 53: \DATA_1 [12] <-> \DATA_1 [12]
+  partition pi bit 54: \DATA_1 [11] <-> \DATA_1 [11]
+  partition pi bit 55: \DATA_1 [10] <-> \DATA_1 [10]
+  partition pi bit 56: \DATA_1 [9] <-> \DATA_1 [9]
+  partition pi bit 57: \DATA_1 [8] <-> \DATA_1 [8]
+  partition pi bit 58: \DATA_1 [7] <-> \DATA_1 [7]
+  partition pi bit 59: \DATA_1 [6] <-> \DATA_1 [6]
+  partition pi bit 60: \DATA_1 [5] <-> \DATA_1 [5]
+  partition pi bit 61: \DATA_1 [4] <-> \DATA_1 [4]
+  partition pi bit 62: \DATA_1 [3] <-> \DATA_1 [3]
+  partition pi bit 63: \DATA_1 [2] <-> \DATA_1 [2]
+  partition pi bit 64: \DATA_1 [1] <-> \DATA_1 [1]
+  partition pi bit 65: \DATA_1 [0] <-> \DATA_1 [0]
+  partition po bit 0: \mux_0 [0] <-> \mux_0 [0]
+  partition po bit 1: \mux_0 [1] <-> \mux_0 [1]
+  partition po bit 2: \mux_0 [2] <-> \mux_0 [2]
+  partition po bit 3: \mux_0 [3] <-> \mux_0 [3]
+  partition po bit 4: \mux_0 [4] <-> \mux_0 [4]
+  partition po bit 5: \mux_0 [5] <-> \mux_0 [5]
+  partition po bit 6: \mux_0 [6] <-> \mux_0 [6]
+  partition po bit 7: \mux_0 [7] <-> \mux_0 [7]
+  partition po bit 8: \mux_0 [8] <-> \mux_0 [8]
+  partition po bit 9: \mux_0 [9] <-> \mux_0 [9]
+  partition po bit 10: \mux_0 [10] <-> \mux_0 [10]
+  partition po bit 11: \mux_0 [11] <-> \mux_0 [11]
+  partition po bit 12: \mux_0 [12] <-> \mux_0 [12]
+  partition po bit 13: \mux_0 [13] <-> \mux_0 [13]
+  partition po bit 14: \mux_0 [14] <-> \mux_0 [14]
+  partition po bit 15: \mux_0 [15] <-> \mux_0 [15]
+  partition po bit 16: \mux_0 [16] <-> \mux_0 [16]
+  partition po bit 17: \mux_0 [17] <-> \mux_0 [17]
+  partition po bit 18: \mux_0 [18] <-> \mux_0 [18]
+  partition po bit 19: \mux_0 [19] <-> \mux_0 [19]
+  partition po bit 20: \mux_0 [20] <-> \mux_0 [20]
+  partition po bit 21: \mux_0 [21] <-> \mux_0 [21]
+  partition po bit 22: \mux_0 [22] <-> \mux_0 [22]
+  partition po bit 23: \mux_0 [23] <-> \mux_0 [23]
+  partition po bit 24: \mux_0 [24] <-> \mux_0 [24]
+  partition po bit 25: \mux_0 [25] <-> \mux_0 [25]
+  partition po bit 26: \mux_0 [26] <-> \mux_0 [26]
+  partition po bit 27: \mux_0 [27] <-> \mux_0 [27]
+  partition po bit 28: \mux_0 [28] <-> \mux_0 [28]
+  partition po bit 29: \mux_0 [29] <-> \mux_0 [29]
+  partition po bit 30: \mux_0 [30] <-> \mux_0 [30]
+  partition po bit 31: \mux_0 [31] <-> \mux_0 [31]
+
+3.1.9. Executing RTLIL backend.
+Output filename: partitions/adder.mux_0.il
+<suppressed ~377 debug messages>
+
+3.1.10. Executing CHECK pass (checking for obvious problems).
+Checking module gate.adder.mux_0...
+Checking module gold.adder.mux_0...
+Found and reported 0 problems.
+
+Writing partition 3 as adder.
+  partition pi bit 0: \SEL_1 <-> \SEL_1
+  partition pi bit 1: \SEL_0 <-> \SEL_0
+  partition pi bit 2: \DATA_2 [31] <-> \DATA_2 [31]
+  partition pi bit 3: \DATA_2 [30] <-> \DATA_2 [30]
+  partition pi bit 4: \DATA_2 [29] <-> \DATA_2 [29]
+  partition pi bit 5: \DATA_2 [28] <-> \DATA_2 [28]
+  partition pi bit 6: \DATA_2 [27] <-> \DATA_2 [27]
+  partition pi bit 7: \DATA_2 [26] <-> \DATA_2 [26]
+  partition pi bit 8: \DATA_2 [25] <-> \DATA_2 [25]
+  partition pi bit 9: \DATA_2 [24] <-> \DATA_2 [24]
+  partition pi bit 10: \DATA_2 [23] <-> \DATA_2 [23]
+  partition pi bit 11: \DATA_2 [22] <-> \DATA_2 [22]
+  partition pi bit 12: \DATA_2 [21] <-> \DATA_2 [21]
+  partition pi bit 13: \DATA_2 [20] <-> \DATA_2 [20]
+  partition pi bit 14: \DATA_2 [19] <-> \DATA_2 [19]
+  partition pi bit 15: \DATA_2 [18] <-> \DATA_2 [18]
+  partition pi bit 16: \DATA_2 [17] <-> \DATA_2 [17]
+  partition pi bit 17: \DATA_2 [16] <-> \DATA_2 [16]
+  partition pi bit 18: \DATA_2 [15] <-> \DATA_2 [15]
+  partition pi bit 19: \DATA_2 [14] <-> \DATA_2 [14]
+  partition pi bit 20: \DATA_2 [13] <-> \DATA_2 [13]
+  partition pi bit 21: \DATA_2 [12] <-> \DATA_2 [12]
+  partition pi bit 22: \DATA_2 [11] <-> \DATA_2 [11]
+  partition pi bit 23: \DATA_2 [10] <-> \DATA_2 [10]
+  partition pi bit 24: \DATA_2 [9] <-> \DATA_2 [9]
+  partition pi bit 25: \DATA_2 [8] <-> \DATA_2 [8]
+  partition pi bit 26: \DATA_2 [7] <-> \DATA_2 [7]
+  partition pi bit 27: \DATA_2 [6] <-> \DATA_2 [6]
+  partition pi bit 28: \DATA_2 [5] <-> \DATA_2 [5]
+  partition pi bit 29: \DATA_2 [4] <-> \DATA_2 [4]
+  partition pi bit 30: \DATA_2 [3] <-> \DATA_2 [3]
+  partition pi bit 31: \DATA_2 [2] <-> \DATA_2 [2]
+  partition pi bit 32: \DATA_2 [1] <-> \DATA_2 [1]
+  partition pi bit 33: \DATA_2 [0] <-> \DATA_2 [0]
+  partition pi bit 34: \DATA_1 [31] <-> \DATA_1 [31]
+  partition pi bit 35: \DATA_1 [30] <-> \DATA_1 [30]
+  partition pi bit 36: \DATA_1 [29] <-> \DATA_1 [29]
+  partition pi bit 37: \DATA_1 [28] <-> \DATA_1 [28]
+  partition pi bit 38: \DATA_1 [27] <-> \DATA_1 [27]
+  partition pi bit 39: \DATA_1 [26] <-> \DATA_1 [26]
+  partition pi bit 40: \DATA_1 [25] <-> \DATA_1 [25]
+  partition pi bit 41: \DATA_1 [24] <-> \DATA_1 [24]
+  partition pi bit 42: \DATA_1 [23] <-> \DATA_1 [23]
+  partition pi bit 43: \DATA_1 [22] <-> \DATA_1 [22]
+  partition pi bit 44: \DATA_1 [21] <-> \DATA_1 [21]
+  partition pi bit 45: \DATA_1 [20] <-> \DATA_1 [20]
+  partition pi bit 46: \DATA_1 [19] <-> \DATA_1 [19]
+  partition pi bit 47: \DATA_1 [18] <-> \DATA_1 [18]
+  partition pi bit 48: \DATA_1 [17] <-> \DATA_1 [17]
+  partition pi bit 49: \DATA_1 [16] <-> \DATA_1 [16]
+  partition pi bit 50: \DATA_1 [15] <-> \DATA_1 [15]
+  partition pi bit 51: \DATA_1 [14] <-> \DATA_1 [14]
+  partition pi bit 52: \DATA_1 [13] <-> \DATA_1 [13]
+  partition pi bit 53: \DATA_1 [12] <-> \DATA_1 [12]
+  partition pi bit 54: \DATA_1 [11] <-> \DATA_1 [11]
+  partition pi bit 55: \DATA_1 [10] <-> \DATA_1 [10]
+  partition pi bit 56: \DATA_1 [9] <-> \DATA_1 [9]
+  partition pi bit 57: \DATA_1 [8] <-> \DATA_1 [8]
+  partition pi bit 58: \DATA_1 [7] <-> \DATA_1 [7]
+  partition pi bit 59: \DATA_1 [6] <-> \DATA_1 [6]
+  partition pi bit 60: \DATA_1 [5] <-> \DATA_1 [5]
+  partition pi bit 61: \DATA_1 [4] <-> \DATA_1 [4]
+  partition pi bit 62: \DATA_1 [3] <-> \DATA_1 [3]
+  partition pi bit 63: \DATA_1 [2] <-> \DATA_1 [2]
+  partition pi bit 64: \DATA_1 [1] <-> \DATA_1 [1]
+  partition pi bit 65: \DATA_1 [0] <-> \DATA_1 [0]
+  partition pi bit 66: \clk <-> \clk
+  partition mp bit 0: \mux_1 [31] <-> \mux_1 [31]
+  partition mp bit 1: \mux_1 [30] <-> \mux_1 [30]
+  partition mp bit 2: \mux_1 [29] <-> \mux_1 [29]
+  partition mp bit 3: \mux_1 [28] <-> \mux_1 [28]
+  partition mp bit 4: \mux_1 [27] <-> \mux_1 [27]
+  partition mp bit 5: \mux_1 [26] <-> \mux_1 [26]
+  partition mp bit 6: \mux_1 [25] <-> \mux_1 [25]
+  partition mp bit 7: \mux_1 [24] <-> \mux_1 [24]
+  partition mp bit 8: \mux_1 [23] <-> \mux_1 [23]
+  partition mp bit 9: \mux_1 [22] <-> \mux_1 [22]
+  partition mp bit 10: \mux_1 [21] <-> \mux_1 [21]
+  partition mp bit 11: \mux_1 [20] <-> \mux_1 [20]
+  partition mp bit 12: \mux_1 [19] <-> \mux_1 [19]
+  partition mp bit 13: \mux_1 [18] <-> \mux_1 [18]
+  partition mp bit 14: \mux_1 [17] <-> \mux_1 [17]
+  partition mp bit 15: \mux_1 [16] <-> \mux_1 [16]
+  partition mp bit 16: \mux_1 [15] <-> \mux_1 [15]
+  partition mp bit 17: \mux_1 [14] <-> \mux_1 [14]
+  partition mp bit 18: \mux_1 [13] <-> \mux_1 [13]
+  partition mp bit 19: \mux_1 [12] <-> \mux_1 [12]
+  partition mp bit 20: \mux_1 [11] <-> \mux_1 [11]
+  partition mp bit 21: \mux_1 [10] <-> \mux_1 [10]
+  partition mp bit 22: \mux_1 [9] <-> \mux_1 [9]
+  partition mp bit 23: \mux_1 [8] <-> \mux_1 [8]
+  partition mp bit 24: \mux_1 [7] <-> \mux_1 [7]
+  partition mp bit 25: \mux_1 [6] <-> \mux_1 [6]
+  partition mp bit 26: \mux_1 [5] <-> \mux_1 [5]
+  partition mp bit 27: \mux_1 [4] <-> \mux_1 [4]
+  partition mp bit 28: \mux_1 [3] <-> \mux_1 [3]
+  partition mp bit 29: \mux_1 [2] <-> \mux_1 [2]
+  partition mp bit 30: \mux_1 [1] <-> \mux_1 [1]
+  partition mp bit 31: \mux_0 [31] <-> \mux_0 [31]
+  partition mp bit 32: \mux_0 [30] <-> \mux_0 [30]
+  partition mp bit 33: \mux_0 [29] <-> \mux_0 [29]
+  partition mp bit 34: \mux_0 [28] <-> \mux_0 [28]
+  partition mp bit 35: \mux_0 [27] <-> \mux_0 [27]
+  partition mp bit 36: \mux_0 [26] <-> \mux_0 [26]
+  partition mp bit 37: \mux_0 [25] <-> \mux_0 [25]
+  partition mp bit 38: \mux_0 [24] <-> \mux_0 [24]
+  partition mp bit 39: \mux_0 [23] <-> \mux_0 [23]
+  partition mp bit 40: \mux_0 [22] <-> \mux_0 [22]
+  partition mp bit 41: \mux_0 [21] <-> \mux_0 [21]
+  partition mp bit 42: \mux_0 [20] <-> \mux_0 [20]
+  partition mp bit 43: \mux_0 [19] <-> \mux_0 [19]
+  partition mp bit 44: \mux_0 [18] <-> \mux_0 [18]
+  partition mp bit 45: \mux_0 [17] <-> \mux_0 [17]
+  partition mp bit 46: \mux_0 [16] <-> \mux_0 [16]
+  partition mp bit 47: \mux_0 [15] <-> \mux_0 [15]
+  partition mp bit 48: \mux_0 [14] <-> \mux_0 [14]
+  partition mp bit 49: \mux_0 [13] <-> \mux_0 [13]
+  partition mp bit 50: \mux_0 [12] <-> \mux_0 [12]
+  partition mp bit 51: \mux_0 [11] <-> \mux_0 [11]
+  partition mp bit 52: \mux_0 [10] <-> \mux_0 [10]
+  partition mp bit 53: \mux_0 [9] <-> \mux_0 [9]
+  partition mp bit 54: \mux_0 [8] <-> \mux_0 [8]
+  partition mp bit 55: \mux_0 [7] <-> \mux_0 [7]
+  partition mp bit 56: \mux_0 [6] <-> \mux_0 [6]
+  partition mp bit 57: \mux_0 [5] <-> \mux_0 [5]
+  partition mp bit 58: \mux_0 [4] <-> \mux_0 [4]
+  partition mp bit 59: \mux_0 [3] <-> \mux_0 [3]
+  partition mp bit 60: \mux_0 [2] <-> \mux_0 [2]
+  partition mp bit 61: \mux_0 [1] <-> \mux_0 [1]
+  partition mp bit 62: \mux_0 [0] <-> \mux_0 [0]
+  partition mp bit 63: \mux_1 [0] <-> \mux_1 [0]
+  partition po bit 0: \reg_0 [0] <-> \reg_0 [0]
+  partition po bit 1: \reg_0 [1] <-> \reg_0 [1]
+  partition po bit 2: \reg_0 [2] <-> \reg_0 [2]
+  partition po bit 3: \reg_0 [3] <-> \reg_0 [3]
+  partition po bit 4: \reg_0 [4] <-> \reg_0 [4]
+  partition po bit 5: \reg_0 [5] <-> \reg_0 [5]
+  partition po bit 6: \reg_0 [6] <-> \reg_0 [6]
+  partition po bit 7: \reg_0 [7] <-> \reg_0 [7]
+  partition po bit 8: \reg_0 [8] <-> \reg_0 [8]
+  partition po bit 9: \reg_0 [9] <-> \reg_0 [9]
+  partition po bit 10: \reg_0 [10] <-> \reg_0 [10]
+  partition po bit 11: \reg_0 [11] <-> \reg_0 [11]
+  partition po bit 12: \reg_0 [12] <-> \reg_0 [12]
+  partition po bit 13: \reg_0 [13] <-> \reg_0 [13]
+  partition po bit 14: \reg_0 [14] <-> \reg_0 [14]
+  partition po bit 15: \reg_0 [15] <-> \reg_0 [15]
+  partition po bit 16: \reg_0 [16] <-> \reg_0 [16]
+  partition po bit 17: \reg_0 [17] <-> \reg_0 [17]
+  partition po bit 18: \reg_0 [18] <-> \reg_0 [18]
+  partition po bit 19: \reg_0 [19] <-> \reg_0 [19]
+  partition po bit 20: \reg_0 [20] <-> \reg_0 [20]
+  partition po bit 21: \reg_0 [21] <-> \reg_0 [21]
+  partition po bit 22: \reg_0 [22] <-> \reg_0 [22]
+  partition po bit 23: \reg_0 [23] <-> \reg_0 [23]
+  partition po bit 24: \reg_0 [24] <-> \reg_0 [24]
+  partition po bit 25: \reg_0 [25] <-> \reg_0 [25]
+  partition po bit 26: \reg_0 [26] <-> \reg_0 [26]
+  partition po bit 27: \reg_0 [27] <-> \reg_0 [27]
+  partition po bit 28: \reg_0 [28] <-> \reg_0 [28]
+  partition po bit 29: \reg_0 [29] <-> \reg_0 [29]
+  partition po bit 30: \reg_0 [30] <-> \reg_0 [30]
+  partition po bit 31: \reg_0 [31] <-> \reg_0 [31]
+
+3.1.11. Executing RTLIL backend.
+Output filename: modules/adder.il
+<suppressed ~531 debug messages>
+
+End of script. Logfile hash: 69712c5ee1, time: 0.01s, user: 0.02s, system: 0.01s, MEM: 11.59 MB peak
+Yosys 0.70+368 (git sha1 7cf88aca6, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)
+Time spent: 71% 1x eqy_partition (0 sec), 14% 1x plugin (0 sec), ...

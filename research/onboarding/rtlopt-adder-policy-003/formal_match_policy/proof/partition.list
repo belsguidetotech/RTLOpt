@@ -1,0 +1,3 @@
+adder adder.reg_0 xbits : reg_0[31:0]
+adder adder.mux_1 : mux_1[31:0]
+adder adder.mux_0 : mux_0[31:0]

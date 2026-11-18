@@ -1,0 +1,969 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.70+368 (git sha1 7cf88aca6, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)
+
+-- Executing script file `run.ys' --
+
+1. Executing Verilog-2005 frontend: ../../../partitions/fsm.data_out.sv
+Parsing SystemVerilog input from `../../../partitions/fsm.data_out.sv' to AST representation.
+Generating RTLIL representation for module `\miter'.
+Generating RTLIL representation for module `\miter_cmp_prop'.
+Generating RTLIL representation for module `\miter_def_prop'.
+Generating RTLIL representation for module `\gold.fsm.data_out'.
+Generating RTLIL representation for module `\gate.fsm.data_out'.
+Successfully finished Verilog frontend.
+
+2. Executing RTLIL frontend.
+Input filename: ../../../partitions/fsm.data_out.il
+Replacing existing blackbox module \gold.fsm.data_out.
+Replacing existing blackbox module \gate.fsm.data_out.
+
+3. Executing HIERARCHY pass (managing design hierarchy).
+
+3.1. Analyzing design hierarchy..
+Top module:  \miter
+Used module:     \miter_cmp_prop
+Used module:     \gate.fsm.data_out
+Used module:     \gold.fsm.data_out
+Parameter 1 (\WIDTH) = 4
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+
+3.2. Executing AST frontend in derive mode using pre-parsed AST for module `\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 4
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Generating RTLIL representation for module `$paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 4
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Found cached RTLIL representation for module `$paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 1
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+
+3.3. Executing AST frontend in derive mode using pre-parsed AST for module `\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 1
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Generating RTLIL representation for module `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 8
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+
+3.4. Executing AST frontend in derive mode using pre-parsed AST for module `\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 8
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Generating RTLIL representation for module `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop'.
+
+3.5. Analyzing design hierarchy..
+Top module:  \miter
+Used module:     $paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop
+Used module:     $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop
+Used module:     $paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop
+Used module:     \gate.fsm.data_out
+Used module:     \gold.fsm.data_out
+
+3.6. Analyzing design hierarchy..
+Top module:  \miter
+Used module:     $paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop
+Used module:     $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop
+Used module:     $paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop
+Used module:     \gate.fsm.data_out
+Used module:     \gold.fsm.data_out
+Removing unused module `\miter_def_prop'.
+Removing unused module `\miter_cmp_prop'.
+Removed 2 unused modules.
+Module $paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop directly or indirectly contains formal properties -> setting "keep" attribute.
+Module $paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop directly or indirectly contains formal properties -> setting "keep" attribute.
+Module $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop directly or indirectly contains formal properties -> setting "keep" attribute.
+Module miter directly or indirectly contains formal properties -> setting "keep" attribute.
+Mapping positional arguments of cell miter.__po_state__3_0__assert ($paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop).
+Mapping positional arguments of cell miter.__po_next_state__3_0__assert ($paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop).
+Mapping positional arguments of cell miter.__po_done__assert ($paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop).
+Mapping positional arguments of cell miter.__po_data_out__assert ($paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop).
+
+4. Executing PROC pass (convert processes to netlists).
+
+4.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+4.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+4.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 3 redundant assignments.
+Promoted 9 assignments to connections.
+
+4.4. Executing PROC_INIT pass (extract init attributes).
+
+4.5. Executing PROC_ARST pass (detect async resets in processes).
+
+4.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+4.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `$paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:91$proc$95'.
+Creating decoders for process `$paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:85$proc$78'.
+Creating decoders for process `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:91$proc$137'.
+Creating decoders for process `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:85$proc$104'.
+Creating decoders for process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:91$proc$102'.
+Creating decoders for process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:85$proc$97'.
+
+4.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+No latch inferred for signal `$paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop.\i' from process `$paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:85$proc$78'.
+No latch inferred for signal `$paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop.\okay' from process `$paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:85$proc$78'.
+No latch inferred for signal `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.\i' from process `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:85$proc$104'.
+No latch inferred for signal `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.\okay' from process `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:85$proc$104'.
+No latch inferred for signal `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.\i' from process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:85$proc$97'.
+No latch inferred for signal `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.\okay' from process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:85$proc$97'.
+
+4.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+4.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+4.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Removing empty process `$paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:91$proc$95'.
+Removing empty process `$paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:85$proc$78'.
+Removing empty process `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:91$proc$137'.
+Removing empty process `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:85$proc$104'.
+Removing empty process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:91$proc$102'.
+Removing empty process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$../../../partitions/fsm.data_out.sv:85$proc$97'.
+Cleaned up 0 empty switches.
+
+4.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module $paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop.
+<suppressed ~1 debug messages>
+Optimizing module gate.fsm.data_out.
+Optimizing module gold.fsm.data_out.
+Optimizing module $paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.
+<suppressed ~1 debug messages>
+Optimizing module $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.
+<suppressed ~1 debug messages>
+Optimizing module miter.
+
+5. Executing ASYNC2SYNC pass.
+Replacing gate.fsm.data_out.$procdff$42 ($adff): ARST=\rst_n, D=\next_state, Q=\state
+Replacing gold.fsm.data_out.$procdff$42 ($adff): ARST=\rst_n, D=\next_state, Q=\state
+
+6. Executing FORMALFF pass.
+
+7. Executing SETUNDEF pass (replace undef values with defined constants).
+
+8. Executing FLATTEN pass (flatten design).
+Deleting now unused module $paramod$19c0b7c74cf8722d90d17ae38b2b1b33272cd25a\miter_cmp_prop.
+Deleting now unused module gate.fsm.data_out.
+Deleting now unused module gold.fsm.data_out.
+Deleting now unused module $paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.
+Deleting now unused module $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.
+<suppressed ~6 debug messages>
+
+9. Executing DFFUNMAP pass (unmap clock enable and synchronous reset from FFs).
+
+10. Executing OPT_EXPR pass (perform const folding).
+Optimizing module miter.
+<suppressed ~4 debug messages>
+
+11. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \miter..
+Removed 4 unused cells and 28 unused wires.
+<suppressed ~5 debug messages>
+
+12. Executing SAT pass (solving SAT problems in the circuit).
+Using SAT solver `minisat`.
+
+Setting up time step 1:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_clk
+Import def constraint for this timestep: \__pi_rst_n
+Import def constraint for this timestep: \__pi_start
+Import def constraint for this timestep: \__pi_data_in
+Imported 126 cells to SAT database.
+Import proof for assert: \__po_next_state__3_0__assert.okay when 1'1.
+Import proof for assert: \__po_done__assert.okay when 1'1.
+Import proof for assert: \__po_data_out__assert.okay when 1'1.
+Import proof for assert: \__po_state__3_0__assert.okay when 1'1.
+
+** Trying induction with length 1 **
+
+Setting up time step 1:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_clk
+Import def constraint for this timestep: \__pi_rst_n
+Import def constraint for this timestep: \__pi_start
+Import def constraint for this timestep: \__pi_data_in
+Imported 126 cells to SAT database.
+Final init constraint equation: $flatten\gold.$auto$async2sync.cc:253:execute$141 = 9'x
+Import proof for assert: \__po_next_state__3_0__assert.okay when 1'1.
+Import proof for assert: \__po_done__assert.okay when 1'1.
+Import proof for assert: \__po_data_out__assert.okay when 1'1.
+Import proof for assert: \__po_state__3_0__assert.okay when 1'1.
+Import show expression: \__po_next_state__3_0__assert.okay
+Import show expression: \__po_next_state__3_0__assert.i
+Import show expression: \__po_done__assert.in_gold
+Import show expression: \__po_done__assert.in_gate
+Import show expression: \__po_done__assert.okay
+Import show expression: \__po_done__assert.i
+Import show expression: \__po_data_out__assert.in_gold
+Import show expression: \__po_data_out__assert.in_gate
+Import show expression: \__po_data_out__assert.okay
+Import show expression: \__po_data_out__assert.i
+Import show expression: \__po_next_state__3_0__assert.in_gold
+Import show expression: \__po_next_state__3_0__assert.in_gate
+Import show expression: \__po_state__3_0__assert.i
+Import show expression: \__po_state__3_0__assert.okay
+Import show expression: \__po_state__3_0__assert.in_gate
+Import show expression: \__po_state__3_0__assert.in_gold
+Import show expression: \gate.data_out
+Import show expression: \gate.done
+Import show expression: \gate.start
+Import show expression: \gate.next_state
+Import show expression: \gate.clk
+Import show expression: \gate.rst_n
+Import show expression: \gate.state
+Import show expression: \gate.data_in
+Import show expression: \gate.__pi_clk
+Import show expression: \gate.__pi_data_in
+Import show expression: \gate.__pi_rst_n
+Import show expression: \gate.__pi_start
+Import show expression: \gate.__po_data_out
+Import show expression: \gate.__po_done
+Import show expression: \gate.__po_next_state__3_0
+Import show expression: \gate.__po_state__3_0
+Import show expression: \gold.data_out
+Import show expression: \gold.done
+Import show expression: \gold.next_state
+Import show expression: \gold.state
+Import show expression: \gold.start
+Import show expression: \gold.clk
+Import show expression: \gold.rst_n
+Import show expression: \gold.data_in
+Import show expression: \gold.__pi_clk
+Import show expression: \gold.__pi_data_in
+Import show expression: \gold.__pi_rst_n
+Import show expression: \gold.__pi_start
+Import show expression: \gold.__po_data_out
+Import show expression: \gold.__po_done
+Import show expression: \gold.__po_next_state__3_0
+Import show expression: \gold.__po_state__3_0
+Import show expression: \__po_state__3_0__gate
+Import show expression: \__po_next_state__3_0__gate
+Import show expression: \__po_done__gate
+Import show expression: \__po_data_out__gate
+Import show expression: \__po_state__3_0__gold
+Import show expression: \__po_next_state__3_0__gold
+Import show expression: \__po_done__gold
+Import show expression: \__po_data_out__gold
+Import show expression: \__pi_start
+Import show expression: \__pi_rst_n
+Import show expression: \__pi_data_in
+Import show expression: \__pi_clk
+
+[base case 1] Solving problem with 5269 variables and 14467 clauses..
+Base case for induction length 1 proven.
+
+Setting up time step 2:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_clk
+Import def constraint for this timestep: \__pi_rst_n
+Import def constraint for this timestep: \__pi_start
+Import def constraint for this timestep: \__pi_data_in
+Imported 126 cells to SAT database.
+Import proof for assert: \__po_next_state__3_0__assert.okay when 1'1.
+Import proof for assert: \__po_done__assert.okay when 1'1.
+Import proof for assert: \__po_data_out__assert.okay when 1'1.
+Import proof for assert: \__po_state__3_0__assert.okay when 1'1.
+Import show expression: \__po_next_state__3_0__assert.okay
+Import show expression: \__po_next_state__3_0__assert.i
+Import show expression: \__po_done__assert.in_gold
+Import show expression: \__po_done__assert.in_gate
+Import show expression: \__po_done__assert.okay
+Import show expression: \__po_done__assert.i
+Import show expression: \__po_data_out__assert.in_gold
+Import show expression: \__po_data_out__assert.in_gate
+Import show expression: \__po_data_out__assert.okay
+Import show expression: \__po_data_out__assert.i
+Import show expression: \__po_next_state__3_0__assert.in_gold
+Import show expression: \__po_next_state__3_0__assert.in_gate
+Import show expression: \__po_state__3_0__assert.i
+Import show expression: \__po_state__3_0__assert.okay
+Import show expression: \__po_state__3_0__assert.in_gate
+Import show expression: \__po_state__3_0__assert.in_gold
+Import show expression: \gate.data_out
+Import show expression: \gate.done
+Import show expression: \gate.start
+Import show expression: \gate.next_state
+Import show expression: \gate.clk
+Import show expression: \gate.rst_n
+Import show expression: \gate.state
+Import show expression: \gate.data_in
+Import show expression: \gate.__pi_clk
+Import show expression: \gate.__pi_data_in
+Import show expression: \gate.__pi_rst_n
+Import show expression: \gate.__pi_start
+Import show expression: \gate.__po_data_out
+Import show expression: \gate.__po_done
+Import show expression: \gate.__po_next_state__3_0
+Import show expression: \gate.__po_state__3_0
+Import show expression: \gold.data_out
+Import show expression: \gold.done
+Import show expression: \gold.next_state
+Import show expression: \gold.state
+Import show expression: \gold.start
+Import show expression: \gold.clk
+Import show expression: \gold.rst_n
+Import show expression: \gold.data_in
+Import show expression: \gold.__pi_clk
+Import show expression: \gold.__pi_data_in
+Import show expression: \gold.__pi_rst_n
+Import show expression: \gold.__pi_start
+Import show expression: \gold.__po_data_out
+Import show expression: \gold.__po_done
+Import show expression: \gold.__po_next_state__3_0
+Import show expression: \gold.__po_state__3_0
+Import show expression: \__po_state__3_0__gate
+Import show expression: \__po_next_state__3_0__gate
+Import show expression: \__po_done__gate
+Import show expression: \__po_data_out__gate
+Import show expression: \__po_state__3_0__gold
+Import show expression: \__po_next_state__3_0__gold
+Import show expression: \__po_done__gold
+Import show expression: \__po_data_out__gold
+Import show expression: \__pi_start
+Import show expression: \__pi_rst_n
+Import show expression: \__pi_data_in
+Import show expression: \__pi_clk
+
+[induction step 1] Solving problem with 10573 variables and 29018 clauses..
+Induction step failed. Incrementing induction length.
+
+  Time Signal Name                                                    Dec       Hex                                 Bin
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+  init $flatten\gate.$auto$async2sync.cc:253:execute$139                0         0                                0000
+  init $flatten\gold.$auto$async2sync.cc:253:execute$141               32        20                           000100000
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     1 \__pi_clk                                                        0         0                                   0
+     1 \__pi_data_in                                                  255        ff                            11111111
+     1 \__pi_rst_n                                                      1         1                                   1
+     1 \__pi_start                                                      0         0                                   0
+     1 \__po_data_out__assert.i                                         8         8    00000000000000000000000000001000
+     1 \__po_data_out__assert.in_gate                                   0         0                            00000000
+     1 \__po_data_out__assert.in_gold                                   0         0                            00000000
+     1 \__po_data_out__assert.okay                                      1         1                                   1
+     1 \__po_data_out__gate                                             0         0                            00000000
+     1 \__po_data_out__gold                                             0         0                            00000000
+     1 \__po_done__assert.i                                             1         1    00000000000000000000000000000001
+     1 \__po_done__assert.in_gate                                       0         0                                   0
+     1 \__po_done__assert.in_gold                                       0         0                                   0
+     1 \__po_done__assert.okay                                          1         1                                   1
+     1 \__po_done__gate                                                 0         0                                   0
+     1 \__po_done__gold                                                 0         0                                   0
+     1 \__po_next_state__3_0__assert.i                                  4         4    00000000000000000000000000000100
+     1 \__po_next_state__3_0__assert.in_gate                            0         0                                0000
+     1 \__po_next_state__3_0__assert.in_gold                            0         0                                0000
+     1 \__po_next_state__3_0__assert.okay                               1         1                                   1
+     1 \__po_next_state__3_0__gate                                      0         0                                0000
+     1 \__po_next_state__3_0__gold                                      0         0                                0000
+     1 \__po_state__3_0__assert.i                                       4         4    00000000000000000000000000000100
+     1 \__po_state__3_0__assert.in_gate                                 0         0                                0000
+     1 \__po_state__3_0__assert.in_gold                                 0         0                                0000
+     1 \__po_state__3_0__assert.okay                                    1         1                                   1
+     1 \__po_state__3_0__gate                                           0         0                                0000
+     1 \__po_state__3_0__gold                                           0         0                                0000
+     1 \gate.__pi_clk                                                   0         0                                   0
+     1 \gate.__pi_data_in                                             255        ff                            11111111
+     1 \gate.__pi_rst_n                                                 1         1                                   1
+     1 \gate.__pi_start                                                 0         0                                   0
+     1 \gate.__po_data_out                                              0         0                            00000000
+     1 \gate.__po_done                                                  0         0                                   0
+     1 \gate.__po_next_state__3_0                                       0         0                                0000
+     1 \gate.__po_state__3_0                                            0         0                                0000
+     1 \gate.clk                                                        0         0                                   0
+     1 \gate.data_in                                                  255        ff                            11111111
+     1 \gate.data_out                                                   0         0                            00000000
+     1 \gate.done                                                       0         0                                   0
+     1 \gate.next_state                                                 0         0                                0000
+     1 \gate.rst_n                                                      1         1                                   1
+     1 \gate.start                                                      0         0                                   0
+     1 \gate.state                                                      0         0                                0000
+     1 \gold.__pi_clk                                                   0         0                                   0
+     1 \gold.__pi_data_in                                             255        ff                            11111111
+     1 \gold.__pi_rst_n                                                 1         1                                   1
+     1 \gold.__pi_start                                                 0         0                                   0
+     1 \gold.__po_data_out                                              0         0                            00000000
+     1 \gold.__po_done                                                  0         0                                   0
+     1 \gold.__po_next_state__3_0                                       0         0                                0000
+     1 \gold.__po_state__3_0                                            0         0                                0000
+     1 \gold.clk                                                        0         0                                   0
+     1 \gold.data_in                                                  255        ff                            11111111
+     1 \gold.data_out                                                   0         0                            00000000
+     1 \gold.done                                                       0         0                                   0
+     1 \gold.next_state                                               128        80                           010000000
+     1 \gold.rst_n                                                      1         1                                   1
+     1 \gold.start                                                      0         0                                   0
+     1 \gold.state                                                     32        20                           000100000
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     2 \__pi_clk                                                        0         0                                   0
+     2 \__pi_data_in                                                    0         0                            00000000
+     2 \__pi_rst_n                                                      1         1                                   1
+     2 \__pi_start                                                      0         0                                   0
+     2 \__po_data_out__assert.i                                         8         8    00000000000000000000000000001000
+     2 \__po_data_out__assert.in_gate                                   0         0                            00000000
+     2 \__po_data_out__assert.in_gold                                   0         0                            00000000
+     2 \__po_data_out__assert.okay                                      1         1                                   1
+     2 \__po_data_out__gate                                             0         0                            00000000
+     2 \__po_data_out__gold                                             0         0                            00000000
+     2 \__po_done__assert.i                                             1         1    00000000000000000000000000000001
+     2 \__po_done__assert.in_gate                                       0         0                                   0
+     2 \__po_done__assert.in_gold                                       1         1                                   1
+     2 \__po_done__assert.okay                                          0         0                                   0
+     2 \__po_done__gate                                                 0         0                                   0
+     2 \__po_done__gold                                                 1         1                                   1
+     2 \__po_next_state__3_0__assert.i                                  4         4    00000000000000000000000000000100
+     2 \__po_next_state__3_0__assert.in_gate                            0         0                                0000
+     2 \__po_next_state__3_0__assert.in_gold                            1         1                                0001
+     2 \__po_next_state__3_0__assert.okay                               0         0                                   0
+     2 \__po_next_state__3_0__gate                                      0         0                                0000
+     2 \__po_next_state__3_0__gold                                      1         1                                0001
+     2 \__po_state__3_0__assert.i                                       4         4    00000000000000000000000000000100
+     2 \__po_state__3_0__assert.in_gate                                 0         0                                0000
+     2 \__po_state__3_0__assert.in_gold                                 0         0                                0000
+     2 \__po_state__3_0__assert.okay                                    1         1                                   1
+     2 \__po_state__3_0__gate                                           0         0                                0000
+     2 \__po_state__3_0__gold                                           0         0                                0000
+     2 \gate.__pi_clk                                                   0         0                                   0
+     2 \gate.__pi_data_in                                               0         0                            00000000
+     2 \gate.__pi_rst_n                                                 1         1                                   1
+     2 \gate.__pi_start                                                 0         0                                   0
+     2 \gate.__po_data_out                                              0         0                            00000000
+     2 \gate.__po_done                                                  0         0                                   0
+     2 \gate.__po_next_state__3_0                                       0         0                                0000
+     2 \gate.__po_state__3_0                                            0         0                                0000
+     2 \gate.clk                                                        0         0                                   0
+     2 \gate.data_in                                                    0         0                            00000000
+     2 \gate.data_out                                                   0         0                            00000000
+     2 \gate.done                                                       0         0                                   0
+     2 \gate.next_state                                                 0         0                                0000
+     2 \gate.rst_n                                                      1         1                                   1
+     2 \gate.start                                                      0         0                                   0
+     2 \gate.state                                                      0         0                                0000
+     2 \gold.__pi_clk                                                   0         0                                   0
+     2 \gold.__pi_data_in                                               0         0                            00000000
+     2 \gold.__pi_rst_n                                                 1         1                                   1
+     2 \gold.__pi_start                                                 0         0                                   0
+     2 \gold.__po_data_out                                              0         0                            00000000
+     2 \gold.__po_done                                                  1         1                                   1
+     2 \gold.__po_next_state__3_0                                       1         1                                0001
+     2 \gold.__po_state__3_0                                            0         0                                0000
+     2 \gold.clk                                                        0         0                                   0
+     2 \gold.data_in                                                    0         0                            00000000
+     2 \gold.data_out                                                   0         0                            00000000
+     2 \gold.done                                                       1         1                                   1
+     2 \gold.next_state                                                 1         1                           000000001
+     2 \gold.rst_n                                                      1         1                                   1
+     2 \gold.start                                                      0         0                                   0
+     2 \gold.state                                                    128        80                           010000000
+
+** Trying induction with length 2 **
+
+Setting up time step 2:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_clk
+Import def constraint for this timestep: \__pi_rst_n
+Import def constraint for this timestep: \__pi_start
+Import def constraint for this timestep: \__pi_data_in
+Imported 126 cells to SAT database.
+Import proof for assert: \__po_next_state__3_0__assert.okay when 1'1.
+Import proof for assert: \__po_done__assert.okay when 1'1.
+Import proof for assert: \__po_data_out__assert.okay when 1'1.
+Import proof for assert: \__po_state__3_0__assert.okay when 1'1.
+Import show expression: \__po_next_state__3_0__assert.okay
+Import show expression: \__po_next_state__3_0__assert.i
+Import show expression: \__po_done__assert.in_gold
+Import show expression: \__po_done__assert.in_gate
+Import show expression: \__po_done__assert.okay
+Import show expression: \__po_done__assert.i
+Import show expression: \__po_data_out__assert.in_gold
+Import show expression: \__po_data_out__assert.in_gate
+Import show expression: \__po_data_out__assert.okay
+Import show expression: \__po_data_out__assert.i
+Import show expression: \__po_next_state__3_0__assert.in_gold
+Import show expression: \__po_next_state__3_0__assert.in_gate
+Import show expression: \__po_state__3_0__assert.i
+Import show expression: \__po_state__3_0__assert.okay
+Import show expression: \__po_state__3_0__assert.in_gate
+Import show expression: \__po_state__3_0__assert.in_gold
+Import show expression: \gate.data_out
+Import show expression: \gate.done
+Import show expression: \gate.start
+Import show expression: \gate.next_state
+Import show expression: \gate.clk
+Import show expression: \gate.rst_n
+Import show expression: \gate.state
+Import show expression: \gate.data_in
+Import show expression: \gate.__pi_clk
+Import show expression: \gate.__pi_data_in
+Import show expression: \gate.__pi_rst_n
+Import show expression: \gate.__pi_start
+Import show expression: \gate.__po_data_out
+Import show expression: \gate.__po_done
+Import show expression: \gate.__po_next_state__3_0
+Import show expression: \gate.__po_state__3_0
+Import show expression: \gold.data_out
+Import show expression: \gold.done
+Import show expression: \gold.next_state
+Import show expression: \gold.state
+Import show expression: \gold.start
+Import show expression: \gold.clk
+Import show expression: \gold.rst_n
+Import show expression: \gold.data_in
+Import show expression: \gold.__pi_clk
+Import show expression: \gold.__pi_data_in
+Import show expression: \gold.__pi_rst_n
+Import show expression: \gold.__pi_start
+Import show expression: \gold.__po_data_out
+Import show expression: \gold.__po_done
+Import show expression: \gold.__po_next_state__3_0
+Import show expression: \gold.__po_state__3_0
+Import show expression: \__po_state__3_0__gate
+Import show expression: \__po_next_state__3_0__gate
+Import show expression: \__po_done__gate
+Import show expression: \__po_data_out__gate
+Import show expression: \__po_state__3_0__gold
+Import show expression: \__po_next_state__3_0__gold
+Import show expression: \__po_done__gold
+Import show expression: \__po_data_out__gold
+Import show expression: \__pi_start
+Import show expression: \__pi_rst_n
+Import show expression: \__pi_data_in
+Import show expression: \__pi_clk
+
+[base case 2] Solving problem with 10737 variables and 29530 clauses..
+Base case for induction length 2 proven.
+
+Setting up time step 3:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_clk
+Import def constraint for this timestep: \__pi_rst_n
+Import def constraint for this timestep: \__pi_start
+Import def constraint for this timestep: \__pi_data_in
+Imported 126 cells to SAT database.
+Import proof for assert: \__po_next_state__3_0__assert.okay when 1'1.
+Import proof for assert: \__po_done__assert.okay when 1'1.
+Import proof for assert: \__po_data_out__assert.okay when 1'1.
+Import proof for assert: \__po_state__3_0__assert.okay when 1'1.
+Import show expression: \__po_next_state__3_0__assert.okay
+Import show expression: \__po_next_state__3_0__assert.i
+Import show expression: \__po_done__assert.in_gold
+Import show expression: \__po_done__assert.in_gate
+Import show expression: \__po_done__assert.okay
+Import show expression: \__po_done__assert.i
+Import show expression: \__po_data_out__assert.in_gold
+Import show expression: \__po_data_out__assert.in_gate
+Import show expression: \__po_data_out__assert.okay
+Import show expression: \__po_data_out__assert.i
+Import show expression: \__po_next_state__3_0__assert.in_gold
+Import show expression: \__po_next_state__3_0__assert.in_gate
+Import show expression: \__po_state__3_0__assert.i
+Import show expression: \__po_state__3_0__assert.okay
+Import show expression: \__po_state__3_0__assert.in_gate
+Import show expression: \__po_state__3_0__assert.in_gold
+Import show expression: \gate.data_out
+Import show expression: \gate.done
+Import show expression: \gate.start
+Import show expression: \gate.next_state
+Import show expression: \gate.clk
+Import show expression: \gate.rst_n
+Import show expression: \gate.state
+Import show expression: \gate.data_in
+Import show expression: \gate.__pi_clk
+Import show expression: \gate.__pi_data_in
+Import show expression: \gate.__pi_rst_n
+Import show expression: \gate.__pi_start
+Import show expression: \gate.__po_data_out
+Import show expression: \gate.__po_done
+Import show expression: \gate.__po_next_state__3_0
+Import show expression: \gate.__po_state__3_0
+Import show expression: \gold.data_out
+Import show expression: \gold.done
+Import show expression: \gold.next_state
+Import show expression: \gold.state
+Import show expression: \gold.start
+Import show expression: \gold.clk
+Import show expression: \gold.rst_n
+Import show expression: \gold.data_in
+Import show expression: \gold.__pi_clk
+Import show expression: \gold.__pi_data_in
+Import show expression: \gold.__pi_rst_n
+Import show expression: \gold.__pi_start
+Import show expression: \gold.__po_data_out
+Import show expression: \gold.__po_done
+Import show expression: \gold.__po_next_state__3_0
+Import show expression: \gold.__po_state__3_0
+Import show expression: \__po_state__3_0__gate
+Import show expression: \__po_next_state__3_0__gate
+Import show expression: \__po_done__gate
+Import show expression: \__po_data_out__gate
+Import show expression: \__po_state__3_0__gold
+Import show expression: \__po_next_state__3_0__gold
+Import show expression: \__po_done__gold
+Import show expression: \__po_data_out__gold
+Import show expression: \__pi_start
+Import show expression: \__pi_rst_n
+Import show expression: \__pi_data_in
+Import show expression: \__pi_clk
+
+[induction step 2] Solving problem with 16155 variables and 44435 clauses..
+Induction step failed. Incrementing induction length.
+
+  Time Signal Name                                                    Dec       Hex                                 Bin
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+  init $flatten\gate.$auto$async2sync.cc:253:execute$139                0         0                                0000
+  init $flatten\gold.$auto$async2sync.cc:253:execute$141               16        10                           000010000
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     1 \__pi_clk                                                        0         0                                   0
+     1 \__pi_data_in                                                  128        80                            10000000
+     1 \__pi_rst_n                                                      1         1                                   1
+     1 \__pi_start                                                      0         0                                   0
+     1 \__po_data_out__assert.i                                         8         8    00000000000000000000000000001000
+     1 \__po_data_out__assert.in_gate                                   0         0                            00000000
+     1 \__po_data_out__assert.in_gold                                   0         0                            00000000
+     1 \__po_data_out__assert.okay                                      1         1                                   1
+     1 \__po_data_out__gate                                             0         0                            00000000
+     1 \__po_data_out__gold                                             0         0                            00000000
+     1 \__po_done__assert.i                                             1         1    00000000000000000000000000000001
+     1 \__po_done__assert.in_gate                                       0         0                                   0
+     1 \__po_done__assert.in_gold                                       0         0                                   0
+     1 \__po_done__assert.okay                                          1         1                                   1
+     1 \__po_done__gate                                                 0         0                                   0
+     1 \__po_done__gold                                                 0         0                                   0
+     1 \__po_next_state__3_0__assert.i                                  4         4    00000000000000000000000000000100
+     1 \__po_next_state__3_0__assert.in_gate                            0         0                                0000
+     1 \__po_next_state__3_0__assert.in_gold                            0         0                                0000
+     1 \__po_next_state__3_0__assert.okay                               1         1                                   1
+     1 \__po_next_state__3_0__gate                                      0         0                                0000
+     1 \__po_next_state__3_0__gold                                      0         0                                0000
+     1 \__po_state__3_0__assert.i                                       4         4    00000000000000000000000000000100
+     1 \__po_state__3_0__assert.in_gate                                 0         0                                0000
+     1 \__po_state__3_0__assert.in_gold                                 0         0                                0000
+     1 \__po_state__3_0__assert.okay                                    1         1                                   1
+     1 \__po_state__3_0__gate                                           0         0                                0000
+     1 \__po_state__3_0__gold                                           0         0                                0000
+     1 \gate.__pi_clk                                                   0         0                                   0
+     1 \gate.__pi_data_in                                             128        80                            10000000
+     1 \gate.__pi_rst_n                                                 1         1                                   1
+     1 \gate.__pi_start                                                 0         0                                   0
+     1 \gate.__po_data_out                                              0         0                            00000000
+     1 \gate.__po_done                                                  0         0                                   0
+     1 \gate.__po_next_state__3_0                                       0         0                                0000
+     1 \gate.__po_state__3_0                                            0         0                                0000
+     1 \gate.clk                                                        0         0                                   0
+     1 \gate.data_in                                                  128        80                            10000000
+     1 \gate.data_out                                                   0         0                            00000000
+     1 \gate.done                                                       0         0                                   0
+     1 \gate.next_state                                                 0         0                                0000
+     1 \gate.rst_n                                                      1         1                                   1
+     1 \gate.start                                                      0         0                                   0
+     1 \gate.state                                                      0         0                                0000
+     1 \gold.__pi_clk                                                   0         0                                   0
+     1 \gold.__pi_data_in                                             128        80                            10000000
+     1 \gold.__pi_rst_n                                                 1         1                                   1
+     1 \gold.__pi_start                                                 0         0                                   0
+     1 \gold.__po_data_out                                              0         0                            00000000
+     1 \gold.__po_done                                                  0         0                                   0
+     1 \gold.__po_next_state__3_0                                       0         0                                0000
+     1 \gold.__po_state__3_0                                            0         0                                0000
+     1 \gold.clk                                                        0         0                                   0
+     1 \gold.data_in                                                  128        80                            10000000
+     1 \gold.data_out                                                   0         0                            00000000
+     1 \gold.done                                                       0         0                                   0
+     1 \gold.next_state                                                32        20                           000100000
+     1 \gold.rst_n                                                      1         1                                   1
+     1 \gold.start                                                      0         0                                   0
+     1 \gold.state                                                     16        10                           000010000
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     2 \__pi_clk                                                        0         0                                   0
+     2 \__pi_data_in                                                  255        ff                            11111111
+     2 \__pi_rst_n                                                      1         1                                   1
+     2 \__pi_start                                                      0         0                                   0
+     2 \__po_data_out__assert.i                                         8         8    00000000000000000000000000001000
+     2 \__po_data_out__assert.in_gate                                   0         0                            00000000
+     2 \__po_data_out__assert.in_gold                                   0         0                            00000000
+     2 \__po_data_out__assert.okay                                      1         1                                   1
+     2 \__po_data_out__gate                                             0         0                            00000000
+     2 \__po_data_out__gold                                             0         0                            00000000
+     2 \__po_done__assert.i                                             1         1    00000000000000000000000000000001
+     2 \__po_done__assert.in_gate                                       0         0                                   0
+     2 \__po_done__assert.in_gold                                       0         0                                   0
+     2 \__po_done__assert.okay                                          1         1                                   1
+     2 \__po_done__gate                                                 0         0                                   0
+     2 \__po_done__gold                                                 0         0                                   0
+     2 \__po_next_state__3_0__assert.i                                  4         4    00000000000000000000000000000100
+     2 \__po_next_state__3_0__assert.in_gate                            0         0                                0000
+     2 \__po_next_state__3_0__assert.in_gold                            0         0                                0000
+     2 \__po_next_state__3_0__assert.okay                               1         1                                   1
+     2 \__po_next_state__3_0__gate                                      0         0                                0000
+     2 \__po_next_state__3_0__gold                                      0         0                                0000
+     2 \__po_state__3_0__assert.i                                       4         4    00000000000000000000000000000100
+     2 \__po_state__3_0__assert.in_gate                                 0         0                                0000
+     2 \__po_state__3_0__assert.in_gold                                 0         0                                0000
+     2 \__po_state__3_0__assert.okay                                    1         1                                   1
+     2 \__po_state__3_0__gate                                           0         0                                0000
+     2 \__po_state__3_0__gold                                           0         0                                0000
+     2 \gate.__pi_clk                                                   0         0                                   0
+     2 \gate.__pi_data_in                                             255        ff                            11111111
+     2 \gate.__pi_rst_n                                                 1         1                                   1
+     2 \gate.__pi_start                                                 0         0                                   0
+     2 \gate.__po_data_out                                              0         0                            00000000
+     2 \gate.__po_done                                                  0         0                                   0
+     2 \gate.__po_next_state__3_0                                       0         0                                0000
+     2 \gate.__po_state__3_0                                            0         0                                0000
+     2 \gate.clk                                                        0         0                                   0
+     2 \gate.data_in                                                  255        ff                            11111111
+     2 \gate.data_out                                                   0         0                            00000000
+     2 \gate.done                                                       0         0                                   0
+     2 \gate.next_state                                                 0         0                                0000
+     2 \gate.rst_n                                                      1         1                                   1
+     2 \gate.start                                                      0         0                                   0
+     2 \gate.state                                                      0         0                                0000
+     2 \gold.__pi_clk                                                   0         0                                   0
+     2 \gold.__pi_data_in                                             255        ff                            11111111
+     2 \gold.__pi_rst_n                                                 1         1                                   1
+     2 \gold.__pi_start                                                 0         0                                   0
+     2 \gold.__po_data_out                                              0         0                            00000000
+     2 \gold.__po_done                                                  0         0                                   0
+     2 \gold.__po_next_state__3_0                                       0         0                                0000
+     2 \gold.__po_state__3_0                                            0         0                                0000
+     2 \gold.clk                                                        0         0                                   0
+     2 \gold.data_in                                                  255        ff                            11111111
+     2 \gold.data_out                                                   0         0                            00000000
+     2 \gold.done                                                       0         0                                   0
+     2 \gold.next_state                                               128        80                           010000000
+     2 \gold.rst_n                                                      1         1                                   1
+     2 \gold.start                                                      0         0                                   0
+     2 \gold.state                                                     32        20                           000100000
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     3 \__pi_clk                                                        0         0                                   0
+     3 \__pi_data_in                                                  255        ff                            11111111
+     3 \__pi_rst_n                                                      1         1                                   1
+     3 \__pi_start                                                      0         0                                   0
+     3 \__po_data_out__assert.i                                         8         8    00000000000000000000000000001000
+     3 \__po_data_out__assert.in_gate                                   0         0                            00000000
+     3 \__po_data_out__assert.in_gold                                 255        ff                            11111111
+     3 \__po_data_out__assert.okay                                      0         0                                   0
+     3 \__po_data_out__gate                                             0         0                            00000000
+     3 \__po_data_out__gold                                           255        ff                            11111111
+     3 \__po_done__assert.i                                             1         1    00000000000000000000000000000001
+     3 \__po_done__assert.in_gate                                       0         0                                   0
+     3 \__po_done__assert.in_gold                                       1         1                                   1
+     3 \__po_done__assert.okay                                          0         0                                   0
+     3 \__po_done__gate                                                 0         0                                   0
+     3 \__po_done__gold                                                 1         1                                   1
+     3 \__po_next_state__3_0__assert.i                                  4         4    00000000000000000000000000000100
+     3 \__po_next_state__3_0__assert.in_gate                            0         0                                0000
+     3 \__po_next_state__3_0__assert.in_gold                            1         1                                0001
+     3 \__po_next_state__3_0__assert.okay                               0         0                                   0
+     3 \__po_next_state__3_0__gate                                      0         0                                0000
+     3 \__po_next_state__3_0__gold                                      1         1                                0001
+     3 \__po_state__3_0__assert.i                                       4         4    00000000000000000000000000000100
+     3 \__po_state__3_0__assert.in_gate                                 0         0                                0000
+     3 \__po_state__3_0__assert.in_gold                                 0         0                                0000
+     3 \__po_state__3_0__assert.okay                                    1         1                                   1
+     3 \__po_state__3_0__gate                                           0         0                                0000
+     3 \__po_state__3_0__gold                                           0         0                                0000
+     3 \gate.__pi_clk                                                   0         0                                   0
+     3 \gate.__pi_data_in                                             255        ff                            11111111
+     3 \gate.__pi_rst_n                                                 1         1                                   1
+     3 \gate.__pi_start                                                 0         0                                   0
+     3 \gate.__po_data_out                                              0         0                            00000000
+     3 \gate.__po_done                                                  0         0                                   0
+     3 \gate.__po_next_state__3_0                                       0         0                                0000
+     3 \gate.__po_state__3_0                                            0         0                                0000
+     3 \gate.clk                                                        0         0                                   0
+     3 \gate.data_in                                                  255        ff                            11111111
+     3 \gate.data_out                                                   0         0                            00000000
+     3 \gate.done                                                       0         0                                   0
+     3 \gate.next_state                                                 0         0                                0000
+     3 \gate.rst_n                                                      1         1                                   1
+     3 \gate.start                                                      0         0                                   0
+     3 \gate.state                                                      0         0                                0000
+     3 \gold.__pi_clk                                                   0         0                                   0
+     3 \gold.__pi_data_in                                             255        ff                            11111111
+     3 \gold.__pi_rst_n                                                 1         1                                   1
+     3 \gold.__pi_start                                                 0         0                                   0
+     3 \gold.__po_data_out                                            255        ff                            11111111
+     3 \gold.__po_done                                                  1         1                                   1
+     3 \gold.__po_next_state__3_0                                       1         1                                0001
+     3 \gold.__po_state__3_0                                            0         0                                0000
+     3 \gold.clk                                                        0         0                                   0
+     3 \gold.data_in                                                  255        ff                            11111111
+     3 \gold.data_out                                                 255        ff                            11111111
+     3 \gold.done                                                       1         1                                   1
+     3 \gold.next_state                                                 1         1                           000000001
+     3 \gold.rst_n                                                      1         1                                   1
+     3 \gold.start                                                      0         0                                   0
+     3 \gold.state                                                    128        80                           010000000
+
+** Trying induction with length 3 **
+
+Setting up time step 3:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_clk
+Import def constraint for this timestep: \__pi_rst_n
+Import def constraint for this timestep: \__pi_start
+Import def constraint for this timestep: \__pi_data_in
+Imported 126 cells to SAT database.
+Import proof for assert: \__po_next_state__3_0__assert.okay when 1'1.
+Import proof for assert: \__po_done__assert.okay when 1'1.
+Import proof for assert: \__po_data_out__assert.okay when 1'1.
+Import proof for assert: \__po_state__3_0__assert.okay when 1'1.
+Import show expression: \__po_next_state__3_0__assert.okay
+Import show expression: \__po_next_state__3_0__assert.i
+Import show expression: \__po_done__assert.in_gold
+Import show expression: \__po_done__assert.in_gate
+Import show expression: \__po_done__assert.okay
+Import show expression: \__po_done__assert.i
+Import show expression: \__po_data_out__assert.in_gold
+Import show expression: \__po_data_out__assert.in_gate
+Import show expression: \__po_data_out__assert.okay
+Import show expression: \__po_data_out__assert.i
+Import show expression: \__po_next_state__3_0__assert.in_gold
+Import show expression: \__po_next_state__3_0__assert.in_gate
+Import show expression: \__po_state__3_0__assert.i
+Import show expression: \__po_state__3_0__assert.okay
+Import show expression: \__po_state__3_0__assert.in_gate
+Import show expression: \__po_state__3_0__assert.in_gold
+Import show expression: \gate.data_out
+Import show expression: \gate.done
+Import show expression: \gate.start
+Import show expression: \gate.next_state
+Import show expression: \gate.clk
+Import show expression: \gate.rst_n
+Import show expression: \gate.state
+Import show expression: \gate.data_in
+Import show expression: \gate.__pi_clk
+Import show expression: \gate.__pi_data_in
+Import show expression: \gate.__pi_rst_n
+Import show expression: \gate.__pi_start
+Import show expression: \gate.__po_data_out
+Import show expression: \gate.__po_done
+Import show expression: \gate.__po_next_state__3_0
+Import show expression: \gate.__po_state__3_0
+Import show expression: \gold.data_out
+Import show expression: \gold.done
+Import show expression: \gold.next_state
+Import show expression: \gold.state
+Import show expression: \gold.start
+Import show expression: \gold.clk
+Import show expression: \gold.rst_n
+Import show expression: \gold.data_in
+Import show expression: \gold.__pi_clk
+Import show expression: \gold.__pi_data_in
+Import show expression: \gold.__pi_rst_n
+Import show expression: \gold.__pi_start
+Import show expression: \gold.__po_data_out
+Import show expression: \gold.__po_done
+Import show expression: \gold.__po_next_state__3_0
+Import show expression: \gold.__po_state__3_0
+Import show expression: \__po_state__3_0__gate
+Import show expression: \__po_next_state__3_0__gate
+Import show expression: \__po_done__gate
+Import show expression: \__po_data_out__gate
+Import show expression: \__po_state__3_0__gold
+Import show expression: \__po_next_state__3_0__gold
+Import show expression: \__po_done__gold
+Import show expression: \__po_data_out__gold
+Import show expression: \__pi_start
+Import show expression: \__pi_rst_n
+Import show expression: \__pi_data_in
+Import show expression: \__pi_clk
+
+[base case 3] Solving problem with 16292 variables and 44867 clauses..
+Base case for induction length 3 proven.
+
+Setting up time step 4:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_clk
+Import def constraint for this timestep: \__pi_rst_n
+Import def constraint for this timestep: \__pi_start
+Import def constraint for this timestep: \__pi_data_in
+Imported 126 cells to SAT database.
+Import proof for assert: \__po_next_state__3_0__assert.okay when 1'1.
+Import proof for assert: \__po_done__assert.okay when 1'1.
+Import proof for assert: \__po_data_out__assert.okay when 1'1.
+Import proof for assert: \__po_state__3_0__assert.okay when 1'1.
+Import show expression: \__po_next_state__3_0__assert.okay
+Import show expression: \__po_next_state__3_0__assert.i
+Import show expression: \__po_done__assert.in_gold
+Import show expression: \__po_done__assert.in_gate
+Import show expression: \__po_done__assert.okay
+Import show expression: \__po_done__assert.i
+Import show expression: \__po_data_out__assert.in_gold
+Import show expression: \__po_data_out__assert.in_gate
+Import show expression: \__po_data_out__assert.okay
+Import show expression: \__po_data_out__assert.i
+Import show expression: \__po_next_state__3_0__assert.in_gold
+Import show expression: \__po_next_state__3_0__assert.in_gate
+Import show expression: \__po_state__3_0__assert.i
+Import show expression: \__po_state__3_0__assert.okay
+Import show expression: \__po_state__3_0__assert.in_gate
+Import show expression: \__po_state__3_0__assert.in_gold
+Import show expression: \gate.data_out
+Import show expression: \gate.done
+Import show expression: \gate.start
+Import show expression: \gate.next_state
+Import show expression: \gate.clk
+Import show expression: \gate.rst_n
+Import show expression: \gate.state
+Import show expression: \gate.data_in
+Import show expression: \gate.__pi_clk
+Import show expression: \gate.__pi_data_in
+Import show expression: \gate.__pi_rst_n
+Import show expression: \gate.__pi_start
+Import show expression: \gate.__po_data_out
+Import show expression: \gate.__po_done
+Import show expression: \gate.__po_next_state__3_0
+Import show expression: \gate.__po_state__3_0
+Import show expression: \gold.data_out
+Import show expression: \gold.done
+Import show expression: \gold.next_state
+Import show expression: \gold.state
+Import show expression: \gold.start
+Import show expression: \gold.clk
+Import show expression: \gold.rst_n
+Import show expression: \gold.data_in
+Import show expression: \gold.__pi_clk
+Import show expression: \gold.__pi_data_in
+Import show expression: \gold.__pi_rst_n
+Import show expression: \gold.__pi_start
+Import show expression: \gold.__po_data_out
+Import show expression: \gold.__po_done
+Import show expression: \gold.__po_next_state__3_0
+Import show expression: \gold.__po_state__3_0
+Import show expression: \__po_state__3_0__gate
+Import show expression: \__po_next_state__3_0__gate
+Import show expression: \__po_done__gate
+Import show expression: \__po_data_out__gate
+Import show expression: \__po_state__3_0__gold
+Import show expression: \__po_next_state__3_0__gold
+Import show expression: \__po_done__gold
+Import show expression: \__po_data_out__gold
+Import show expression: \__pi_start
+Import show expression: \__pi_rst_n
+Import show expression: \__pi_data_in
+Import show expression: \__pi_clk
+
+[induction step 3] Solving problem with 21829 variables and 60140 clauses..
+Induction step proven: SUCCESS!
+
+                  /$$$$$$      /$$$$$$$$     /$$$$$$$    
+                 /$$__  $$    | $$_____/    | $$__  $$   
+                | $$  \ $$    | $$          | $$  \ $$   
+                | $$  | $$    | $$$$$       | $$  | $$   
+                | $$  | $$    | $$__/       | $$  | $$   
+                | $$/$$ $$    | $$          | $$  | $$   
+                |  $$$$$$/ /$$| $$$$$$$$ /$$| $$$$$$$//$$
+                 \____ $$$|__/|________/|__/|_______/|__/
+                       \__/                              
+
+End of script. Logfile hash: 42de30ecff, time: 0.11s, user: 0.11s, system: 0.01s, MEM: 32.86 MB peak
+Yosys 0.70+368 (git sha1 7cf88aca6, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)
+Time spent: 94% 1x sat (0 sec), 1% 2x read_verilog (0 sec), ...

@@ -1,0 +1,38 @@
+Started UTC: 2026-11-15T22:00:17.548003+00:00
+Working directory: /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026
+Command: eqy -d /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/comparison.eqy
+
+--- OUTPUT ---
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] read_gold: starting process "yosys -ql /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof/gold.log /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof/gold.ys"
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] read_gold: finished (returncode=0)
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] read_gate: starting process "yosys -ql /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof/gate.log /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof/gate.ys"
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] read_gate: finished (returncode=0)
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] combine: starting process "yosys -ql /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof/combine.log /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof/combine.ys"
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] combine: finished (returncode=0)
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] partition: starting process "cd /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof; yosys -ql partition.log partition.ys"
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] partition: finished (returncode=0)
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] Warning: Partition adder.Add_0 contains 2 unused gate inputs.
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] run: starting process "make -C /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof -f strategies.mk"
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] run: Running strategy 'induction' on 'adder.Add_0'..
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] run: Could not prove equivalence of partition 'adder.Add_0' using strategy 'induction': partitions not equivalent
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] run: Running strategy 'induction' on 'adder.mux_0'..
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] run: Proved equivalence of partition 'adder.mux_0' using strategy 'induction'
+EQY 16:00:17 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] run: Running strategy 'induction' on 'adder.mux_1'..
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] run: Proved equivalence of partition 'adder.mux_1' using strategy 'induction'
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] run: Running strategy 'induction' on 'adder.reg_0'..
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] run: Proved equivalence of partition 'adder.reg_0' using strategy 'induction'
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] run: /Library/Developer/CommandLineTools/usr/bin/make -f strategies.mk summary
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] run: finished (returncode=0)
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] Successfully proved equivalence of partition adder.reg_0
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] Successfully proved equivalence of partition adder.mux_1
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] Successfully proved equivalence of partition adder.mux_0
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] Warning: Failed to prove equivalence for 1/4 partitions:
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] Failed to prove equivalence of partition adder.Add_0
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:00 (0)
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] summary: Elapsed process time [H:MM:SS (secs)]: 0:00:00 (0)
+EQY 16:00:18 [/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof] DONE (FAIL, rc=2)
+
+--- RESULT ---
+Status: FAIL
+Return code: 2
+Duration seconds: 0.613

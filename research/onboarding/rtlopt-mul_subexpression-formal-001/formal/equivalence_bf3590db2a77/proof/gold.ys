@@ -1,0 +1,6 @@
+read_verilog -sv "/Users/bellaho/Desktop/skillbuilder/0ml/computing/research_datasets/RTL-OPT/benchmark/mul_subexpression/mul_subexpression.v"
+prep -top mul_subexpression
+opt_clean
+check -initdrv
+setundef -undriven -undef
+write_rtlil /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-mul_subexpression-formal-001/formal/equivalence_bf3590db2a77/proof/gold.il

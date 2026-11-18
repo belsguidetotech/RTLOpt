@@ -1,0 +1,2 @@
+mul_subexpression mul_subexpression.partial_products.1 : product[15:0] partial_products[7][7:0] partial_products[6][7:0] partial_products[5][7:0] partial_products[4][7:0] partial_products[3][7:0] partial_products[2][7:0] partial_products[1][7:0]
+mul_subexpression mul_subexpression.partial_products.0 : partial_products[0][7:0]

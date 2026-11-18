@@ -1,0 +1,450 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.70+368 (git sha1 7cf88aca6, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)
+
+-- Executing script file `run.ys' --
+
+1. Executing Verilog-2005 frontend: ../../../partitions/mul_subexpression.partial_products.1.sv
+Parsing SystemVerilog input from `../../../partitions/mul_subexpression.partial_products.1.sv' to AST representation.
+Generating RTLIL representation for module `\miter'.
+Generating RTLIL representation for module `\miter_cmp_prop'.
+Generating RTLIL representation for module `\miter_def_prop'.
+Generating RTLIL representation for module `\gold.mul_subexpression.partial_products.1'.
+Generating RTLIL representation for module `\gate.mul_subexpression.partial_products.1'.
+Successfully finished Verilog frontend.
+
+2. Executing RTLIL frontend.
+Input filename: ../../../partitions/mul_subexpression.partial_products.1.il
+Replacing existing blackbox module \gold.mul_subexpression.partial_products.1.
+Replacing existing blackbox module \gate.mul_subexpression.partial_products.1.
+
+3. Executing HIERARCHY pass (managing design hierarchy).
+
+3.1. Analyzing design hierarchy..
+Top module:  \miter
+Used module:     \miter_cmp_prop
+Used module:     \gate.mul_subexpression.partial_products.1
+Used module:     \gold.mul_subexpression.partial_products.1
+Parameter 1 (\WIDTH) = 16
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+
+3.2. Executing AST frontend in derive mode using pre-parsed AST for module `\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 16
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Generating RTLIL representation for module `$paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 8
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+
+3.3. Executing AST frontend in derive mode using pre-parsed AST for module `\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 8
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Generating RTLIL representation for module `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 8
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Found cached RTLIL representation for module `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 8
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Found cached RTLIL representation for module `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 8
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Found cached RTLIL representation for module `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 8
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Found cached RTLIL representation for module `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 8
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Found cached RTLIL representation for module `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 8
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Found cached RTLIL representation for module `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop'.
+
+3.4. Analyzing design hierarchy..
+Top module:  \miter
+Used module:     $paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop
+Used module:     $paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop
+Used module:     \gate.mul_subexpression.partial_products.1
+Used module:     \gold.mul_subexpression.partial_products.1
+
+3.5. Analyzing design hierarchy..
+Top module:  \miter
+Used module:     $paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop
+Used module:     $paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop
+Used module:     \gate.mul_subexpression.partial_products.1
+Used module:     \gold.mul_subexpression.partial_products.1
+Removing unused module `\miter_def_prop'.
+Removing unused module `\miter_cmp_prop'.
+Removed 2 unused modules.
+Module $paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop directly or indirectly contains formal properties -> setting "keep" attribute.
+Module $paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop directly or indirectly contains formal properties -> setting "keep" attribute.
+Module miter directly or indirectly contains formal properties -> setting "keep" attribute.
+Mapping positional arguments of cell miter.__po_product__assert ($paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop).
+Mapping positional arguments of cell miter.__po_partial_products[7]__assert ($paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop).
+Mapping positional arguments of cell miter.__po_partial_products[6]__assert ($paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop).
+Mapping positional arguments of cell miter.__po_partial_products[5]__assert ($paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop).
+Mapping positional arguments of cell miter.__po_partial_products[4]__assert ($paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop).
+Mapping positional arguments of cell miter.__po_partial_products[3]__assert ($paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop).
+Mapping positional arguments of cell miter.__po_partial_products[2]__assert ($paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop).
+Mapping positional arguments of cell miter.__po_partial_products[1]__assert ($paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop).
+
+4. Executing PROC pass (convert processes to netlists).
+
+4.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+4.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+4.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 2 redundant assignments.
+Promoted 6 assignments to connections.
+
+4.4. Executing PROC_INIT pass (extract init attributes).
+
+4.5. Executing PROC_ARST pass (detect async resets in processes).
+
+4.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+4.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.$../../../partitions/mul_subexpression.partial_products.1.sv:115$proc$405'.
+Creating decoders for process `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.$../../../partitions/mul_subexpression.partial_products.1.sv:109$proc$372'.
+Creating decoders for process `$paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop.$../../../partitions/mul_subexpression.partial_products.1.sv:115$proc$370'.
+Creating decoders for process `$paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop.$../../../partitions/mul_subexpression.partial_products.1.sv:109$proc$305'.
+
+4.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+No latch inferred for signal `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.\i' from process `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.$../../../partitions/mul_subexpression.partial_products.1.sv:109$proc$372'.
+No latch inferred for signal `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.\okay' from process `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.$../../../partitions/mul_subexpression.partial_products.1.sv:109$proc$372'.
+No latch inferred for signal `$paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop.\i' from process `$paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop.$../../../partitions/mul_subexpression.partial_products.1.sv:109$proc$305'.
+No latch inferred for signal `$paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop.\okay' from process `$paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop.$../../../partitions/mul_subexpression.partial_products.1.sv:109$proc$305'.
+
+4.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+4.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+4.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Removing empty process `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.$../../../partitions/mul_subexpression.partial_products.1.sv:115$proc$405'.
+Removing empty process `$paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.$../../../partitions/mul_subexpression.partial_products.1.sv:109$proc$372'.
+Removing empty process `$paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop.$../../../partitions/mul_subexpression.partial_products.1.sv:115$proc$370'.
+Removing empty process `$paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop.$../../../partitions/mul_subexpression.partial_products.1.sv:109$proc$305'.
+Cleaned up 0 empty switches.
+
+4.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module gate.mul_subexpression.partial_products.1.
+Optimizing module gold.mul_subexpression.partial_products.1.
+Optimizing module $paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.
+<suppressed ~1 debug messages>
+Optimizing module $paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop.
+<suppressed ~1 debug messages>
+Optimizing module miter.
+
+5. Executing ASYNC2SYNC pass.
+
+6. Executing FORMALFF pass.
+
+7. Executing SETUNDEF pass (replace undef values with defined constants).
+
+8. Executing FLATTEN pass (flatten design).
+Deleting now unused module gate.mul_subexpression.partial_products.1.
+Deleting now unused module gold.mul_subexpression.partial_products.1.
+Deleting now unused module $paramod$a769009af63a4a765f4b4241ea056b727873f867\miter_cmp_prop.
+Deleting now unused module $paramod$239044493e4a77e7231a63897e283e7e15943c68\miter_cmp_prop.
+<suppressed ~10 debug messages>
+
+9. Executing DFFUNMAP pass (unmap clock enable and synchronous reset from FFs).
+
+10. Executing OPT_EXPR pass (perform const folding).
+Optimizing module miter.
+<suppressed ~8 debug messages>
+
+11. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \miter..
+Removed 8 unused cells and 56 unused wires.
+<suppressed ~65 debug messages>
+
+12. Executing SAT pass (solving SAT problems in the circuit).
+Using SAT solver `minisat`.
+
+Setting up time step 1:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_multiplicand
+Import def constraint for this timestep: \__pi_multiplier
+Import def constraint for this timestep: \__pi_partial_products[0]
+Imported 375 cells to SAT database.
+Import proof for assert: \__po_partial_products[6]__assert.okay when 1'1.
+Import proof for assert: \__po_partial_products[7]__assert.okay when 1'1.
+Import proof for assert: \__po_partial_products[5]__assert.okay when 1'1.
+Import proof for assert: \__po_partial_products[4]__assert.okay when 1'1.
+Import proof for assert: \__po_product__assert.okay when 1'1.
+Import proof for assert: \__po_partial_products[3]__assert.okay when 1'1.
+Import proof for assert: \__po_partial_products[2]__assert.okay when 1'1.
+Import proof for assert: \__po_partial_products[1]__assert.okay when 1'1.
+
+** Trying induction with length 1 **
+
+Setting up time step 1:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_multiplicand
+Import def constraint for this timestep: \__pi_multiplier
+Import def constraint for this timestep: \__pi_partial_products[0]
+Imported 375 cells to SAT database.
+No constraints for initial state found.
+
+Import proof for assert: \__po_partial_products[6]__assert.okay when 1'1.
+Import proof for assert: \__po_partial_products[7]__assert.okay when 1'1.
+Import proof for assert: \__po_partial_products[5]__assert.okay when 1'1.
+Import proof for assert: \__po_partial_products[4]__assert.okay when 1'1.
+Import proof for assert: \__po_product__assert.okay when 1'1.
+Import proof for assert: \__po_partial_products[3]__assert.okay when 1'1.
+Import proof for assert: \__po_partial_products[2]__assert.okay when 1'1.
+Import proof for assert: \__po_partial_products[1]__assert.okay when 1'1.
+Import show expression: \__po_partial_products[7]__assert.in_gold
+Import show expression: \__po_partial_products[7]__assert.in_gate
+Import show expression: \__po_partial_products[7]__assert.okay
+Import show expression: \__po_partial_products[7]__assert.i
+Import show expression: \__po_partial_products[6]__assert.in_gold
+Import show expression: \__po_partial_products[6]__assert.in_gate
+Import show expression: \__po_partial_products[6]__assert.okay
+Import show expression: \__po_partial_products[6]__assert.i
+Import show expression: \__po_partial_products[5]__assert.in_gold
+Import show expression: \__po_partial_products[5]__assert.in_gate
+Import show expression: \__po_partial_products[5]__assert.okay
+Import show expression: \__po_partial_products[5]__assert.i
+Import show expression: \__po_partial_products[4]__assert.in_gold
+Import show expression: \__po_partial_products[4]__assert.in_gate
+Import show expression: \__po_partial_products[4]__assert.okay
+Import show expression: \__po_partial_products[4]__assert.i
+Import show expression: \__po_partial_products[3]__assert.in_gold
+Import show expression: \__po_partial_products[3]__assert.in_gate
+Import show expression: \__po_partial_products[3]__assert.okay
+Import show expression: \__po_partial_products[3]__assert.i
+Import show expression: \__po_partial_products[2]__assert.in_gold
+Import show expression: \__po_partial_products[2]__assert.in_gate
+Import show expression: \__po_partial_products[2]__assert.okay
+Import show expression: \__po_partial_products[2]__assert.i
+Import show expression: \__po_partial_products[1]__assert.in_gold
+Import show expression: \__po_partial_products[1]__assert.in_gate
+Import show expression: \__po_partial_products[1]__assert.okay
+Import show expression: \__po_partial_products[1]__assert.i
+Import show expression: \__po_product__assert.i
+Import show expression: \__po_product__assert.okay
+Import show expression: \__po_product__assert.in_gate
+Import show expression: \__po_product__assert.in_gold
+Import show expression: \gate.multiplier
+Import show expression: \gate.product
+Import show expression: \gate.sum_stage2[1]
+Import show expression: \gate.sum_stage1[3]
+Import show expression: \gate.partial_products[7]
+Import show expression: \gate.partial_products[6]
+Import show expression: \gate.sum_stage1[2]
+Import show expression: \gate.partial_products[5]
+Import show expression: \gate.partial_products[4]
+Import show expression: \gate.sum_stage2[0]
+Import show expression: \gate.sum_stage1[1]
+Import show expression: \gate.partial_products[3]
+Import show expression: \gate.partial_products[2]
+Import show expression: \gate.sum_stage1[0]
+Import show expression: \gate.multiplicand
+Import show expression: \gate.partial_products[1]
+Import show expression: \gate.partial_products[0]
+Import show expression: \gate.__pi_multiplicand
+Import show expression: \gate.__pi_multiplier
+Import show expression: \gate.__pi_partial_products[0]
+Import show expression: \gate.__po_partial_products[1]
+Import show expression: \gate.__po_partial_products[2]
+Import show expression: \gate.__po_partial_products[3]
+Import show expression: \gate.__po_partial_products[4]
+Import show expression: \gate.__po_partial_products[5]
+Import show expression: \gate.__po_partial_products[6]
+Import show expression: \gate.__po_partial_products[7]
+Import show expression: \gate.__po_product
+Import show expression: \gold.gen_sum[1].shifted_partial
+Import show expression: \gold.gen_sum[2].shifted_partial
+Import show expression: \gold.gen_sum[3].shifted_partial
+Import show expression: \gold.gen_sum[4].shifted_partial
+Import show expression: \gold.gen_sum[5].shifted_partial
+Import show expression: \gold.gen_sum[6].shifted_partial
+Import show expression: \gold.multiplier
+Import show expression: \gold.gen_sum[7].shifted_partial
+Import show expression: \gold.product
+Import show expression: \gold.sum[6]
+Import show expression: \gold.sum[5]
+Import show expression: \gold.sum[4]
+Import show expression: \gold.sum[3]
+Import show expression: \gold.sum[2]
+Import show expression: \gold.sum[1]
+Import show expression: \gold.partial_products[7]
+Import show expression: \gold.partial_products[6]
+Import show expression: \gold.partial_products[5]
+Import show expression: \gold.partial_products[4]
+Import show expression: \gold.partial_products[3]
+Import show expression: \gold.partial_products[2]
+Import show expression: \gold.multiplicand
+Import show expression: \gold.partial_products[1]
+Import show expression: \gold.partial_products[0]
+Import show expression: \gold.__pi_multiplicand
+Import show expression: \gold.__pi_multiplier
+Import show expression: \gold.__pi_partial_products[0]
+Import show expression: \gold.__po_partial_products[1]
+Import show expression: \gold.__po_partial_products[2]
+Import show expression: \gold.__po_partial_products[3]
+Import show expression: \gold.__po_partial_products[4]
+Import show expression: \gold.__po_partial_products[5]
+Import show expression: \gold.__po_partial_products[6]
+Import show expression: \gold.__po_partial_products[7]
+Import show expression: \gold.__po_product
+Import show expression: \__po_product__gate
+Import show expression: \__po_partial_products[7]__gate
+Import show expression: \__po_partial_products[6]__gate
+Import show expression: \__po_partial_products[5]__gate
+Import show expression: \__po_partial_products[4]__gate
+Import show expression: \__po_partial_products[3]__gate
+Import show expression: \__po_partial_products[2]__gate
+Import show expression: \__po_partial_products[1]__gate
+Import show expression: \__po_product__gold
+Import show expression: \__po_partial_products[7]__gold
+Import show expression: \__po_partial_products[6]__gold
+Import show expression: \__po_partial_products[5]__gold
+Import show expression: \__po_partial_products[4]__gold
+Import show expression: \__po_partial_products[3]__gold
+Import show expression: \__po_partial_products[2]__gold
+Import show expression: \__po_partial_products[1]__gold
+Import show expression: \__pi_partial_products[0]
+Import show expression: \__pi_multiplier
+Import show expression: \__pi_multiplicand
+
+[base case 1] Solving problem with 12140 variables and 32872 clauses..
+SAT temporal induction proof finished - model found for base case: FAIL!
+
+   ______                   ___       ___       _ _            _ _ 
+  (_____ \                 / __)     / __)     (_) |          | | |
+   _____) )___ ___   ___ _| |__    _| |__ _____ _| | _____  __| | |
+  |  ____/ ___) _ \ / _ (_   __)  (_   __|____ | | || ___ |/ _  |_|
+  | |   | |  | |_| | |_| || |       | |  / ___ | | || ____( (_| |_ 
+  |_|   |_|   \___/ \___/ |_|       |_|  \_____|_|\_)_____)\____|_|
+
+
+  Time Signal Name                                            Dec       Hex                                 Bin
+  ---- ---------------------------------------------- ----------- --------- -----------------------------------
+     1 \__pi_multiplicand                                     129        81                            10000001
+     1 \__pi_multiplier                                         3         3                            00000011
+     1 \__pi_partial_products[0]                                0         0                            00000000
+     1 \__po_partial_products[1]__assert.i                      8         8    00000000000000000000000000001000
+     1 \__po_partial_products[1]__assert.in_gate                2         2                            00000010
+     1 \__po_partial_products[1]__assert.in_gold                0         0                            00000000
+     1 \__po_partial_products[1]__assert.okay                   0         0                                   0
+     1 \__po_partial_products[1]__gate                          2         2                            00000010
+     1 \__po_partial_products[1]__gold                          0         0                            00000000
+     1 \__po_partial_products[2]__assert.i                      8         8    00000000000000000000000000001000
+     1 \__po_partial_products[2]__assert.in_gate                0         0                            00000000
+     1 \__po_partial_products[2]__assert.in_gold                0         0                            00000000
+     1 \__po_partial_products[2]__assert.okay                   1         1                                   1
+     1 \__po_partial_products[2]__gate                          0         0                            00000000
+     1 \__po_partial_products[2]__gold                          0         0                            00000000
+     1 \__po_partial_products[3]__assert.i                      8         8    00000000000000000000000000001000
+     1 \__po_partial_products[3]__assert.in_gate                0         0                            00000000
+     1 \__po_partial_products[3]__assert.in_gold                0         0                            00000000
+     1 \__po_partial_products[3]__assert.okay                   1         1                                   1
+     1 \__po_partial_products[3]__gate                          0         0                            00000000
+     1 \__po_partial_products[3]__gold                          0         0                            00000000
+     1 \__po_partial_products[4]__assert.i                      8         8    00000000000000000000000000001000
+     1 \__po_partial_products[4]__assert.in_gate                0         0                            00000000
+     1 \__po_partial_products[4]__assert.in_gold                0         0                            00000000
+     1 \__po_partial_products[4]__assert.okay                   1         1                                   1
+     1 \__po_partial_products[4]__gate                          0         0                            00000000
+     1 \__po_partial_products[4]__gold                          0         0                            00000000
+     1 \__po_partial_products[5]__assert.i                      8         8    00000000000000000000000000001000
+     1 \__po_partial_products[5]__assert.in_gate                0         0                            00000000
+     1 \__po_partial_products[5]__assert.in_gold                0         0                            00000000
+     1 \__po_partial_products[5]__assert.okay                   1         1                                   1
+     1 \__po_partial_products[5]__gate                          0         0                            00000000
+     1 \__po_partial_products[5]__gold                          0         0                            00000000
+     1 \__po_partial_products[6]__assert.i                      8         8    00000000000000000000000000001000
+     1 \__po_partial_products[6]__assert.in_gate                0         0                            00000000
+     1 \__po_partial_products[6]__assert.in_gold                0         0                            00000000
+     1 \__po_partial_products[6]__assert.okay                   1         1                                   1
+     1 \__po_partial_products[6]__gate                          0         0                            00000000
+     1 \__po_partial_products[6]__gold                          0         0                            00000000
+     1 \__po_partial_products[7]__assert.i                      8         8    00000000000000000000000000001000
+     1 \__po_partial_products[7]__assert.in_gate                0         0                            00000000
+     1 \__po_partial_products[7]__assert.in_gold                3         3                            00000011
+     1 \__po_partial_products[7]__assert.okay                   0         0                                   0
+     1 \__po_partial_products[7]__gate                          0         0                            00000000
+     1 \__po_partial_products[7]__gold                          3         3                            00000011
+     1 \__po_product__assert.i                                 16        10    00000000000000000000000000010000
+     1 \__po_product__assert.in_gate                          258       102                    0000000100000010
+     1 \__po_product__assert.in_gold                          384       180                    0000000110000000
+     1 \__po_product__assert.okay                               0         0                                   0
+     1 \__po_product__gate                                    258       102                    0000000100000010
+     1 \__po_product__gold                                    384       180                    0000000110000000
+     1 \gate.__pi_multiplicand                                129        81                            10000001
+     1 \gate.__pi_multiplier                                    3         3                            00000011
+     1 \gate.__pi_partial_products[0]                           0         0                            00000000
+     1 \gate.__po_partial_products[1]                           2         2                            00000010
+     1 \gate.__po_partial_products[2]                           0         0                            00000000
+     1 \gate.__po_partial_products[3]                           0         0                            00000000
+     1 \gate.__po_partial_products[4]                           0         0                            00000000
+     1 \gate.__po_partial_products[5]                           0         0                            00000000
+     1 \gate.__po_partial_products[6]                           0         0                            00000000
+     1 \gate.__po_partial_products[7]                           0         0                            00000000
+     1 \gate.__po_product                                     258       102                    0000000100000010
+     1 \gate.multiplicand                                     129        81                            10000001
+     1 \gate.multiplier                                         3         3                            00000011
+     1 \gate.partial_products[0]                                0         0                            00000000
+     1 \gate.partial_products[1]                              258       102                           100000010
+     1 \gate.partial_products[2]                                0         0                          0000000000
+     1 \gate.partial_products[3]                                0         0                         00000000000
+     1 \gate.partial_products[4]                                0         0                        000000000000
+     1 \gate.partial_products[5]                                0         0                       0000000000000
+     1 \gate.partial_products[6]                                0         0                      00000000000000
+     1 \gate.partial_products[7]                                0         0                     000000000000000
+     1 \gate.product                                          258       102                    0000000100000010
+     1 \gate.sum_stage1[0]                                    258       102                    0000000100000010
+     1 \gate.sum_stage1[1]                                      0         0                    0000000000000000
+     1 \gate.sum_stage1[2]                                      0         0                    0000000000000000
+     1 \gate.sum_stage1[3]                                      0         0                    0000000000000000
+     1 \gate.sum_stage2[0]                                    258       102                    0000000100000010
+     1 \gate.sum_stage2[1]                                      0         0                    0000000000000000
+     1 \gold.__pi_multiplicand                                129        81                            10000001
+     1 \gold.__pi_multiplier                                    3         3                            00000011
+     1 \gold.__pi_partial_products[0]                           0         0                            00000000
+     1 \gold.__po_partial_products[1]                           0         0                            00000000
+     1 \gold.__po_partial_products[2]                           0         0                            00000000
+     1 \gold.__po_partial_products[3]                           0         0                            00000000
+     1 \gold.__po_partial_products[4]                           0         0                            00000000
+     1 \gold.__po_partial_products[5]                           0         0                            00000000
+     1 \gold.__po_partial_products[6]                           0         0                            00000000
+     1 \gold.__po_partial_products[7]                           3         3                            00000011
+     1 \gold.__po_product                                     384       180                    0000000110000000
+     1 \gold.gen_sum[1].shifted_partial                         0         0                           000000000
+     1 \gold.gen_sum[2].shifted_partial                         0         0                          0000000000
+     1 \gold.gen_sum[3].shifted_partial                         0         0                         00000000000
+     1 \gold.gen_sum[4].shifted_partial                         0         0                        000000000000
+     1 \gold.gen_sum[5].shifted_partial                         0         0                       0000000000000
+     1 \gold.gen_sum[6].shifted_partial                         0         0                      00000000000000
+     1 \gold.gen_sum[7].shifted_partial                       384       180                     000000110000000
+     1 \gold.multiplicand                                     129        81                            10000001
+     1 \gold.multiplier                                         3         3                            00000011
+     1 \gold.partial_products[0]                                0         0                            00000000
+     1 \gold.partial_products[1]                                0         0                            00000000
+     1 \gold.partial_products[2]                                0         0                            00000000
+     1 \gold.partial_products[3]                                0         0                            00000000
+     1 \gold.partial_products[4]                                0         0                            00000000
+     1 \gold.partial_products[5]                                0         0                            00000000
+     1 \gold.partial_products[6]                                0         0                            00000000
+     1 \gold.partial_products[7]                                3         3                            00000011
+     1 \gold.product                                          384       180                    0000000110000000
+     1 \gold.sum[1]                                             0         0                          0000000000
+     1 \gold.sum[2]                                             0         0                         00000000000
+     1 \gold.sum[3]                                             0         0                        000000000000
+     1 \gold.sum[4]                                             0         0                       0000000000000
+     1 \gold.sum[5]                                             0         0                      00000000000000
+     1 \gold.sum[6]                                             0         0                     000000000000000
+Dumping SAT model to VCD file trace.vcd
+
+End of script. Logfile hash: 50efce5f41, time: 0.06s, user: 0.07s, system: 0.01s, MEM: 29.61 MB peak
+Yosys 0.70+368 (git sha1 7cf88aca6, Release, Clang /usr/local/osxcross/target/bin/aarch64-apple-darwin25.5-clang++ 21.1.8)
+Time spent: 85% 1x sat (0 sec), 2% 1x opt_clean (0 sec), ...
