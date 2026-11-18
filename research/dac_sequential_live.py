@@ -96,7 +96,9 @@ def run(repo: Path, plan: Path, output: Path, resource_path: Path, design: str) 
         raise ExecutionError("Expected exactly nine unique frozen trial IDs per design")
     if len(schedule["tasks"]) != 36:
         raise ExecutionError("Expected 36 preregistered trial identities")
-    status = next(d for d in readiness(repo, schedule, resources)["designs"] if d["design_id"] == design)
+    status = next(
+        d for d in readiness(repo, schedule, resources)["designs"] if d["design_id"] == design
+    )
     if status["blockers"]:
         raise ExecutionError(f"Design not ready: {status['blockers']}")
     guard = DesignSpendGuard(
@@ -112,7 +114,10 @@ def run(repo: Path, plan: Path, output: Path, resource_path: Path, design: str) 
             print(f"SKIP completed {i}/9 {design} {task['trial_id']}", flush=True)
             continue
         # Prior model calls or interrupted side effects are never blindly retried.
-        if prior.get("model_calls", 0) or (output / "raw/executor" / task["trial_id"] / "events.jsonl").exists():
+        if (
+            prior.get("model_calls", 0)
+            or (output / "raw/executor" / task["trial_id"] / "events.jsonl").exists()
+        ):
             summary = report(output, tasks, guard)
             raise ExecutionError(
                 f"Trial has previous paid or ambiguous work: {task['trial_id']}; {summary}"
