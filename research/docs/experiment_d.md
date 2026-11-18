@@ -115,6 +115,43 @@ branch. Each job has a 350-minute limit; if its nine trials need more time,
 resume its retained receipts in another job rather than extending the study's
 budgets. Do not dispatch the shared A/live workflow for D.
 
+## Optional fixed-price contract admission (no estimate bypass)
+
+The separate D authorization can use a **binding provider/operator contract** for a
+guaranteed *maximum* all-inclusive cost per independent trial instead of the
+conservative token-allocation bound. This mode is not enabled by default.
+
+To enable it, add these fields to the nonsecret `authorization` JSON alongside
+the existing required permissions, provider-price verification and cap fields:
+
+```json
+{
+  "max_inference_usd": 10.0,
+  "max_remote_physical_usd": 0.0,
+  "max_total_usd": 10.0,
+  "contractual_all_inclusive_max_usd_per_trial": 0.03,
+  "contractual_price_verified": true,
+  "contract_includes_inference_retries_and_physical": true
+}
+```
+
+This is valid **only** if the operator has actually verified an enforceable
+price ceiling covering **all** model requests, retries, Learner calls, and
+paired physical implementations for every trial, including unexpected failures.
+The example does *not* establish that the selected OpenRouter or GitHub services
+offer such a guarantee. In particular, an observed $0.03 invoice or an average
+cost is **not** a binding per-trial maximum. If the remote physical allowance
+is $0, physical scoring must truly have no separately billable charges.
+The admission checks require both each individual cap and the all-in cohort
+maximum to remain within the approved $10 total.
+
+This is contract-based admission, **not** a software-side global billing
+ledger or a way to cap third-party provider charges. Without an enforceable
+all-inclusive price contract (or an independently tested cross-job spending
+controller), leave the contract fields absent and retain the conservative
+token-allocation guard. The frozen experiment plan and its task budgets do not
+change.
+
 ## Recovery and reconciliation
 
 Paid operations reserve budget and append an intent before dispatch. A completed

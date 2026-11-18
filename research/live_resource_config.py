@@ -77,8 +77,30 @@ def prepare(
     )
     rates = {key: _number(pricing.get(key), key) for key in keys}
     budget = budget_manifest(schedule, rates)
-    if budget["estimated_inference_upper_cost_usd"] > cap:
-        raise ValueError("Planned worst-case inference allocation exceeds approved cost cap")
+    # Optional binding *maximum*, not an observed/average per-trial price.
+    # A verbal estimate or prior invoice cannot satisfy this contract.
+    fixed_price = authorized.get("contractual_all_inclusive_max_usd_per_trial")
+    if fixed_price is None:
+        if budget["estimated_inference_upper_cost_usd"] > cap:
+            raise ValueError("Planned worst-case inference allocation exceeds approved cost cap")
+    else:
+        fixed_price = _number(fixed_price, "contractual_all_inclusive_max_usd_per_trial")
+        if authorized.get("contractual_price_verified") is not True:
+            raise ValueError("Fixed trial price requires verified binding all-inclusive contract")
+        total_cap = _number(authorized.get("max_total_usd"), "max_total_usd")
+        physical_cap = _number(authorized.get("max_remote_physical_usd"), "max_remote_physical_usd")
+        if cap + physical_cap > total_cap:
+            raise ValueError("Separate inference and physical caps exceed total approved budget")
+        if fixed_price * schedule["task_count"] > total_cap:
+            raise ValueError(
+                "Guaranteed full-cohort fixed-price maximum exceeds total approved budget"
+            )
+        # The service contract must cover inference, retries, and physical scoring;
+        # otherwise the conservative admission calculation is still required.
+        if authorized.get("contract_includes_inference_retries_and_physical") is not True:
+            raise ValueError(
+                "Fixed price must explicitly include retries and remote physical scoring"
+            )
     benchmarks = payload.get("benchmarks")
     if not isinstance(benchmarks, dict):
         raise ValueError("Reviewed baseline paths and digests are required")
@@ -118,7 +140,13 @@ def prepare(
                 stream.write(f"{key} = true\n")
             for key in ("max_paired_physical_runs", "max_remote_physical_usd"):
                 stream.write(f"{key} = {authorized[key]!r}\n")
-        stream.write(f"max_inference_usd = {cap!r}\n\n[execution]\n")
+        stream.write(f"max_inference_usd = {cap!r}\n")
+        if fixed_price is not None:
+            stream.write(f"max_total_usd = {total_cap!r}\n")
+            stream.write(f"contractual_all_inclusive_max_usd_per_trial = {fixed_price!r}\n")
+            stream.write("contractual_price_verified = true\n")
+            stream.write("contract_includes_inference_retries_and_physical = true\n")
+        stream.write("\n[execution]\n")
         stream.write(f"github_repo = {_quote(repo_name)}\n")
         stream.write(f"physical_branch = {_quote(branch)}\n\n[pricing]\n")
         for key in keys:
@@ -132,6 +160,13 @@ def prepare(
         "cohort": schedule["experiment_id"],
         "trials": schedule["task_count"],
         "approved_cost_cap_usd": cap,
+        "approved_total_cap_usd": total_cap if fixed_price is not None else None,
+        "fixed_all_inclusive_max_per_trial_usd": fixed_price,
+        "pricing_admission_basis": (
+            "VERIFIED_BINDING_ALL_INCLUSIVE_PRICE"
+            if fixed_price is not None
+            else "CONSERVATIVE_TOKEN_ALLOCATION"
+        ),
         "worst_case_estimated_inference_usd": budget["estimated_inference_upper_cost_usd"],
         "physical_branch": branch,
         "baseline_designs": sorted(files),
