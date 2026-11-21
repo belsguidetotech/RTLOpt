@@ -71,17 +71,62 @@ def environment(tmp_path: Path):
     pins.parent.mkdir(parents=True)
     pins.write_text(
         '[source]\ncommit = "abc"\n'
-        '[design]\nconfig = "physical/config.mk"\nconstraints = "physical/constraints.sdc"\n'
+        '[design]\nid = "counter_12"\ntop_module = "verified_counter_12"\n'
+        'rtl = "benchmarks/counter_12/golden.v"\n'
+        f'rtl_sha256 = "{sha256_file(manifest_dir / "golden.v")}"\n'
+        'config = "physical/config.mk"\nconstraints = "physical/constraints.sdc"\n'
+        "[physical]\nclock_period_ns = 10.0\n"
     )
     physical = root / "physical"
     physical.mkdir()
     (physical / "config.mk").write_text("export DESIGN_NAME = verified_counter_12\n")
     (physical / "constraints.sdc").write_text("create_clock -period 10 clk\n")
-    workflow = root / ".github/workflows/counter12-candidate-ppa.yml"
+    workflow = root / ".github/workflows/rtlrecipe-candidate-ppa.yml"
     workflow.parent.mkdir(parents=True)
-    workflow.write_text("name: Counter12 Candidate PPA\n")
+    workflow.write_text("name: RTLRecipe Candidate PPA\n")
+    for relative in (
+        ".python-version",
+        "pyproject.toml",
+        "uv.lock",
+        "agents/candidate_validation.py",
+        "agents/context.py",
+        "agents/schemas.py",
+        "rtlbaseline/config.py",
+        "rtlbaseline/backends/base.py",
+        "scripts/physical/synth_compat.tcl",
+        "scripts/physical/normalize_mapped_netlist.py",
+        "scripts/physical/verify_candidate.py",
+        "scripts/physical/orfs_job.py",
+        "rtlbaseline/backends/orfs_pair.py",
+        "rtlbaseline/backends/openroad.py",
+        "rtlbaseline/backends/physical_profiles.py",
+        "scripts/physical/combinational_cts.py",
+        "agents/physical_evidence.py",
+        "agents/physical_selection.py",
+        "rtlbaseline/stages/equivalence.py",
+        "rtlbaseline/stages/simulation.py",
+        "rtlbaseline/stages/compile.py",
+        "rtlbaseline/stages/synthesis.py",
+    ):
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# fixture for parity checks\n")
     # Commit only reference inputs. Candidate is deliberately left untracked.
-    git(root, "add", "benchmarks", "baseline_report.json", "configs", "physical", ".github")
+    git(
+        root,
+        "add",
+        "benchmarks",
+        "baseline_report.json",
+        "configs",
+        "physical",
+        ".github",
+        "scripts",
+        "rtlbaseline",
+        "agents",
+        ".python-version",
+        "pyproject.toml",
+        "uv.lock",
+    )
     git(root, "commit", "-qm", "pinned benchmark")
     bare = tmp_path / "origin.git"
     git(root, "init", "--bare", "-q", str(bare))
@@ -129,6 +174,8 @@ def environment(tmp_path: Path):
         github_repo="test/repo",
         branch="test/counter12-physical",
         campaign_id="test-physical",
+        testbench_top="tb",
+        success_marker="PASS",
         allow_push=True,
         poll_seconds=0.01,
         timeout_seconds=0.5,
@@ -145,11 +192,16 @@ class FakeCLI:
         self.id = 987654
         self.gh_dispatch_count = 0
 
-    def __call__(self, args, *, cwd, capture_output, text, check):
+    def __call__(self, args, *, cwd, capture_output, text, check, timeout):
         self.calls.append(args)
         if args[0] != "gh":
             return subprocess.run(
-                args, cwd=cwd, capture_output=capture_output, text=text, check=check
+                args,
+                cwd=cwd,
+                capture_output=capture_output,
+                text=text,
+                check=check,
+                timeout=timeout,
             )
         if args[1:3] == ["workflow", "run"]:
             self.gh_dispatch_count += 1
@@ -173,7 +225,7 @@ class FakeCLI:
                 "headSha": "f" * 40 if self.bad_sha else sha,
                 "headBranch": "test/counter12-physical",
                 "status": "completed",
-                "workflowName": "Counter12 Candidate PPA (OSS CAD + OpenROAD)",
+                "workflowName": "RTLRecipe Candidate PPA (OSS CAD + OpenROAD)",
                 "conclusion": self.outcome,
                 "url": f"https://github.com/test/repo/actions/runs/{self.id}",
             }
@@ -188,9 +240,24 @@ class FakeCLI:
             root = Path(cwd)
             sha = sha256_file(root / "experiments/counter_12" / candidate_id / "candidate.v")
             golden = sha256_file(root / "benchmarks/counter_12/golden.v")
-            path = f"physical/candidates/counter12_{candidate_id}.v"
-            inp = {"candidate_rtl_sha256": sha, "candidate_path": path}
-            verify = {"candidate_sha256": sha, "candidate_path": path}
+            path = f"physical/candidates/counter_12_{candidate_id}.v"
+            pins = "configs/toolchains/openroad_orfs.toml"
+            inp = {
+                "candidate_rtl_sha256": sha,
+                "candidate_path": path,
+                "design_id": "counter_12",
+                "pins_file": pins,
+                "input_hashes": {"pins": sha256_file(root / pins)},
+                "design_nicknames": {
+                    label: f"counter_12_{label}" for label in ("baseline", "candidate")
+                },
+            }
+            verify = {
+                "candidate_sha256": sha,
+                "candidate_path": path,
+                "manifest_sha256": sha256_file(root / "benchmarks/counter_12/design.toml"),
+                "pins_sha256": sha256_file(root / pins),
+            }
             ip, vp = evidence / "inputs.json", evidence / "verification/verification.json"
             ip.write_text(json.dumps(inp))
             vp.write_text(json.dumps(verify))
@@ -208,6 +275,7 @@ class FakeCLI:
             ).stdout.strip()
             comparison = {
                 "status": "PASS",
+                "design_id": "counter_12",
                 "run_id": str(self.id),
                 "repo_commit": commit,
                 "candidate_rtl_sha256": sha,
@@ -236,6 +304,9 @@ def fake_verifier(**kw):
     root = Path(kw["repo_root"])
     record = {
         "status": "PASS",
+        "design_id": "counter_12",
+        "manifest_sha256": sha256_file(kw["manifest_path"]),
+        "pins_sha256": sha256_file(kw["pins_file"]),
         "candidate_sha256": sha256_file(root / kw["candidate"]),
         "golden_sha256": sha256_file(root / "benchmarks/counter_12/golden.v"),
         "testbench_top": kw["testbench_top"],
@@ -294,7 +365,8 @@ def test_publishes_only_candidate_on_isolated_remote_and_resumes(environment, mo
     assert result["status"] == "COMPLETE"
     assert result["physical_selection"] == "NO_GAIN"
     assert cli.gh_dispatch_count == 1
-    assert not job.lock_path.exists()
+    with job._exclusive():
+        pass
     assert git(config.repo_root, "status", "--porcelain") != ""  # untracked candidate remains
     assert git(config.repo_root, "status", "--porcelain").startswith(original_status[:5])
     # Inspect published commit directly from the temporary bare remote.
@@ -320,7 +392,8 @@ def test_declines_wrong_gh_run_sha_without_download_or_attachment(environment, m
         job.run()
     assert cli.gh_dispatch_count == 1
     assert job._read_session()["stage"] == "DISPATCH_INTENT"
-    assert not job.lock_path.exists()
+    with job._exclusive():
+        pass
     assert not any(args[:3] == ["gh", "run", "download"] for args in cli.calls)
 
 
@@ -329,6 +402,9 @@ def test_failed_gh_run_cannot_be_promoted(environment, monkeypatch):
     with pytest.raises(PhysicalAutomationError, match="concluded failure"):
         job.run()
     assert job._read_session()["stage"] == "DISPATCHED"
+    assert job._read_session()["terminal_run"]["conclusion"] == "failure"
+    with pytest.raises(PhysicalAutomationError, match="concluded failure"):
+        job.run()
     assert cli.gh_dispatch_count == 1
 
 
@@ -391,7 +467,7 @@ def test_resume_requires_adopt_run_id_after_dispatch_unknown(environment, monkey
 
 def test_remote_workflow_pin_drift_prevents_publication(environment, monkeypatch):
     job, cli = build(environment, monkeypatch)
-    workflow = job.repo / ".github/workflows/counter12-candidate-ppa.yml"
+    workflow = job.repo / ".github/workflows/rtlrecipe-candidate-ppa.yml"
     workflow.write_text(workflow.read_text() + "# uncommitted change\n")
     with pytest.raises(
         PhysicalAutomationError, match="remote branch differs|Remote branch differs"

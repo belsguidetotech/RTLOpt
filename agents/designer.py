@@ -13,6 +13,7 @@ from uuid import uuid4
 
 from academy.agent import Agent, action
 
+from agents.candidate_validation import validate_rtl_source
 from agents.inference.client import ChatSettings, InferenceError, OpenAICompatibleChat
 from agents.inference.client import sha256_text as hash_text
 from agents.inference.policy import InferencePolicy
@@ -427,6 +428,10 @@ OUTPUT ONLY VERILOG SOURCE.
         attempt_dir: Path,
     ) -> tuple[str, str | None]:
         """Check module declaration and optionally compile; not formal/physical verification."""
+        try:
+            validate_rtl_source(candidate)
+        except ValueError as exc:
+            return "FAIL", str(exc)
         module_pattern = rf"(?m)^\s*module\s+{re.escape(module_name)}\b"
         if re.search(module_pattern, candidate) is None:
             found_modules = re.findall(r"\bmodule\s+([A-Za-z_][A-Za-z0-9_$]*)", candidate)
@@ -434,8 +439,8 @@ OUTPUT ONLY VERILOG SOURCE.
         iverilog = find_iverilog()
         if iverilog is None:
             return "NOT_RUN", "iverilog is not available"
-        candidate_path = attempt_dir / "candidate.v"
-        output_path = attempt_dir / "preflight.vvp"
+        candidate_path = attempt_dir.resolve() / "candidate.v"
+        output_path = attempt_dir.resolve() / "preflight.vvp"
         try:
             process = subprocess.run(
                 [
@@ -447,6 +452,7 @@ OUTPUT ONLY VERILOG SOURCE.
                     str(output_path),
                     str(candidate_path),
                 ],
+                cwd=attempt_dir.resolve(),
                 capture_output=True,
                 text=True,
                 timeout=30,
@@ -470,29 +476,33 @@ OUTPUT ONLY VERILOG SOURCE.
         report_path: str,
         output_dir: str,
         learner_feedback: str | None = None,
+        attempt_id: str | None = None,
     ) -> dict:
         """Generate, preflight, and record one RTL candidate."""
         if learner_feedback is not None:
             if not isinstance(learner_feedback, str) or len(learner_feedback) > 2048:
                 raise ValueError("Learner feedback must be a string of at most 2048 characters")
-        rtl = Path(rtl_path).read_text(encoding="utf-8")
-        spec = Path(spec_path).read_text(encoding="utf-8")
-        report_text = Path(report_path).read_text(encoding="utf-8")
+        rtl = Path(rtl_path).read_bytes().decode("utf-8")
+        spec = Path(spec_path).read_bytes().decode("utf-8")
+        report_text = Path(report_path).read_bytes().decode("utf-8")
         report = json.loads(report_text)
         if not isinstance(report, dict):
             raise ValueError("Baseline report must be a JSON object")
-        module_name = extract_module_name(rtl)
+        module_name = report.get("design", {}).get("top_module") or extract_module_name(rtl)
         mapping = report.get("technology_mapping") or {}
         if not isinstance(mapping, dict):
             mapping = {}
         metrics = {
             "overall_status": report.get("overall_status"),
+            "generic_synthesis": report.get("generic_synthesis", {}).get("generic_synthesis_stats"),
             "technology_mapping": mapping.get("statistics", {}),
             "physical_ppa": report.get("physical_ppa"),
             "power": report.get("power"),
             "energy": report.get("energy"),
         }
-        candidate_id = uuid4().hex[:12]
+        candidate_id = attempt_id if attempt_id is not None else uuid4().hex[:12]
+        if not re.fullmatch(r"[0-9a-f]{12}", candidate_id):
+            raise ValueError("Invalid Designer attempt identity")
         attempt_dir = Path(output_dir) / candidate_id
         attempt_dir.mkdir(parents=True, exist_ok=False)
         candidate_path = attempt_dir / "candidate.v"
@@ -571,14 +581,12 @@ OUTPUT ONLY VERILOG SOURCE.
             with (attempt_dir / "inference_failure.json").open("x", encoding="utf-8") as handle:
                 json.dump(failure_record, handle, indent=2, sort_keys=True, allow_nan=False)
                 handle.write("\n")
-            if self.inference_policy is not None:
-                return {
-                    "status": "INFERENCE_FAILED",
-                    "candidate_id": candidate_id,
-                    "error_code": exc.code,
-                    "stage": self._inference_stage,
-                }
-            raise
+            return {
+                "status": "INFERENCE_FAILED",
+                "candidate_id": candidate_id,
+                "error_code": exc.code,
+                "stage": self._inference_stage,
+            }
 
         if finish_reason == "length":
             validation_errors.append("Model output reached token limit")

@@ -1,4 +1,0 @@
-read_verilog -sv "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt-codex/benchmarks/open_source/rtllm/counter_12/verified_counter_12.v"
-hierarchy -check -top verified_counter_12
-proc
-write_json "/var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-kmf9jo8f/reference_ports.json"

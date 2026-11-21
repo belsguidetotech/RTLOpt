@@ -230,25 +230,20 @@ def test_existing_verification_file_is_immutable(tmp_path: Path) -> None:
 
 def test_verify_gate_stops_after_failed_compile(tmp_path: Path) -> None:
     repo, _flow, _candidate, _verification, _golden = _setup(tmp_path)
+    manifest = repo / "benchmark/design.toml"
     _save(
-        repo / "benchmark/design.toml",
+        manifest,
         '[design]\nid="counter_12"\nsource="RTLLM"\nsource_kind="open_source"\n'
         'top_module="verified_counter_12"\n'
-        '[files]\nrtl=["verified_counter_12.v"]\n',
+        '[files]\nrtl=["verified_counter_12.v"]\ntestbenches=["tb.v"]\n',
     )
-    # verify_candidate is intentionally tied to this benchmark's actual manifest.
-    actual = repo / "benchmarks/open_source/rtllm/counter_12/design.toml"
-    _save(
-        actual,
-        (repo / "benchmark/design.toml")
-        .read_text()
-        .replace('rtl=["verified_counter_12.v"]', 'rtl=["verified_counter_12.v"]'),
-    )
-    _save(actual.parent / "verified_counter_12.v", "module verified_counter_12; endmodule\n")
+    _save(manifest.parent / "tb.v", "module tb; endmodule\n")
     with patch("scripts.physical.verify_candidate.compile_rtl", return_value={"status": "FAIL"}):
         result = verify_candidate(
             repo_root=repo,
             candidate="candidates/optimized.v",
+            manifest_path=manifest,
+            pins_file="configs/toolchains/openroad_orfs.toml",
             output_dir=tmp_path / "new-verification",
             testbench_top="counter_12_tb",
             success_marker="Your Design Passed",

@@ -1,6 +1,0 @@
-read_verilog -sv "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/expert_normalized.v"
-prep -top adder
-opt_clean
-check -initdrv
-setundef -undriven -undef
-write_rtlil /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-matchfix-002/proof/gate.il

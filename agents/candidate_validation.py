@@ -1,5 +1,7 @@
 """Validate a candidate and its frozen benchmark inputs before EDA execution."""
 
+import hashlib
+import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -10,6 +12,47 @@ from rtlbaseline.config import DesignConfig, load_design
 
 class CandidateValidationError(ValueError):
     """An untrusted candidate or its reference context failed validation."""
+
+
+# Generated RTL must be standalone and cannot customize EDA behavior or the oracle.
+_PURE_SYSTEM_FUNCTIONS = frozenset(
+    {
+        "$bits",
+        "$clog2",
+        "$countones",
+        "$dimensions",
+        "$high",
+        "$left",
+        "$low",
+        "$onehot",
+        "$onehot0",
+        "$right",
+        "$signed",
+        "$size",
+        "$unsigned",
+    }
+)
+
+
+def validate_rtl_source(rtl: str) -> None:
+    for token in re.findall(
+        r'"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\n]*|\(\*.*?\*\)|`[A-Za-z_][\w]*|(?<![\w$])\$[A-Za-z_][\w]*',
+        rtl,
+        re.S,
+    ):
+        if token.startswith(("/*", "//", "(*")):
+            if re.search(
+                r"translate_(?:off|on)|full_case|parallel_case|blackbox|whitebox", token, re.I
+            ):
+                raise CandidateValidationError("Candidate contains a tool control directive")
+        elif token.startswith("`") and token not in {"`timescale", "`default_nettype"}:
+            raise CandidateValidationError(
+                f"Candidate uses unsupported preprocessor directive {token}"
+            )
+        elif token.startswith("$") and token not in _PURE_SYSTEM_FUNCTIONS:
+            raise CandidateValidationError(
+                f"Candidate uses unsupported system function or task {token}"
+            )
 
 
 @dataclass(frozen=True)
@@ -114,7 +157,9 @@ def validate_candidate(
                 raise CandidateValidationError(
                     f"Candidate RTL symlinks are not allowed: {ref.path}"
                 )
-            actual_hash = sha256_file(resolved)
+            source = resolved.read_bytes()
+            actual_hash = hashlib.sha256(source).hexdigest()
+            validate_rtl_source(source.decode("utf-8"))
         except OSError as exc:
             raise CandidateValidationError(f"Cannot read candidate RTL: {ref.path}") from exc
         if actual_hash != ref.sha256:

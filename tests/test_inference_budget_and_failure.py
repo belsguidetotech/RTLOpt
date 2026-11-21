@@ -163,15 +163,16 @@ def test_designer_persists_failed_call_metadata(monkeypatch, tmp_path: Path):
     (root / "baseline.json").write_text('{"overall_status":"PASS"}', encoding="utf-8")
 
     async def run():
-        await d.generate_verilog(
+        return await d.generate_verilog(
             str(root / "golden.v"),
             str(root / "spec.txt"),
             str(root / "baseline.json"),
             str(root / "experiments"),
         )
 
-    with pytest.raises(InferenceError, match="no text"):
-        asyncio.run(run())
+    response = asyncio.run(run())
+    assert response["status"] == "INFERENCE_FAILED"
+    assert response["error_code"] == "EMPTY_TEXT"
     dirs = list((root / "experiments").iterdir())
     assert len(dirs) == 1
     output = dirs[0]

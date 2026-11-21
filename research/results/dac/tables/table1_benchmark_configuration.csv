@@ -1,5 +1,0 @@
-design_id,top_module,platform,corner,clock_period_ns,physical_endpoint,power_basis
-counter_12,verified_counter_12,sky130hd,tt_025C_1v80,10,post_route,DEFAULT_ACTIVITY_ESTIMATE_NOT_ENERGY
-rtlopt_mac,mac,sky130hd,tt_025C_1v80,20,post_route,DEFAULT_ACTIVITY_ESTIMATE_NOT_ENERGY
-rtlopt_alu64,alu_64bit,sky130hd,tt_025C_1v80,40,post_route,DEFAULT_ACTIVITY_ESTIMATE_NOT_ENERGY
-rtlopt_fsm,fsm,sky130hd,tt_025C_1v80,10,post_route,DEFAULT_ACTIVITY_ESTIMATE_NOT_ENERGY

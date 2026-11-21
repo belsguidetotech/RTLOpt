@@ -1,6 +1,0 @@
-read_verilog -sv "/home/runner/work/RTLOpt/RTLOpt/benchmarks/open_source/rtllm/counter_12/verified_counter_12.v"
-hierarchy -check -top verified_counter_12
-synth -flatten -top verified_counter_12
-check -assert
-write_json "/home/runner/work/_temp/dac-four-baselines/reference/counter_12/generic_netlist.json"
-stat -top verified_counter_12

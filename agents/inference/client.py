@@ -139,6 +139,19 @@ class OpenAICompatibleChat:
             if self.settings.max_price is not None:
                 request_body["provider"]["max_price"] = dict(self.settings.max_price)
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        request_event = {
+            "schema_version": "1.0",
+            "created_at_utc": datetime.now(timezone.utc).isoformat(),
+            "backend": "openai_compatible",
+            "endpoint": self.settings.safe_endpoint,
+            "openrouter_provider_requested": self.settings.openrouter_provider,
+            "model_requested": self.settings.model,
+            "request_sha256": sha256_canonical(request_body),
+            "system_prompt_sha256": sha256_text(system_prompt),
+            "user_prompt_sha256": sha256_text(user_prompt),
+            "max_tokens_requested": max_tokens,
+            "seed_parameter_sent": self.settings.send_seed,
+        }
         started = time.monotonic()
         try:
             result = self.session.post(
@@ -149,7 +162,16 @@ class OpenAICompatibleChat:
                 allow_redirects=False,
             )
         except requests.RequestException as exc:
-            raise InferenceError(f"Inference network request failed: {type(exc).__name__}") from exc
+            code = "TIMEOUT" if isinstance(exc, requests.Timeout) else "TRANSPORT_ERROR"
+            raise InferenceError(
+                f"Inference network request failed: {type(exc).__name__}",
+                code=code,
+                event={
+                    **request_event,
+                    "latency_seconds": round(time.monotonic() - started, 6),
+                    "outcome": code,
+                },
+            ) from exc
         elapsed = time.monotonic() - started
         if result.status_code != 200:
             # Do not leak an untrusted response body: it may contain credentials or RTL.
@@ -204,15 +226,10 @@ class OpenAICompatibleChat:
         ).hostname not in {"openrouter.ai", "www.openrouter.ai"}:
             reported_cost = None
         event = {
-            "schema_version": "1.0",
-            "created_at_utc": datetime.now(timezone.utc).isoformat(),
-            "backend": "openai_compatible",
-            "endpoint": self.settings.safe_endpoint,
-            "openrouter_provider_requested": self.settings.openrouter_provider,
+            **request_event,
             "provider_actual": (
                 payload.get("provider") if isinstance(payload.get("provider"), str) else None
             ),
-            "model_requested": self.settings.model,
             "model_returned": received_model,
             "response_id": payload.get("id") if isinstance(payload.get("id"), str) else None,
             "system_fingerprint": (
@@ -220,12 +237,7 @@ class OpenAICompatibleChat:
                 if isinstance(payload.get("system_fingerprint"), str)
                 else None
             ),
-            "request_sha256": sha256_canonical(request_body),
-            "system_prompt_sha256": sha256_text(system_prompt),
-            "user_prompt_sha256": sha256_text(user_prompt),
             "response_sha256": sha256_text(text) if text else None,
-            "max_tokens_requested": max_tokens,
-            "seed_parameter_sent": self.settings.send_seed,
             "finish_reason": finish,
             "usage": safe_usage,
             "latency_seconds": round(elapsed, 6),

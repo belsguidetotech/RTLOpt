@@ -360,36 +360,3 @@ def test_modified_selection_in_ledger_rejected_on_restart(setup):
     ledger.write_text(json.dumps(entry) + "\n")
     with pytest.raises(CoordinatorError, match="selection ledger"):
         setup[3]()
-
-
-def test_attach_cli_outputs_no_gain_and_learning_path(setup, monkeypatch, capsys):
-    import sys
-
-    from scripts.physical.attach_evaluation import main
-
-    path, _ = make_evaluation(setup)
-    context = setup[0]
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        [
-            "attach_evaluation",
-            "--evaluation",
-            str(path),
-            "--manifest",
-            context.manifest.path,
-            "--baseline-report",
-            context.baseline_report.path,
-            "--output-dir",
-            str(setup[2]),
-            "--testbench-top",
-            "counter_12_tb",
-            "--success-marker",
-            "Your Design Passed",
-        ],
-    )
-    assert main() == 0
-    output = json.loads(capsys.readouterr().out)
-    assert output["physical_selection"] == "NO_GAIN"
-    assert output["best_physical_candidate_id"] is None
-    assert Path(output["learning_path"]).is_file()

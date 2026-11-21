@@ -100,7 +100,7 @@ def _log_ref(raw: dict[str, Any], candidate_root: Path) -> ArtifactRef | None:
 
 def _stage_result(raw: dict[str, Any], evidence: ArtifactRef, candidate_root: Path) -> StageResult:
     status = raw.get("status")
-    if status not in {"PASS", "FAIL", "TIMEOUT", "INCONCLUSIVE", "ERROR", "NOT_RUN"}:
+    if status not in {"PASS", "FAIL", "TIMEOUT", "INCONCLUSIVE", "ERROR", "NOT_RUN", "UNAVAILABLE"}:
         status = "ERROR"
     execution = raw.get("execution") or raw.get("compilation") or {}
     if not isinstance(execution, dict):
@@ -131,6 +131,7 @@ def _formal_result(raw: dict[str, Any], stage: StageResult) -> FormalResult:
         "INCONCLUSIVE": "INCONCLUSIVE",
         "TIMEOUT": "TIMEOUT",
         "NOT_RUN": "NOT_RUN",
+        "UNAVAILABLE": "UNAVAILABLE",
         "ERROR": "ERROR",
     }
     source_status = raw.get("status")
@@ -215,48 +216,73 @@ def _mapped_area(
     )
 
 
+def _compare_metrics(baseline: MetricResult, candidate: MetricResult) -> MetricComparison:
+    if candidate.status != "MEASURED" or baseline.status != "MEASURED":
+        return MetricComparison(
+            status="NOT_MEASURED",
+            baseline=baseline,
+            candidate=candidate,
+            reason="One or both measurements are unavailable",
+        )
+    if candidate.settings_sha256 != baseline.settings_sha256:
+        return MetricComparison(
+            status="NOT_COMPARABLE",
+            baseline=baseline,
+            candidate=candidate,
+            reason="Measurement settings or tool versions differ",
+        )
+    assert candidate.value is not None and baseline.value is not None
+    change = candidate.value - baseline.value
+    return MetricComparison(
+        status="COMPARABLE",
+        baseline=baseline,
+        candidate=candidate,
+        absolute_change=change,
+        relative_change_pct=100 * change / baseline.value if baseline.value else None,
+    )
+
+
+def _generic_cell_count(raw: dict[str, Any], evidence: ArtifactRef) -> MetricResult:
+    stats = raw.get("generic_synthesis_stats") or {}
+    value = stats.get("total_cells")
+    if (
+        raw.get("status") != "PASS"
+        or type(value) is not int
+        or value < 0
+        or not raw.get("tool_version")
+        or raw.get("synthesis_kind") != "generic"
+    ):
+        return MetricResult(status="NOT_MEASURED", unit="cells")
+    settings = {
+        name: raw.get(name) for name in ("tool", "tool_version", "top_module", "synthesis_kind")
+    }
+    return MetricResult(
+        status="MEASURED",
+        value=value,
+        unit="cells",
+        endpoint="generic",
+        method="Yosys flattened generic synthesis",
+        settings_sha256=hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest(),
+        evidence=evidence,
+    )
+
+
 def _mapping_comparison(
     request: EvaluationRequest, candidate_report: dict[str, Any], evidence: ArtifactRef
 ) -> tuple[dict[str, MetricResult], PPAComparison | None]:
     """Compare mapped cell area only when method, library and tool version match."""
     candidate_metric = _mapped_area(candidate_report, request, evidence)
-    candidate_metrics = {"mapped_standard_cell_area_um2": candidate_metric}
+    key = "mapped_standard_cell_area_um2"
+    candidate_metrics = {key: candidate_metric}
+    ref = request.design_context.baseline_report
     try:
-        baseline = BaselineReport.model_validate_json(
-            Path(request.design_context.baseline_report.path).read_text(encoding="utf-8")
-        )
+        baseline = BaselineReport.model_validate_json(Path(ref.path).read_bytes())
     except (OSError, ValueError):
         return candidate_metrics, None
-    baseline_metric = _mapped_area(
-        baseline.technology_mapping, request, request.design_context.baseline_report
+    baseline_metric = _mapped_area(baseline.technology_mapping, request, ref)
+    return candidate_metrics, PPAComparison(
+        metrics={key: _compare_metrics(baseline_metric, candidate_metric)}
     )
-    if candidate_metric.status != "MEASURED" or baseline_metric.status != "MEASURED":
-        comparison = MetricComparison(
-            status="NOT_MEASURED",
-            baseline=baseline_metric,
-            candidate=candidate_metric,
-            reason="One or both mapped area measurements are unavailable",
-        )
-    elif candidate_metric.settings_sha256 != baseline_metric.settings_sha256:
-        comparison = MetricComparison(
-            status="NOT_COMPARABLE",
-            baseline=baseline_metric,
-            candidate=candidate_metric,
-            reason="Technology library, Yosys version, or mapping settings differ",
-        )
-    else:
-        assert candidate_metric.value is not None and baseline_metric.value is not None
-        change = candidate_metric.value - baseline_metric.value
-        comparison = MetricComparison(
-            status="COMPARABLE",
-            baseline=baseline_metric,
-            candidate=candidate_metric,
-            absolute_change=change,
-            relative_change_pct=(
-                100 * change / baseline_metric.value if baseline_metric.value else None
-            ),
-        )
-    return candidate_metrics, PPAComparison(metrics={"mapped_standard_cell_area_um2": comparison})
 
 
 def _verdict(
@@ -348,6 +374,7 @@ class EvaluationEngine:
         formal = FormalResult(status="NOT_RUN")
         metrics = _empty_metrics()
         comparison: PPAComparison | None = None
+        generic_cells: MetricComparison | None = None
         evidence: list[ArtifactRef] = []
         report_dir: Path | None = None
         try:
@@ -403,6 +430,20 @@ class EvaluationEngine:
                 request.policy.stage_timeouts_seconds.get(name, DEFAULT_TIMEOUTS.get(name, 120)),
                 remaining,
             )
+
+            if (
+                request.policy.synthesize_after_unproved
+                and formal.status != "PROVED"
+                and name
+                in {
+                    "technology_mapping",
+                    "physical_ppa",
+                }
+            ):
+                stages[name] = StageResult(
+                    status="NOT_RUN", reason="Candidate is not formally proved"
+                )
+                continue
 
             if name == "physical_ppa":
                 supplied = (
@@ -516,6 +557,18 @@ class EvaluationEngine:
                     stages[name] = result.model_copy(update={"status": normalized})
                 else:
                     stages[name] = result
+                if name == "generic_synthesis":
+                    ref = request.design_context.baseline_report
+                    try:
+                        baseline_raw = BaselineReport.model_validate_json(
+                            Path(ref.path).read_bytes()
+                        ).generic_synthesis
+                    except (OSError, ValueError):
+                        baseline_raw = {}
+                    generic_cells = _compare_metrics(
+                        _generic_cell_count(baseline_raw, ref),
+                        _generic_cell_count(raw, raw_ref),
+                    )
                 if name == "technology_mapping":
                     mapped_metrics, comparison = _mapping_comparison(request, raw, raw_ref)
                     metrics.update(mapped_metrics)
@@ -524,13 +577,26 @@ class EvaluationEngine:
                 if name == "formal_equivalence":
                     formal = FormalResult(status="ERROR", reason=str(exc))
 
-            if stages[name].status != "PASS" and request.policy.stop_on_first_failure:
+            if (
+                stages[name].status != "PASS"
+                and request.policy.stop_on_first_failure
+                and not (name == "formal_equivalence" and request.policy.synthesize_after_unproved)
+            ):
                 stop_after = name
                 reason = f"Evaluation stopped after {name}: {stages[name].status}"
 
         status = _verdict(request, stages, formal, comparison)
         result = self._result(
-            request, now, status, stages, formal, metrics, comparison, evidence, reason
+            request,
+            now,
+            status,
+            stages,
+            formal,
+            metrics,
+            comparison,
+            evidence,
+            reason,
+            generic_cells,
         )
         report_path = report_dir / "evaluation.json"
         _write_json(report_path, result.model_dump(mode="json"))
@@ -547,6 +613,7 @@ class EvaluationEngine:
         comparison: PPAComparison | None,
         evidence: list[ArtifactRef],
         reason: str | None,
+        generic_cells: MetricComparison | None = None,
     ) -> EvaluationResult:
         return EvaluationResult(
             request=request,
@@ -561,6 +628,7 @@ class EvaluationEngine:
             formal_equivalence=formal,
             metrics=metrics,
             ppa_comparison=comparison,
+            generic_cell_count=generic_cells,
             evidence=tuple(evidence),
             reason=reason,
         )

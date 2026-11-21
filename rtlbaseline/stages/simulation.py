@@ -1,10 +1,13 @@
 """Compile and run self-checking RTL benchmark testbenches."""
 
 import re
+import time
 from pathlib import Path
 
 from rtlbaseline.backends.base import get_tool_version, run_tool, sha256_file
 from rtlbaseline.config import DesignConfig
+
+FAILURE_MARKERS = ("========Failed========",)
 
 
 def _simulator_output(log_file: str) -> str:
@@ -25,7 +28,7 @@ def simulate_rtl(
     testbench_top: str,
     success_marker: str,
     log_dir: str | Path,
-    failure_markers: tuple[str, ...] = ("===========Failed===========",),
+    failure_markers: tuple[str, ...] = FAILURE_MARKERS,
     timeout: float = 120,
     working_dir: str | Path | None = None,
 ) -> dict:
@@ -65,6 +68,7 @@ def simulate_rtl(
         str(testbench),
     ]
 
+    start = time.monotonic()
     compiled = run_tool(
         compile_command,
         cwd=workdir,
@@ -86,6 +90,7 @@ def simulate_rtl(
         },
         "compilation": compiled.to_dict(),
         "execution": None,
+        "success_marker": success_marker,
         "success_marker_found": False,
         "failure_markers_found": [],
     }
@@ -93,12 +98,17 @@ def simulate_rtl(
     if compiled.status != "PASS":
         return report
 
+    remaining = timeout - (time.monotonic() - start)
+    if remaining <= 0:
+        report.update(status="TIMEOUT", reason="Compilation exhausted the simulation budget")
+        return report
+
     executed = run_tool(
         ["vvp", str(executable)],
         cwd=workdir,
         log_dir=output_dir,
         name="simulation_run",
-        timeout=timeout,
+        timeout=remaining,
     )
 
     output = _simulator_output(executed.log_file)

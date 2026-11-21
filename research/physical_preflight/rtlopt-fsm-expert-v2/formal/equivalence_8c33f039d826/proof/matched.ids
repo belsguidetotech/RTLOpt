@@ -1,9 +1,0 @@
-# [*] gold-match *
-fsm clk clk
-fsm data_in data_in
-fsm data_out data_out
-fsm done done
-fsm next_state next_state
-fsm rst_n rst_n
-fsm start start
-fsm state state

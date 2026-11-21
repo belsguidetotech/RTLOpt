@@ -6,15 +6,19 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable
+from uuid import uuid4
 
 from agents.candidate_handoff import EVALUATABLE_STATUSES, build_evaluation_request
-from agents.context import sha256_file
+from agents.context import artifact_ref, sha256_file
 from agents.learning_engine import LearningEngine
 from agents.physical_selection import classify_physical_evaluation, pareto_front
-from agents.rtl_novelty import find_cosmetic_duplicate
+from agents.rtl_novelty import cosmetic_fingerprint, find_cosmetic_duplicate
 from agents.schemas import (
+    ArtifactRef,
+    CampaignEvent,
     CandidateProposal,
     DesignContext,
     EvaluationPolicy,
@@ -62,6 +66,7 @@ class RTLOptCoordinator:
         novelty_guard: bool = False,
         continue_after_inference_failure: bool = False,
         inference_policy_sha256: str | None = None,
+        experiment_sha256: str | None = None,
     ) -> None:
         if not 1 <= max_iterations <= 100:
             raise ValueError("max_iterations must be between 1 and 100")
@@ -86,6 +91,8 @@ class RTLOptCoordinator:
         self.continue_after_inference_failure = continue_after_inference_failure
         liberty_hash = sha256_file(Path(liberty)) if liberty is not None else None
         campaign_settings = {
+            "runtime": "rtlrecipe.coordinator.v2",
+            "experiment_sha256": experiment_sha256,
             "design_context": context.model_dump(mode="json"),
             "policy": policy.model_dump(mode="json"),
             "testbench_top": testbench_top,
@@ -102,6 +109,8 @@ class RTLOptCoordinator:
         ).hexdigest()
         self._seen_candidate_hashes: set[str] = set()
         self._iterations_run = 0
+        self._experiment_sha256 = experiment_sha256
+        self.events: list[dict[str, Any]] = []
         self._physical_attachments: dict[str, dict[str, Any]] = {}
         self._physical_entries: list[dict[str, Any]] = []
         ledger = self.output_dir / f"{self.campaign_id}.jsonl"
@@ -110,6 +119,8 @@ class RTLOptCoordinator:
         if ledger.is_file():
             for line in ledger.read_text(encoding="utf-8").splitlines():
                 entry = json.loads(line)
+                CampaignEvent.model_validate(entry)
+                self.events.append(entry)
                 if (
                     entry.get("campaign_id") != self.campaign_id
                     or entry.get("campaign_signature") != self._campaign_signature
@@ -119,6 +130,8 @@ class RTLOptCoordinator:
                     self._iterations_run += 1
                 elif entry.get("event") == "COMPLETED":
                     self._seen_candidate_hashes.add(entry["candidate_sha256"])
+                    if experiment_sha256 is not None:
+                        self.read_outcome(entry)
                 elif entry.get("event") == "PHYSICAL_EVALUATION_ATTACHED":
                     evaluation_id = entry.get("evaluation_id")
                     if (
@@ -179,6 +192,11 @@ class RTLOptCoordinator:
                         )
                     self._physical_attachments[evaluation_id] = entry
                     self._physical_entries.append(entry)
+                elif (
+                    entry.get("event") in {"DECISION", "INTERRUPTED"}
+                    and experiment_sha256 is not None
+                ):
+                    continue
                 elif entry.get("event") == "INFERENCE_FAILED":
                     failure_path, failure = self._load_inference_failure(entry.get("attempt_id"))
                     if (
@@ -225,23 +243,97 @@ class RTLOptCoordinator:
             raise CoordinatorError("Designer inference evidence mismatch")
         return path, failure
 
+    @property
+    def attempts_started(self) -> int:
+        return self._iterations_run
+
+    @staticmethod
+    def read_outcome(entry: dict[str, Any]) -> IterationOutcome:
+        """Read a completed attempt using the integrity references in the ledger."""
+        refs = entry["artifacts"]
+        parsed = {}
+        schemas = {
+            "proposal": CandidateProposal,
+            "evaluation": EvaluationResult,
+            "learning": LearningRecord,
+        }
+        for name, raw in refs.items():
+            ref = ArtifactRef.model_validate(raw)
+            path = Path(ref.path)
+            if path.is_symlink() or sha256_file(path) != ref.sha256:
+                raise CoordinatorError(f"Changed {name} evidence: {path}")
+            if name in schemas:
+                parsed[name] = schemas[name].model_validate_json(path.read_bytes())
+        return IterationOutcome(
+            parsed["proposal"],
+            parsed.get("evaluation"),
+            parsed.get("learning"),
+            entry["disposition"],
+            entry.get("reason"),
+        )
+
+    def record_interrupted_attempt(self) -> None:
+        if self.events and self.events[-1]["event"] == "STARTED":
+            self._append_event(
+                {
+                    "event": "INTERRUPTED",
+                    "attempt_id": self.events[-1]["attempt_id"],
+                    "reason": "Previously started attempt consumed its slot without a completed receipt",
+                }
+            )
+
+    def record_decision(self, *, reason: str, candidates: tuple[str, ...]) -> None:
+        self._append_event({"event": "DECISION", "reason": reason, "candidates": candidates})
+
     def _append_event(self, entry: dict[str, Any]) -> None:
         """Append one audit entry without altering any prev campaign record."""
         self.output_dir.mkdir(parents=True, exist_ok=True)
         ledger = self.output_dir / f"{self.campaign_id}.jsonl"
         entry = {
+            "schema_version": "rtlrecipe.event.v1",
             "campaign_id": self.campaign_id,
             "campaign_signature": self._campaign_signature,
             "iteration": self._iterations_run,
+            "created_at_utc": datetime.now(timezone.utc).isoformat(),
             **entry,
         }
+        CampaignEvent.model_validate(entry)
         with ledger.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(entry, sort_keys=True) + "\n")
+        self.events.append(entry)
 
     def _record(self, outcome: IterationOutcome) -> None:
         """Record a completed attempt; started already consumed its budget."""
+        artifacts = {}
+        if self._experiment_sha256 is not None:
+            attempt = self.output_dir / outcome.proposal.candidate_id
+            paths = {"proposal": attempt / "proposal.json", "candidate": attempt / "candidate.v"}
+            if outcome.evaluation is not None:
+                evaluation_id = outcome.evaluation.evaluation_id
+                evaluation = attempt / "evaluations" / evaluation_id / "evaluation.json"
+                if evaluation.is_file():
+                    paths["evaluation"] = evaluation
+                if outcome.learning is not None:
+                    learning = attempt / "learning" / evaluation_id
+                    paths.update(
+                        learning=learning / "learning.json", summary=learning / "summary.md"
+                    )
+            for name in (
+                "model_response.txt",
+                "repair_response.txt",
+                "inference_calls.json",
+                "run_metadata.json",
+            ):
+                if (attempt / name).is_file():
+                    paths[name] = attempt / name
+            artifacts = {
+                "artifacts": {
+                    name: artifact_ref(path).model_dump(mode="json") for name, path in paths.items()
+                }
+            }
         self._append_event(
             {
+                **artifacts,
                 "event": "COMPLETED",
                 "candidate_id": outcome.proposal.candidate_id,
                 "candidate_sha256": outcome.proposal.candidate_sha256,
@@ -429,11 +521,13 @@ class RTLOptCoordinator:
         feedback_digest = (
             hashlib.sha256(feedback.encode("utf-8")).hexdigest() if feedback is not None else None
         )
+        reservation = {"attempt_id": uuid4().hex[:12]} if self._experiment_sha256 else {}
         # Record the exact feedback fingerprint before inference. Never store
         # source RTL, prompts, secrets, or feedback text in the campaign ledger.
         self._append_event(
             {
                 "event": "STARTED",
+                **reservation,
                 "learner_feedback_sha256": feedback_digest,
                 "feedback_mode": getattr(self, "_research_feedback_mode", None),
             }
@@ -446,7 +540,10 @@ class RTLOptCoordinator:
             report_path=self.context.baseline_report.path,
             output_dir=str(self.output_dir),
             learner_feedback=feedback,
+            **reservation,
         )
+        if reservation and generated.get("candidate_id") != reservation["attempt_id"]:
+            raise CoordinatorError("Designer response differs from reserved attempt ID")
         if isinstance(generated, dict) and generated.get("status") == "INFERENCE_FAILED":
             path, failure = self._load_inference_failure(generated.get("candidate_id"))
             if any(failure[k] != generated.get(k) for k in ("error_code", "stage")):
@@ -481,7 +578,19 @@ class RTLOptCoordinator:
             outcome = IterationOutcome(proposal, None, None, "SKIPPED", proposal.status)
             self._record(outcome)
             return outcome
-        if getattr(self, "novelty_guard", False):
+        if self.novelty_guard:
+            candidate_path = proposal_path.parent / "candidate.v"
+            golden_path = Path(self.context.golden_rtl_files[0].path)
+            if candidate_path.is_symlink():
+                raise CoordinatorError("Candidate symlinks are forbidden")
+            if cosmetic_fingerprint(candidate_path.read_text()) == cosmetic_fingerprint(
+                golden_path.read_text()
+            ):
+                outcome = IterationOutcome(
+                    proposal, None, None, "REPEATED", "LIKELY_COSMETIC_DUPLICATE_OF:GOLDEN"
+                )
+                self._record(outcome)
+                return outcome
             prior = find_cosmetic_duplicate(
                 proposal_path.parent / "candidate.v",
                 output_dir=self.output_dir,
@@ -555,8 +664,13 @@ class RTLOptCoordinator:
             )
             if comparison.status == "COMPARABLE" and comparison.absolute_change is not None
         }
+        cells = evaluation.generic_cell_count
+        expected_cell_change = (
+            cells.absolute_change if cells is not None and cells.status == "COMPARABLE" else None
+        )
         if (
-            learning.evaluation_status != evaluation.overall_status
+            learning.generic_cell_count_change != expected_cell_change
+            or learning.evaluation_status != evaluation.overall_status
             or learning.formal_status != evaluation.formal_equivalence.status
             or learning.stage_statuses
             != {name: stage.status for name, stage in evaluation.stages.items()}
@@ -586,6 +700,9 @@ class RTLOptCoordinator:
         post_evaluation: Callable[[IterationOutcome], Awaitable[str]] | None = None,
         feedback_mode: str = "auto",
         feedback_transform: Callable[[IterationOutcome, str, bool], Awaitable[str]] | None = None,
+        stop_when: Callable[[IterationOutcome], bool] | None = None,
+        resume: bool = False,
+        stop_after_feedback: Callable[[], bool] | None = None,
     ) -> list[IterationOutcome]:
         """Bounded run with explicit evidence visibility for DAC ablations.
 
@@ -600,7 +717,7 @@ class RTLOptCoordinator:
             if feedback_mode == "auto"
             else feedback_mode
         )
-        if mode in {"none", "local"} and initial_feedback is not None:
+        if mode in {"none", "local"} and initial_feedback is not None and not resume:
             raise CoordinatorError("A blinded arm cannot start with prior feedback")
         if mode == "local_seeded" and not initial_feedback:
             raise CoordinatorError(
@@ -617,6 +734,8 @@ class RTLOptCoordinator:
                 designer=designer, evaluator=evaluator, learner=learner, feedback=feedback
             )
             outcomes.append(outcome)
+            if stop_when is not None and stop_when(outcome):
+                break
             if outcome.disposition == "INFERENCE_FAILED":
                 if self.continue_after_inference_failure:
                     continue
@@ -637,7 +756,7 @@ class RTLOptCoordinator:
             evaluation = outcome.evaluation
             local_verified = (
                 evaluation is not None
-                and evaluation.overall_status == "VERIFIED"
+                and evaluation.overall_status in {"VERIFIED", "ELIGIBLE"}
                 and evaluation.formal_equivalence.status == "PROVED"
                 and all(
                     evaluation.stages.get(name) is not None
@@ -684,4 +803,6 @@ class RTLOptCoordinator:
                 )
                 if not isinstance(feedback, str) or not 0 < len(feedback) <= 2048:
                     raise CoordinatorError("Feedback transform returned invalid feedback")
+            if stop_after_feedback is not None and stop_after_feedback():
+                break
         return outcomes
