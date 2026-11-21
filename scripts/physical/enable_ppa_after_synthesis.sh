@@ -31,6 +31,12 @@ if [[ ! -f scripts/physical/ppa_tool_registry.py ]]; then
 fi
 
 python_executable="${PYTHON:-python3}"
+# Validate recorded executable identities; never guess a tool path during a scheduled run.
+"$python_executable" - <<'PYTOOL'
+from scripts.physical.ppa_tool_registry import DEFAULT_RECORD, load_verified
+
+load_verified(DEFAULT_RECORD)
+PYTOOL
 config_dir="$HOME/.config/rtlrecipe"
 args_file="$config_dir/ppa-after-synthesis.args"
 mkdir -p "$config_dir"
