@@ -108,8 +108,7 @@ def scan(results_root: Path, plan: dict[str, Any]) -> list[Eligible]:
         if result.get("formal_equivalence", {}).get("status") != "PROVED":
             continue
         if not all(
-            result.get("stages", {}).get(name, {}).get("status") == "PASS"
-            for name in GATES
+            result.get("stages", {}).get(name, {}).get("status") == "PASS" for name in GATES
         ):
             continue
         request = result.get("request", {})
@@ -125,30 +124,46 @@ def scan(results_root: Path, plan: dict[str, Any]) -> list[Eligible]:
         seen.add(pair)
         found.append(
             Eligible(
-                design_key, attempt.name, attempt.parent, candidate, path,
-                digest(path), manifest, pins, options["testbench_top"],
+                design_key,
+                attempt.name,
+                attempt.parent,
+                candidate,
+                path,
+                digest(path),
+                manifest,
+                pins,
+                options["testbench_top"],
                 options["success_marker"],
             )
         )
     return found
 
 
-def _run(args: list[str], *, cwd: Path, log: Path, timeout: int,
-         environment: dict[str, str] | None = None) -> None:
+def _run(
+    args: list[str],
+    *,
+    cwd: Path,
+    log: Path,
+    timeout: int,
+    environment: dict[str, str] | None = None,
+) -> None:
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("x", encoding="utf-8") as handle:
         handle.write("argv=" + json.dumps(args) + "\n")
         handle.flush()
         subprocess.run(
-            args, cwd=cwd, stdout=handle, stderr=subprocess.STDOUT,
-            check=True, timeout=timeout, env=environment,
+            args,
+            cwd=cwd,
+            stdout=handle,
+            stderr=subprocess.STDOUT,
+            check=True,
+            timeout=timeout,
+            env=environment,
         )
 
 
 def _git_rev(path: Path) -> str:
-    return subprocess.check_output(
-        ["git", "-C", str(path), "rev-parse", "HEAD"], text=True
-    ).strip()
+    return subprocess.check_output(["git", "-C", str(path), "rev-parse", "HEAD"], text=True).strip()
 
 
 def tool_receipt(*, backend: str = "native") -> dict[str, dict[str, str]]:
@@ -212,27 +227,36 @@ def _install_synth_helper(flow: Path) -> Path:
     # variant with the exact same normalizer, recording both hashes.
     synth = flow / "rtlrecipe_local_synth_compat.tcl"
     synth.write_text(
-        'source $::env(SCRIPTS_DIR)/synth.tcl\n'
-        f'puts [exec -- $::env(PYTHON_EXE) {{{normalizer}}} '
-        '$::env(RESULTS_DIR)/1_2_yosys.v]\n',
+        "source $::env(SCRIPTS_DIR)/synth.tcl\n"
+        f"puts [exec -- $::env(PYTHON_EXE) {{{normalizer}}} "
+        "$::env(RESULTS_DIR)/1_2_yosys.v]\n",
         encoding="utf-8",
     )
     return synth
 
 
-def evaluate(item: Eligible, *, orfs_checkout: Path, output_root: Path,
-             timeout: int, threads: int, backend: str = "native") -> Path:
+def evaluate(
+    item: Eligible,
+    *,
+    orfs_checkout: Path,
+    output_root: Path,
+    timeout: int,
+    threads: int,
+    backend: str = "native",
+) -> Path:
     """Run independent verification, matched ORFS implementations, raw comparison."""
     from rtlbaseline.backends.openroad import parse_openroad_artifact
     from rtlbaseline.backends.orfs_pair import _metric_values, _pins, prepare_pair
     from rtlbaseline.backends.physical_profiles import COMBINATIONAL_IO, get_profile, metrics_for
     from scripts.physical.combinational_cts import install as install_cts
     from scripts.physical.verify_candidate import validate_design_contract, verify_candidate
+
     receipt = output_root / item.design_key / item.candidate_id / "local_ppa.json"
     if receipt.is_file():
         previous = json.loads(receipt.read_text())
-        if (previous.get("evaluation_sha256") != item.evaluation_sha256
-                or previous.get("candidate_sha256") != digest(item.candidate)):
+        if previous.get("evaluation_sha256") != item.evaluation_sha256 or previous.get(
+            "candidate_sha256"
+        ) != digest(item.candidate):
             raise ValueError(f"Existing physical result has conflicting inputs: {receipt}")
         print(f"SKIP completed: {item.design_key}/{item.candidate_id}", flush=True)
         return receipt
@@ -256,26 +280,32 @@ def evaluate(item: Eligible, *, orfs_checkout: Path, output_root: Path,
 
     job_root = receipt.parent
     if job_root.exists():
-        raise FileExistsError(
-            f"Incomplete PPA work directory, inspect before resuming: {job_root}"
-        )
+        raise FileExistsError(f"Incomplete PPA work directory, inspect before resuming: {job_root}")
     job_root.mkdir(parents=True, exist_ok=False)
     evidence = job_root / "physical-evidence"
     evidence.mkdir()
     with item.pins.open("rb") as handle:
         pinned = tomllib.load(handle)
-    contract = validate_design_contract(
-        REPO, manifest_path=item.manifest, pins_file=item.pins
-    )
+    contract = validate_design_contract(REPO, manifest_path=item.manifest, pins_file=item.pins)
     if contract["design_id"] != pinned["design"]["id"]:
         raise ValueError("Manifest and ORFS design identities disagree")
     if _git_rev(orfs_checkout) != pinned["source"]["commit"]:
         raise ValueError("Local ORFS source revision differs from pinned commit")
 
     _run(
-        ["git", "-C", str(orfs_checkout), "worktree", "add", "--detach",
-         str(job_root / "OpenROAD-flow-scripts"), pinned["source"]["commit"]],
-        cwd=REPO, log=job_root / "git_worktree.log", timeout=timeout
+        [
+            "git",
+            "-C",
+            str(orfs_checkout),
+            "worktree",
+            "add",
+            "--detach",
+            str(job_root / "OpenROAD-flow-scripts"),
+            pinned["source"]["commit"],
+        ],
+        cwd=REPO,
+        log=job_root / "git_worktree.log",
+        timeout=timeout,
     )
     flow = job_root / "OpenROAD-flow-scripts" / "flow"
     # Check actual Liberty and pinned physical contracts before running tools.
@@ -297,25 +327,23 @@ def evaluate(item: Eligible, *, orfs_checkout: Path, output_root: Path,
         raise ValueError("Original verified evaluation changed during execution")
 
     if profile == COMBINATIONAL_IO:
-        install_cts(
-            pins=item.pins, flow=flow,
-            evidence=evidence / "cts-compat.json"
-        )
+        install_cts(pins=item.pins, flow=flow, evidence=evidence / "cts-compat.json")
         shutil.copyfile(flow / "scripts/cts.tcl", evidence / "cts-stage.tcl")
 
     if backend == "docker":
         image = pins["container"]["image"]
-        _run(["docker", "pull", image], cwd=REPO,
-             log=job_root / "docker_pull.log", timeout=timeout)
+        _run(["docker", "pull", image], cwd=REPO, log=job_root / "docker_pull.log", timeout=timeout)
         # Never substitute the mutable latest tag for a pinned digest.
         repo_digests = subprocess.check_output(
             ["docker", "image", "inspect", "--format", "{{json .RepoDigests}}", image],
-            text=True, timeout=120,
+            text=True,
+            timeout=120,
         )
         if image not in json.loads(repo_digests):
             raise ValueError("Container image was not resolved to the pinned digest")
         staging = prepare_pair(
-            repo_root=REPO, flow_dir=flow,
+            repo_root=REPO,
+            flow_dir=flow,
             candidate=item.candidate.relative_to(REPO),
             verification_path=evidence / "verification" / "verification.json",
             output_path=evidence / "inputs.json",
@@ -359,24 +387,40 @@ def evaluate(item: Eligible, *, orfs_checkout: Path, output_root: Path,
     for label, nick in staging["design_nicknames"].items():
         config = flow / "designs" / pins["physical"]["platform"] / nick / "config.mk"
         if backend == "docker":
-            args = ["bash", "util/docker_shell", "make",
-                    f"DESIGN_CONFIG=/work/designs/{pins['physical']['platform']}/{nick}/config.mk",
-                    "SYNTH_SCRIPT=/work/rtlrecipe_synth_compat.tcl"]
+            args = [
+                "bash",
+                "util/docker_shell",
+                "make",
+                f"DESIGN_CONFIG=/work/designs/{pins['physical']['platform']}/{nick}/config.mk",
+                "SYNTH_SCRIPT=/work/rtlrecipe_synth_compat.tcl",
+            ]
             if profile == COMBINATIONAL_IO:
                 args.append("SCRIPTS_DIR=/work/scripts")
             runtime = {**os.environ, "OR_IMAGE": pins["container"]["image"]}
         else:
-            args = ["make", f"-j{threads}", f"DESIGN_CONFIG={config}",
-                    f"SYNTH_SCRIPT={synth}", f"PYTHON_EXE={sys.executable}"]
+            args = [
+                "make",
+                f"-j{threads}",
+                f"DESIGN_CONFIG={config}",
+                f"SYNTH_SCRIPT={synth}",
+                f"PYTHON_EXE={sys.executable}",
+            ]
             if profile == COMBINATIONAL_IO:
                 args.append(f"SCRIPTS_DIR={flow / 'scripts'}")
             runtime = None
-        _run(args, cwd=flow, log=job_root / f"{label}.stdout.log",
-             timeout=timeout, environment=runtime)
+        _run(
+            args,
+            cwd=flow,
+            log=job_root / f"{label}.stdout.log",
+            timeout=timeout,
+            environment=runtime,
+        )
     metrics = metrics_for(profile)
     parsed = {
         label: parse_openroad_artifact(
-            flow, top_module=pins["design"]["top_module"], design_nickname=nick,
+            flow,
+            top_module=pins["design"]["top_module"],
+            design_nickname=nick,
             platform=pins["physical"]["platform"],
             flow_variant=pins["physical"]["flow_variant"],
             physical_profile=profile,
@@ -403,13 +447,14 @@ def evaluate(item: Eligible, *, orfs_checkout: Path, output_root: Path,
         )
         comparison = {
             name: {
-                "baseline": before[name], "candidate": after[name],
+                "baseline": before[name],
+                "candidate": after[name],
                 "absolute_change": after[name] - before[name],
                 "relative_change_pct": (
-                    100 * (after[name] - before[name]) / before[name]
-                    if before[name] else None
+                    100 * (after[name] - before[name]) / before[name] if before[name] else None
                 ),
-                "unit": definition[0], "endpoint": definition[1],
+                "unit": definition[0],
+                "endpoint": definition[1],
                 "method": definition[2],
             }
             for name, definition in metrics.items()
@@ -438,9 +483,11 @@ def main() -> int:
     parser.add_argument("--results-root", type=Path, help="Original same-machine experiment root")
     parser.add_argument("--imported-root", type=Path, help="Hash-verified local candidate imports")
     parser.add_argument(
-        "--source-repo", type=Path, default=REPO,
+        "--source-repo",
+        type=Path,
+        default=REPO,
         help="Repository containing the immutable original trials and candidates; "
-             "may differ from the PPA runner worktree",
+        "may differ from the PPA runner worktree",
     )
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--orfs-checkout", type=Path)
@@ -477,6 +524,7 @@ def main() -> int:
     plan = _read_settings(args.config)
     if args.doctor:
         from rtlbaseline.backends.orfs_pair import _pins
+
         if args.orfs_checkout is None:
             parser.error("--doctor requires --orfs-checkout")
         checkout = args.orfs_checkout.resolve(strict=True)
@@ -487,6 +535,7 @@ def main() -> int:
         print("LOCAL_ORFS_PREFLIGHT_PASS", json.dumps(versions, sort_keys=True))
         return 0
     from scripts.physical.ppa_exchange import imported_candidates
+
     while True:
         eligible = []
         if args.results_root is not None:
@@ -503,7 +552,8 @@ def main() -> int:
                     continue
                 try:
                     evaluate(
-                        item, orfs_checkout=args.orfs_checkout.resolve(strict=True),
+                        item,
+                        orfs_checkout=args.orfs_checkout.resolve(strict=True),
                         output_root=args.output_root.resolve(),
                         timeout=args.timeout_seconds,
                         threads=args.threads,

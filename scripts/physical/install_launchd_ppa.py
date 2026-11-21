@@ -3,6 +3,7 @@
 Never starts or stops a service on the user's behalf. Installs only a plist;
 explicit `launchctl bootstrap` is required. No GitHub Actions or system root.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -15,8 +16,9 @@ from pathlib import Path
 LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]+\Z")
 
 
-def create_plist(*, repo: Path, args_file: Path, python: Path,
-                 interval: int, label: str, destination: Path) -> Path:
+def create_plist(
+    *, repo: Path, args_file: Path, python: Path, interval: int, label: str, destination: Path
+) -> Path:
     repo = repo.resolve(strict=True)
     args_file = args_file.resolve(strict=True)
     python = python.resolve(strict=True)
@@ -34,8 +36,12 @@ def create_plist(*, repo: Path, args_file: Path, python: Path,
     destination.parent.mkdir(parents=True, exist_ok=True)
     data = {
         "Label": label,
-        "ProgramArguments": [str(python), "-m", "scripts.physical.ppa_auto_pipeline",
-                             "@" + str(args_file)],
+        "ProgramArguments": [
+            str(python),
+            "-m",
+            "scripts.physical.ppa_auto_pipeline",
+            "@" + str(args_file),
+        ],
         "WorkingDirectory": str(repo),
         "RunAtLoad": True,
         "StartInterval": interval,
@@ -58,8 +64,14 @@ def main() -> int:
     parser.add_argument("--label", default="org.rtlrecipe.local-ppa")
     args = parser.parse_args()
     target = Path.home() / "Library" / "LaunchAgents" / (args.label + ".plist")
-    create_plist(repo=args.repo, args_file=args.args_file, python=args.python,
-                 interval=args.interval, label=args.label, destination=target)
+    create_plist(
+        repo=args.repo,
+        args_file=args.args_file,
+        python=args.python,
+        interval=args.interval,
+        label=args.label,
+        destination=target,
+    )
     print(f"Created {target}")
     print(f"Enable explicitly: launchctl bootstrap gui/{os.getuid()} {target}")
     print(f"Status: launchctl print gui/{os.getuid()}/{args.label}")

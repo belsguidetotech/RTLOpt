@@ -3,6 +3,7 @@
 The sidecar requires no GitHub Actions, and never records an Academy promotion.
 A future trusted local-provenance replayer is required for Coordinator attachment.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -28,31 +29,54 @@ def _command(args: list[str], *, log_label: str) -> None:
     subprocess.run(args, check=True, timeout=1800)
 
 
-def sync_cluster(*, host: str, remote_runner: str, remote_repo: str,
-                 remote_python: str, remote_plan: str, remote_results: list[str],
-                 remote_outbox: str, local_inbox: Path) -> None:
+def sync_cluster(
+    *,
+    host: str,
+    remote_runner: str,
+    remote_repo: str,
+    remote_python: str,
+    remote_plan: str,
+    remote_results: list[str],
+    remote_outbox: str,
+    local_inbox: Path,
+) -> None:
     """Trigger lightweight proof export on cluster, download complete receipts."""
     if not HOST.fullmatch(host):
         raise ValueError("Unsafe SSH host/alias")
     if not remote_results:
         raise ValueError("At least one cluster results root is required")
     for root in remote_results:
-        argv = [remote_python, "-m", "scripts.physical.ppa_exchange", "export",
-                "--source-repo", remote_repo,
-                "--results-root", root, "--config", remote_plan,
-                "--outbox", remote_outbox]
+        argv = [
+            remote_python,
+            "-m",
+            "scripts.physical.ppa_exchange",
+            "export",
+            "--source-repo",
+            remote_repo,
+            "--results-root",
+            root,
+            "--config",
+            remote_plan,
+            "--outbox",
+            remote_outbox,
+        ]
         script = "cd " + shlex.quote(remote_runner) + " && " + " ".join(map(shlex.quote, argv))
-        _command(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20",
-                  host, script], log_label=f"EXPORT cluster results {root}")
+        _command(
+            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", host, script],
+            log_label=f"EXPORT cluster results {root}",
+        )
     local_inbox.mkdir(parents=True, exist_ok=True)
     # Transport only non-executable evidence files; copying does not trust their claims.
     remote = f"{host}:{remote_outbox.rstrip('/')}/"
-    _command(["rsync", "-az", "--delay-updates", "--partial", "--",
-              remote, str(local_inbox) + "/"], log_label="SYNC verified candidate bundles")
+    _command(
+        ["rsync", "-az", "--delay-updates", "--partial", "--", remote, str(local_inbox) + "/"],
+        log_label="SYNC verified candidate bundles",
+    )
 
 
-def summary(*, plan: dict, items: list[physical.Eligible], output_root: Path,
-            csv_path: Path) -> list[dict[str, Any]]:
+def summary(
+    *, plan: dict, items: list[physical.Eligible], output_root: Path, csv_path: Path
+) -> list[dict[str, Any]]:
     by_design: dict[str, list[physical.Eligible]] = {}
     for item in items:
         by_design.setdefault(item.design_key, []).append(item)
@@ -61,8 +85,15 @@ def summary(*, plan: dict, items: list[physical.Eligible], output_root: Path,
         key = design["id"]
         selected = by_design.get(key, [])
         if not selected:
-            rows.append({"design": key, "candidate_id": "", "status": "NO_VERIFIED_CANDIDATE",
-                         "backend": "", "metrics_json": ""})
+            rows.append(
+                {
+                    "design": key,
+                    "candidate_id": "",
+                    "status": "NO_VERIFIED_CANDIDATE",
+                    "backend": "",
+                    "metrics_json": "",
+                }
+            )
         for item in selected:
             directory = output_root / key / item.candidate_id
             receipt = directory / "local_ppa.json"
@@ -71,20 +102,31 @@ def summary(*, plan: dict, items: list[physical.Eligible], output_root: Path,
             metrics = ""
             if receipt.exists():
                 evidence = exchange._json(receipt)
-                if (evidence.get("candidate_sha256") != physical.digest(item.candidate)
-                        or evidence.get("evaluation_sha256") != item.evaluation_sha256):
+                if (
+                    evidence.get("candidate_sha256") != physical.digest(item.candidate)
+                    or evidence.get("evaluation_sha256") != item.evaluation_sha256
+                ):
                     raise ValueError("Existing physical receipt conflicts with source inputs")
                 status = evidence.get("status", "INVALID_RECEIPT")
                 backend = evidence.get("execution_backend", "")
                 metrics = json.dumps(evidence.get("metrics", {}), sort_keys=True)
             elif directory.exists():
                 status = "INCOMPLETE_DO_NOT_OVERWRITE"
-            rows.append({"design": key, "candidate_id": item.candidate_id,
-                         "status": status, "backend": backend, "metrics_json": metrics})
+            rows.append(
+                {
+                    "design": key,
+                    "candidate_id": item.candidate_id,
+                    "status": status,
+                    "backend": backend,
+                    "metrics_json": metrics,
+                }
+            )
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     temp = csv_path.with_suffix(csv_path.suffix + ".tmp")
     with temp.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=["design", "candidate_id", "status", "backend", "metrics_json"])
+        writer = csv.DictWriter(
+            f, fieldnames=["design", "candidate_id", "status", "backend", "metrics_json"]
+        )
         writer.writeheader()
         writer.writerows(rows)
     temp.replace(csv_path)
@@ -96,12 +138,17 @@ def tick(args: argparse.Namespace) -> list[dict[str, Any]]:
     physical.REPO = repo
     plan = physical._read_settings(args.config)
     if args.ssh_host:
-        sync_cluster(host=args.ssh_host, remote_runner=args.remote_runner,
-                     remote_repo=args.remote_repo, remote_python=args.remote_python,
-                     remote_plan=args.remote_plan, remote_results=args.remote_results,
-                     remote_outbox=args.remote_outbox, local_inbox=args.inbox)
-    stats = exchange.import_exchange(repo=repo, inbox=args.inbox,
-                                     destination=args.imported_root)
+        sync_cluster(
+            host=args.ssh_host,
+            remote_runner=args.remote_runner,
+            remote_repo=args.remote_repo,
+            remote_python=args.remote_python,
+            remote_plan=args.remote_plan,
+            remote_results=args.remote_results,
+            remote_outbox=args.remote_outbox,
+            local_inbox=args.inbox,
+        )
+    stats = exchange.import_exchange(repo=repo, inbox=args.inbox, destination=args.imported_root)
     print("IMPORT", json.dumps(stats, sort_keys=True), flush=True)
     items = exchange.imported_candidates(repo=repo, incoming=args.imported_root, plan=plan)
     print(f"VERIFIED_IMPORTED_CANDIDATES={len(items)}", flush=True)
@@ -111,24 +158,40 @@ def tick(args: argparse.Namespace) -> list[dict[str, Any]]:
         for item in items:
             job = args.output_root / item.design_key / item.candidate_id
             if (job / "local_ppa.json").is_file():
-                print(f"SKIP previously completed: {item.design_key}/{item.candidate_id}", flush=True)
+                print(
+                    f"SKIP previously completed: {item.design_key}/{item.candidate_id}", flush=True
+                )
                 continue
             if job.is_dir():
                 print(f"BLOCKED incomplete previous run: {job}", flush=True)
                 continue
             try:
-                physical.evaluate(item, backend=args.backend,
-                                  orfs_checkout=args.orfs_checkout.resolve(strict=True),
-                                  output_root=args.output_root.resolve(),
-                                  timeout=args.timeout_seconds, threads=args.threads)
+                physical.evaluate(
+                    item,
+                    backend=args.backend,
+                    orfs_checkout=args.orfs_checkout.resolve(strict=True),
+                    output_root=args.output_root.resolve(),
+                    timeout=args.timeout_seconds,
+                    threads=args.threads,
+                )
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
-                print(f"PHYSICAL_BLOCKED {item.design_key}/{item.candidate_id}: "
-                      f"{type(exc).__name__}: {exc}", flush=True)
+                print(
+                    f"PHYSICAL_BLOCKED {item.design_key}/{item.candidate_id}: "
+                    f"{type(exc).__name__}: {exc}",
+                    flush=True,
+                )
                 # Other candidates remain eligible and are processed independently.
-    rows = summary(plan=plan, items=items, output_root=args.output_root,
-                   csv_path=args.summary_csv)
-    print("STATUS_COUNTS", json.dumps({status: sum(r["status"] == status for r in rows)
-          for status in sorted({r["status"] for r in rows})}), flush=True)
+    rows = summary(plan=plan, items=items, output_root=args.output_root, csv_path=args.summary_csv)
+    print(
+        "STATUS_COUNTS",
+        json.dumps(
+            {
+                status: sum(r["status"] == status for r in rows)
+                for status in sorted({r["status"] for r in rows})
+            }
+        ),
+        flush=True,
+    )
     return rows
 
 
@@ -147,19 +210,33 @@ def main() -> int:
     parser.add_argument("--timeout-seconds", type=int, default=7200)
     parser.add_argument("--threads", type=int, default=4)
     # Optional SSH cluster sync: do not guess a hostname or user credentials.
-    parser.add_argument("--ssh-host", help="SSH alias or user@host, if automatic cluster transfer desired")
+    parser.add_argument(
+        "--ssh-host", help="SSH alias or user@host, if automatic cluster transfer desired"
+    )
     parser.add_argument("--remote-runner", help="Path to PPA worktree on cluster")
     parser.add_argument("--remote-repo", help="Path to frozen GPU experiment checkout on cluster")
     parser.add_argument("--remote-plan", help="Path to physical design plan on cluster")
     parser.add_argument("--remote-python", help="Path to Python with the PPA module on cluster")
     parser.add_argument("--remote-outbox", help="Export destination on cluster")
-    parser.add_argument("--remote-results", action="append", default=[],
-                        help="Cluster results root; repeat for several campaigns")
+    parser.add_argument(
+        "--remote-results",
+        action="append",
+        default=[],
+        help="Cluster results root; repeat for several campaigns",
+    )
     args = parser.parse_args()
     if args.watch_seconds < 0 or args.timeout_seconds <= 0 or not 1 <= args.threads <= 64:
         parser.error("Invalid polling, timeout or thread settings")
-    if args.ssh_host and not all((args.remote_runner, args.remote_repo, args.remote_plan,
-                                  args.remote_python, args.remote_outbox, args.remote_results)):
+    if args.ssh_host and not all(
+        (
+            args.remote_runner,
+            args.remote_repo,
+            args.remote_plan,
+            args.remote_python,
+            args.remote_outbox,
+            args.remote_results,
+        )
+    ):
         parser.error("Cluster sync requires --remote-* arguments, including a results root")
     repo = args.repo.resolve(strict=True)
     for name in ("imported_root", "output_root", "summary_csv"):

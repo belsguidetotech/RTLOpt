@@ -36,18 +36,29 @@ def _fixture(tmp_path: Path, monkeypatch):
         "overall_status": "VERIFIED",
         "formal_equivalence": {"status": "PROVED"},
         "stages": {key: {"status": "PASS"} for key in ppa.GATES},
-        "request": {"candidate": {"rtl_files": [{
-            "path": str(candidate), "sha256": _sha(candidate),
-        }]}}
+        "request": {
+            "candidate": {
+                "rtl_files": [
+                    {
+                        "path": str(candidate),
+                        "sha256": _sha(candidate),
+                    }
+                ]
+            }
+        },
     }
     evidence.write_text(json.dumps(data))
-    plan = {"designs": [{
-        "id": "example",
-        "manifest": "benchmarks/test.toml",
-        "physical_pins": "configs/toolchains/test.toml",
-        "testbench_top": "tb",
-        "success_marker": "PASS",
-    }]}
+    plan = {
+        "designs": [
+            {
+                "id": "example",
+                "manifest": "benchmarks/test.toml",
+                "physical_pins": "configs/toolchains/test.toml",
+                "testbench_top": "tb",
+                "success_marker": "PASS",
+            }
+        ]
+    }
     return repo, root, evidence, data, plan
 
 
@@ -59,14 +70,21 @@ def test_scan_all_verified_even_without_generic_improvement(tmp_path, monkeypatc
     assert found[0].evaluation_sha256 == _sha(found[0].evaluation)
 
 
-@pytest.mark.parametrize("changed", [
-    {"overall_status": "REJECTED"},
-    {"formal_equivalence": {"status": "NOT_RUN"}},
-    {"stages": {"compilation": {"status": "FAIL"}}},
-    {"stages": {"compilation": {"status": "PASS"},
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"overall_status": "REJECTED"},
+        {"formal_equivalence": {"status": "NOT_RUN"}},
+        {"stages": {"compilation": {"status": "FAIL"}}},
+        {
+            "stages": {
+                "compilation": {"status": "PASS"},
                 "functional_simulation": {"status": "PASS"},
-                "generic_synthesis": {"status": "FAIL"}}},
-])
+                "generic_synthesis": {"status": "FAIL"},
+            }
+        },
+    ],
+)
 def test_scan_rejects_failed_gates(tmp_path, monkeypatch, changed):
     _, root, evidence, data, plan = _fixture(tmp_path, monkeypatch)
     evidence.write_text(json.dumps({**data, **changed}))
@@ -100,17 +118,25 @@ def test_native_wrappers_do_not_assume_container_mount(tmp_path, monkeypatch):
     repo, root, _, _, _ = _fixture(tmp_path, monkeypatch)
     source = next((root / "trials").glob("*/*/*/*/candidate.v"))
     item = ppa.Eligible(
-        "example", "abcdef123456", source.parent.parent, source,
-        source.parent / "fake-evaluation.json", "0" * 64,
-        repo / "benchmarks" / "test.toml", repo / "configs" / "toolchains" / "test.toml",
-        "tb", "PASS",
+        "example",
+        "abcdef123456",
+        source.parent.parent,
+        source,
+        source.parent / "fake-evaluation.json",
+        "0" * 64,
+        repo / "benchmarks" / "test.toml",
+        repo / "configs" / "toolchains" / "test.toml",
+        "tb",
+        "PASS",
     )
     flow = tmp_path / "orfs" / "flow"
     flow.mkdir(parents=True)
     pins = {
         "design": {
-            "id": "example", "top_module": "dut",
-            "config": "physical/config.mk", "constraints": "physical/constraint.sdc",
+            "id": "example",
+            "top_module": "dut",
+            "config": "physical/config.mk",
+            "constraints": "physical/constraint.sdc",
             "rtl": "physical/golden.v",
         },
         "physical": {"platform": "sky130hd"},
@@ -132,12 +158,19 @@ def test_cli_scans_external_source_repository_without_copying_trials(tmp_path, m
     runner_root = tmp_path / "runner"
     runner_root.mkdir()
     monkeypatch.chdir(runner_root)
-    monkeypatch.setattr(sys, "argv", [
-        "auto_local_ppa",
-        "--source-repo", str(repo),
-        "--results-root", str(results_root),
-        "--config", str(config),
-    ])
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "auto_local_ppa",
+            "--source-repo",
+            str(repo),
+            "--results-root",
+            str(results_root),
+            "--config",
+            str(config),
+        ],
+    )
     assert ppa.main() == 0
     assert "VERIFIED_CANDIDATES=1" in capsys.readouterr().out
     assert (repo / "physical" / "golden.v").exists()
