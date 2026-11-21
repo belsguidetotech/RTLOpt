@@ -1,5 +1,0 @@
-claim,experiment,evidence,status
-Agentic workflow improves non-regressing routed PPA,A,trials/*.json; tables/table2_optimization_ablation.csv,UNSUPPORTED_PENDING_LIVE_TRIALS
-Persistent state reduces duplicated work after injected failures,B,raw/recovery/recovery.json; tables/table3_stateful_recovery.csv,SYNTHETIC_OFFLINE_SCOPE_ONLY
-Holistic gates detect invalid RTL beyond weaker screening,C,raw/verification; tables/table4_verification_coverage.csv,LOCAL_CHECKS_ONLY_FULL_GATES_UNAVAILABLE
-"Optimization generalizes across Counter12, MAC, ALU64 and FSM",D,manifests/readiness.json; tables/table1_benchmark_configuration.csv,UNSUPPORTED_PENDING_PER_DESIGN_TRIALS

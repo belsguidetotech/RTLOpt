@@ -17,8 +17,10 @@ EvaluationID = Annotated[
 ]
 StageName = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
 PositiveSeconds = Annotated[float, Field(gt=0, allow_inf_nan=False)]
-StageStatus = Literal["PASS", "FAIL", "TIMEOUT", "INCONCLUSIVE", "ERROR", "NOT_RUN"]
-FormalStatus = Literal["PROVED", "FAIL", "TIMEOUT", "INCONCLUSIVE", "ERROR", "NOT_RUN"]
+StageStatus = Literal["PASS", "FAIL", "TIMEOUT", "INCONCLUSIVE", "ERROR", "NOT_RUN", "UNAVAILABLE"]
+FormalStatus = Literal[
+    "PROVED", "FAIL", "TIMEOUT", "INCONCLUSIVE", "ERROR", "NOT_RUN", "UNAVAILABLE"
+]
 MetricStatus = Literal["MEASURED", "NOT_MEASURED", "INVALID"]
 EvaluationStatus = Literal[
     "INVALID_INPUT", "REJECTED", "UNVERIFIED", "VERIFIED", "ELIGIBLE", "ERROR", "INCOMPLETE"
@@ -200,6 +202,7 @@ class EvaluationPolicy(BaseModel):
     stage_timeouts_seconds: dict[StageName, PositiveSeconds] = Field(default_factory=dict)
     total_timeout_seconds: PositiveSeconds = 1800
     stop_on_first_failure: bool = True
+    synthesize_after_unproved: bool = False
     require_formal_proof_for_ppa: bool = True
     require_physical_ppa_for_eligibility: bool = False
 
@@ -372,6 +375,7 @@ class EvaluationResult(BaseModel):
     formal_equivalence: FormalResult = Field(default_factory=lambda: FormalResult(status="NOT_RUN"))
     metrics: dict[str, MetricResult] = Field(default_factory=dict)
     ppa_comparison: PPAComparison | None = None
+    generic_cell_count: MetricComparison | None = None
     evidence: tuple[ArtifactRef, ...] = ()
     reason: str | None = None
 
@@ -432,6 +436,7 @@ class LearningRecord(BaseModel):
     evaluation_status: EvaluationStatus
     formal_status: FormalStatus
     stage_statuses: dict[StageName, StageStatus]
+    generic_cell_count_change: float | None = Field(default=None, allow_inf_nan=False)
     comparable_ppa_changes: dict[str, Annotated[float, Field(allow_inf_nan=False)]] = Field(
         default_factory=dict
     )
@@ -440,3 +445,71 @@ class LearningRecord(BaseModel):
     ]
     finding: str
     feedback_for_designer: str = Field(min_length=1, max_length=2048)
+
+
+class ExperimentSettings(BaseModel):
+    """Immutable admission record for one independently budgeted trial."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    schema_version: Literal["rtlrecipe.experiment.v1"] = "rtlrecipe.experiment.v1"
+    campaign_id: EvaluationID
+    runtime_revision: str
+    source_files: dict[str, SHA256]
+    design: DesignContext
+    policy: EvaluationPolicy
+    testbench_top: str
+    success_marker: str
+    liberty: ArtifactRef | None = None
+    model: dict[str, Any]
+    toolchain: dict[str, Any]
+    physical: dict[str, Any] | None = None
+    attempt_budget: int = Field(ge=1, le=100)
+    no_gain_patience: int = Field(ge=1, le=100)
+
+
+class ExperimentResult(BaseModel):
+    """Final decision and integrity references for a completed trial."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    schema_version: Literal["rtlrecipe.result.v1"] = "rtlrecipe.result.v1"
+    campaign_id: EvaluationID
+    completed_at_utc: AwareDatetime
+    experiment: ArtifactRef
+    ledger: ArtifactRef
+    attempts_started: int = Field(ge=0, le=100)
+    stop_reason: Literal["BUDGET_EXHAUSTED", "NO_IMPROVEMENT", "REPEATED", "INFERENCE_FAILED"]
+    objective: Literal["GENERIC_CELL_COUNT", "MAPPED_CELL_AREA", "ROUTED_PARETO"]
+    selected_candidate_ids: tuple[EvaluationID, ...]
+    status: Literal["IMPROVEMENT", "NO_ELIGIBLE_IMPROVEMENT"]
+    evidence: tuple[ArtifactRef, ...]
+
+    @model_validator(mode="after")
+    def check_selection(self) -> Self:
+        if (self.status == "IMPROVEMENT") != bool(self.selected_candidate_ids):
+            raise ValueError("Result status and selected candidates disagree")
+        return self
+
+
+class CampaignEvent(BaseModel):
+    """Common envelope and integrity references for a campaign ledger entry."""
+
+    model_config = ConfigDict(extra="allow", frozen=True)
+    schema_version: Literal["rtlrecipe.event.v1"]
+    event: Literal[
+        "STARTED",
+        "COMPLETED",
+        "INTERRUPTED",
+        "INFERENCE_FAILED",
+        "PHYSICAL_EVALUATION_ATTACHED",
+        "DECISION",
+    ]
+    campaign_id: EvaluationID
+    campaign_signature: SHA256
+    created_at_utc: AwareDatetime
+    iteration: int = Field(ge=0, le=100)
+    attempt_id: EvaluationID | None = None
+    candidate_id: EvaluationID | None = None
+    candidate_sha256: SHA256 | None = None
+    artifacts: dict[str, ArtifactRef] | None = None
+    evidence_sha256: SHA256 | None = None
+    candidates: tuple[EvaluationID, ...] | None = None

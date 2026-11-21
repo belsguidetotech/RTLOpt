@@ -43,8 +43,10 @@ baselines, raw evidence, receipts/checksums and ancestry are immutable during a
 campaign. Corrections are separate reviewed changes with new baseline/hashes.
 Do not move paths: receipts may bind both path and bytes. Keep baseline reports
 separate from candidates. Preserve research protocols, historical status labels,
-the 8-family/14-check taxonomy and frozen 36-trial schedule. Existing source
-placeholders/legacy adapters may also be frozen fingerprint dependencies.
+the 8-family/14-check taxonomy and frozen 36-trial schedule at the revisions in
+[the historical manifest](docs/HISTORICAL_MANIFEST.json). Resume historical
+runs only with their original source and evidence. New trials use versioned
+experiment receipts that bind source bytes, settings and immutable inputs.
 
 First reference fixture: `benchmarks/open_source/rtllm/counter_12/design.toml`,
 `verified_counter_12.v`, `design_description.txt`, `baseline_tb.v`; physical inputs

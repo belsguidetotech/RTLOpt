@@ -13,8 +13,8 @@ __pycache__/
 .DS_Store
 
 # Generated simulation and synthesis artifacts
-reports/*
-!reports/baseline_report.json
+reports/
+experiments/
 
 # Restricted EDA / PDK assets
 pdk/

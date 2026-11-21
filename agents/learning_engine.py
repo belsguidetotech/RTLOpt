@@ -68,6 +68,9 @@ def _lesson(result: EvaluationResult) -> tuple[str, str, str]:
     elif result.overall_status == "ELIGIBLE":
         action = "REVIEW_TRADEOFF"
         finding = "Correctness gates passed and at least one PPA metric is comparable."
+    elif result.generic_cell_count is not None and result.generic_cell_count.status == "COMPARABLE":
+        action = "REVIEW_TRADEOFF"
+        finding = "Correctness gates passed and the generic synthesis cell count is comparable."
     else:
         action = "MEASURE_PPA"
         finding = (
@@ -130,7 +133,14 @@ class LearningEngine:
             )
             if metric.status == "COMPARABLE" and metric.absolute_change is not None
         }
+        cells = result.generic_cell_count
+        cell_change = (
+            cells.absolute_change if cells is not None and cells.status == "COMPARABLE" else None
+        )
         next_action, finding, feedback = _lesson(result)
+        if cell_change is not None and result.overall_status in {"VERIFIED", "ELIGIBLE"}:
+            feedback += f" Measured generic Yosys cell count changed by {cell_change:+g} cells."
+
         # Only verified physical results can shape the next PPA strategy.
         # The existing formal-gated selector remains the sole decision authority.
         if (
@@ -166,6 +176,7 @@ class LearningEngine:
             formal_status=result.formal_equivalence.status,
             stage_statuses={name: stage.status for name, stage in result.stages.items()},
             comparable_ppa_changes=compared,
+            generic_cell_count_change=cell_change,
             next_action=next_action,
             finding=finding,
             feedback_for_designer=feedback,

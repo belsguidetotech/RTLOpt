@@ -1,4 +1,0 @@
-read_verilog -sv "/private/var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-cq2s9xba/candidate.v"
-hierarchy -check -top alu_64bit
-proc
-check -assert

@@ -8,13 +8,11 @@ from agents.physical_automation import GENERIC_WORKFLOW_TITLE, PhysicalAutomatio
 
 def test_generic_dispatch_includes_every_reviewed_input(tmp_path: Path):
     obj = object.__new__(PhysicalAutomation)
-    obj.generic = True
     obj.repo = tmp_path
     obj.manifest = tmp_path / "benchmarks/rtlopt/fsm/design.toml"
     obj.pins = tmp_path / "configs/toolchains/rtlopt_fsm_orfs.toml"
     obj.published_path = "physical/candidates/rtlopt_fsm_a1.v"
     obj.c = SimpleNamespace(
-        workflow="rtlrecipe-candidate-ppa.yml",
         github_repo="test/repo",
         branch="test/rtlopt-fsm",
         testbench_top="rtlopt_fsm_tb",

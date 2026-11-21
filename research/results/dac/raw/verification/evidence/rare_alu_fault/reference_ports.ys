@@ -1,4 +1,0 @@
-read_verilog -sv "/Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt-codex/benchmarks/open_source/rtlopt/alu_64bit/alu_64bit.v"
-hierarchy -check -top alu_64bit
-proc
-write_json "/var/folders/fz/9mvmj9191n17xlth144331ch0000gn/T/rtlrecipe-verification-qu3d0hhy/reference_ports.json"

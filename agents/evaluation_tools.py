@@ -13,7 +13,7 @@ from agents.schemas import EvaluationRequest
 from rtlbaseline.runner import synthesize_mapped
 from rtlbaseline.stages.compile import compile_rtl
 from rtlbaseline.stages.equivalence import check_equivalence
-from rtlbaseline.stages.simulation import simulate_rtl
+from rtlbaseline.stages.simulation import FAILURE_MARKERS, simulate_rtl
 from rtlbaseline.stages.synthesis import synthesize_generic
 
 
@@ -66,7 +66,7 @@ class CandidateToolAdapter:
         testbench_top: str,
         success_marker: str,
         log_dir: str | Path,
-        failure_markers: tuple[str, ...] = ("========Failed========",),
+        failure_markers: tuple[str, ...] = FAILURE_MARKERS,
         timeout: float = 120,
     ) -> dict[str, Any]:
         current, output = self._checked(log_dir, timeout)

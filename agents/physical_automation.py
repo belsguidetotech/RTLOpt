@@ -6,10 +6,10 @@ isolated temporary Git worktree: the user's checkout and dirty files are never
 staged or committed. Only an explicitly named test/automation branch is pushed.
 
 GitHub run provenance is checked independently from the downloaded comparison.
-The existing physical ingester independently validates the original files when
-replay_evaluation runs. The append-only Coordinator/Learner ledger owns promotion.
+The existing physical ingester independently validates the original files during Evaluator replay. The append-only Coordinator/Learner ledger owns promotion.
 """
 
+import fcntl
 import hashlib
 import json
 import os
@@ -27,13 +27,12 @@ from typing import Any, Callable
 
 from agents.candidate_handoff import build_evaluation_request
 from agents.context import load_design_context, sha256_file
+from agents.coordinator import RTLOptCoordinator
+from agents.evaluation_engine import EvaluationEngine
 from agents.physical_feedback import load_attached_feedback
 from agents.schemas import EvaluationPolicy, EvaluationResult
-from scripts.physical.verify_candidate import GATES, verify_candidate
+from scripts.physical.verify_candidate import GATES, validate_design_contract, verify_candidate
 
-WORKFLOW = "counter12-candidate-ppa.yml"
-ARTIFACT = "counter12-candidate-paired-ppa"
-WORKFLOW_TITLE = "Counter12 Candidate PPA (OSS CAD + OpenROAD)"
 GENERIC_WORKFLOW = "rtlrecipe-candidate-ppa.yml"
 GENERIC_ARTIFACT = "rtlrecipe-candidate-paired-ppa"
 GENERIC_WORKFLOW_TITLE = "RTLRecipe Candidate PPA (OSS CAD + OpenROAD)"
@@ -57,6 +56,14 @@ class PhysicalAutomationError(RuntimeError):
     """No evidence can be promoted because an orchestration invariant failed."""
 
 
+class PhysicalRunFailed(PhysicalAutomationError):
+    """The authenticated routed job reached a terminal unsuccessful conclusion."""
+
+    def __init__(self, run: dict[str, Any]) -> None:
+        super().__init__(f"GitHub Actions run concluded {run.get('conclusion')}; no promotion")
+        self.run = run
+
+
 @dataclass(frozen=True)
 class PhysicalAutomationConfig:
     repo_root: Path
@@ -69,13 +76,12 @@ class PhysicalAutomationConfig:
     github_repo: str
     branch: str
     campaign_id: str
-    testbench_top: str = "counter_12_tb"
-    success_marker: str = "Your Design Passed"
+    testbench_top: str
+    success_marker: str
     liberty: Path | None = None
     poll_seconds: float = 20.0
     timeout_seconds: float = 7200.0
     allow_push: bool = False
-    workflow: str = WORKFLOW
     create_branch: bool = False
 
 
@@ -114,11 +120,6 @@ class PhysicalAutomation:
             )
         if not CAMPAIGN_ID.fullmatch(config.campaign_id):
             raise PhysicalAutomationError("Invalid physical campaign ID")
-        if config.workflow not in (WORKFLOW, GENERIC_WORKFLOW):
-            raise PhysicalAutomationError(
-                "Only reviewed Counter12 or generic RTLRecipe workflows are supported"
-            )
-        self.generic = config.workflow == GENERIC_WORKFLOW
         if config.poll_seconds <= 0 or config.timeout_seconds <= 0:
             raise PhysicalAutomationError("Polling interval and timeout must be positive")
         self.repo = config.repo_root.resolve(strict=True)
@@ -130,21 +131,9 @@ class PhysicalAutomation:
         self.artifacts_dir = config.artifact_dir.resolve()
         self.liberty = config.liberty.resolve(strict=True) if config.liberty else None
         self.context = load_design_context(self.manifest, self.baseline)
-        if self.generic:
-            from scripts.physical.verify_candidate import validate_design_contract
-
-            contract = validate_design_contract(
-                self.repo, manifest_path=self.manifest, pins_file=self.pins
-            )
-            if contract["design_id"] != self.context.design_id or (
-                contract["top_module"] != self.context.top_module
-            ):
-                raise PhysicalAutomationError("Manifest and physical pins context mismatch")
-        elif (
-            self.context.design_id != "counter_12"
-            or self.context.top_module != "verified_counter_12"
-        ):
-            raise PhysicalAutomationError("Legacy pinned workflow supports Counter12 only")
+        if self.context.source_kind != "open_source":
+            raise PhysicalAutomationError("Hosted physical publication requires public RTL")
+        validate_design_contract(self.repo, manifest_path=self.manifest, pins_file=self.pins)
         request, root = build_evaluation_request(
             self.proposal,
             context=self.context,
@@ -163,7 +152,7 @@ class PhysicalAutomation:
         self.candidate_hash = request.candidate.rtl_files[0].sha256
         self.golden_hash = self.context.golden_rtl_files[0].sha256
         self.candidate_id = request.candidate.candidate_id
-        publish_prefix = self.context.design_id if self.generic else "counter12"
+        publish_prefix = self.context.design_id
         if not re.fullmatch(r"[A-Za-z0-9_]+", publish_prefix):
             raise PhysicalAutomationError("Unsafe design identifier for physical publication")
         self.published_path = f"physical/candidates/{publish_prefix}_{self.candidate_id}.v"
@@ -179,9 +168,6 @@ class PhysicalAutomation:
             "agents/physical_evidence.py",
             "agents/learning_engine.py",
             "agents/physical_feedback.py",
-            "scripts/physical/automate_candidate.py",
-            "scripts/physical/replay_evaluation.py",
-            "scripts/physical/attach_evaluation.py",
             "scripts/physical/synth_compat.tcl",
             "scripts/physical/normalize_mapped_netlist.py",
             "scripts/physical/verify_candidate.py",
@@ -199,8 +185,8 @@ class PhysicalAutomation:
                 json.dumps(self.context.model_dump(mode="json"), sort_keys=True).encode()
             ).hexdigest(),
             "local_code_sha256": code_hashes,
-            "workflow_sha256": sha256_file(self.repo / ".github" / "workflows" / config.workflow)
-            if (self.repo / ".github" / "workflows" / config.workflow).is_file()
+            "workflow_sha256": sha256_file(self.repo / ".github" / "workflows" / GENERIC_WORKFLOW)
+            if (self.repo / ".github" / "workflows" / GENERIC_WORKFLOW).is_file()
             else None,
             "candidate_sha256": self.candidate_hash,
             "golden_sha256": self.golden_hash,
@@ -211,7 +197,7 @@ class PhysicalAutomation:
             "liberty_sha256": sha256_file(self.liberty) if self.liberty else None,
             "github_repo": config.github_repo,
             "branch": config.branch,
-            "workflow": config.workflow,
+            "workflow": GENERIC_WORKFLOW,
             "candidate_path": self.published_path,
             "campaign_id": config.campaign_id,
             "testbench_top": config.testbench_top,
@@ -225,7 +211,12 @@ class PhysicalAutomation:
 
     def _cmd(self, args: list[str], *, cwd: Path | None = None, allow_failure: bool = False) -> str:
         result = self._runner(
-            args, cwd=str(cwd or self.repo), capture_output=True, text=True, check=False
+            args,
+            cwd=str(cwd or self.repo),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
         )
         if result.returncode and not allow_failure:
             message = ((result.stderr or "") + " " + (result.stdout or "")).strip()
@@ -278,18 +269,12 @@ class PhysicalAutomation:
     @contextmanager
     def _exclusive(self):
         self.folder.mkdir(parents=True, exist_ok=True)
-        try:
-            fd = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        except FileExistsError as exc:
-            raise PhysicalAutomationError(
-                f"Physical run already locked at {self.lock_path}; inspect before removing a stale lock"
-            ) from exc
-        try:
-            os.write(fd, f"pid={os.getpid()}\n".encode())
-            os.close(fd)
+        with self.lock_path.open("a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise PhysicalAutomationError("Physical session already locked") from exc
             yield
-        finally:
-            self.lock_path.unlink(missing_ok=True)
 
     def _verify_remote(self) -> None:
         remote_url = self._cmd(["git", "remote", "get-url", "origin"])
@@ -323,8 +308,7 @@ class PhysicalAutomation:
                 testbench_top=self.c.testbench_top,
                 success_marker=self.c.success_marker,
             )
-            if self.generic:
-                kwargs.update(manifest_path=self.manifest, pins_file=self.pins)
+            kwargs.update(manifest_path=self.manifest, pins_file=self.pins)
             record = self._verifier(**kwargs)
         if (
             record.get("status") != "PASS"
@@ -333,14 +317,9 @@ class PhysicalAutomation:
             or record.get("testbench_top") != self.c.testbench_top
             or record.get("success_marker") != self.c.success_marker
             or any(record.get("stages", {}).get(g, {}).get("status") != "PASS" for g in GATES)
-            or (
-                self.generic
-                and (
-                    record.get("manifest_sha256") != sha256_file(self.manifest)
-                    or record.get("pins_sha256") != sha256_file(self.pins)
-                    or record.get("design_id") != self.context.design_id
-                )
-            )
+            or record.get("manifest_sha256") != sha256_file(self.manifest)
+            or record.get("pins_sha256") != sha256_file(self.pins)
+            or record.get("design_id") != self.context.design_id
             or not path.is_file()
         ):
             raise PhysicalAutomationError("Local verification did not prove all correctness gates")
@@ -373,27 +352,34 @@ class PhysicalAutomation:
             if not isinstance(path, str) or not path:
                 raise PhysicalAutomationError(f"Physical pins omit the design {name} path")
             remote_inputs.append((self.repo / path).resolve(strict=True))
-        remote_inputs.append(self.repo / ".github" / "workflows" / self.c.workflow)
-        if self.generic:
-            # The remote worker must run exactly the local reviewed verifier and
-            # physically pinned parser; a stale test branch is not acceptable.
-            for name in (
-                "scripts/physical/synth_compat.tcl",
-                "scripts/physical/normalize_mapped_netlist.py",
-                "scripts/physical/verify_candidate.py",
-                "scripts/physical/orfs_job.py",
-                "rtlbaseline/backends/orfs_pair.py",
-                "rtlbaseline/backends/openroad.py",
-                "rtlbaseline/backends/physical_profiles.py",
-                "scripts/physical/combinational_cts.py",
-                "agents/physical_evidence.py",
-                "agents/physical_selection.py",
-                "rtlbaseline/stages/equivalence.py",
-                "rtlbaseline/stages/simulation.py",
-                "rtlbaseline/stages/compile.py",
-                "rtlbaseline/stages/synthesis.py",
-            ):
-                remote_inputs.append(self.repo / name)
+        remote_inputs.append(self.repo / ".github" / "workflows" / GENERIC_WORKFLOW)
+        # The remote worker must run exactly the local reviewed verifier and
+        # physically pinned parser; a stale test branch is not acceptable.
+        for name in (
+            ".python-version",
+            "pyproject.toml",
+            "uv.lock",
+            "agents/candidate_validation.py",
+            "agents/context.py",
+            "agents/schemas.py",
+            "rtlbaseline/config.py",
+            "rtlbaseline/backends/base.py",
+            "scripts/physical/synth_compat.tcl",
+            "scripts/physical/normalize_mapped_netlist.py",
+            "scripts/physical/verify_candidate.py",
+            "scripts/physical/orfs_job.py",
+            "rtlbaseline/backends/orfs_pair.py",
+            "rtlbaseline/backends/openroad.py",
+            "rtlbaseline/backends/physical_profiles.py",
+            "scripts/physical/combinational_cts.py",
+            "agents/physical_evidence.py",
+            "agents/physical_selection.py",
+            "rtlbaseline/stages/equivalence.py",
+            "rtlbaseline/stages/simulation.py",
+            "rtlbaseline/stages/compile.py",
+            "rtlbaseline/stages/synthesis.py",
+        ):
+            remote_inputs.append(self.repo / name)
         for local in remote_inputs:
             if local.is_symlink() or not local.is_file() or not local.is_relative_to(self.repo):
                 raise PhysicalAutomationError(f"Unsafe or absent frozen local input: {local}")
@@ -418,13 +404,10 @@ class PhysicalAutomation:
         if not output:
             if not self.c.create_branch or reuse_only:
                 raise PhysicalAutomationError("The dedicated remote test branch does not exist")
-            pinned_head = self._cmd(["git", "rev-parse", "HEAD"])
-            self._cmd(["git", "push", "origin", f"{pinned_head}:{remote_ref}"])
-            output = self._cmd(["git", "ls-remote", "--heads", "origin", remote_ref])
-            if not output or output.split()[0] != pinned_head:
-                raise PhysicalAutomationError("Auto-created branch differs from frozen commit")
-        self._cmd(["git", "fetch", "--no-tags", "origin", remote_ref])
-        remote_sha = self._cmd(["git", "rev-parse", "FETCH_HEAD"])
+            remote_sha = self._cmd(["git", "rev-parse", "HEAD"])
+        else:
+            remote_sha = output.split()[0]
+            self._cmd(["git", "fetch", "--no-tags", "origin", remote_ref])
         with tempfile.TemporaryDirectory(prefix="rtloopt-physical-worktree-") as temp:
             checkout = Path(temp) / "checkout"
             self._cmd(["git", "worktree", "add", "--detach", str(checkout), remote_sha])
@@ -437,6 +420,8 @@ class PhysicalAutomation:
                             "Remote candidate path contains different immutable RTL"
                         )
                     published_sha = remote_sha
+                    if not output:
+                        self._cmd(["git", "push", "origin", f"HEAD:{remote_ref}"], cwd=checkout)
                 else:
                     if reuse_only:
                         raise PhysicalAutomationError(
@@ -476,7 +461,7 @@ class PhysicalAutomation:
             "gh",
             "workflow",
             "run",
-            self.c.workflow,
+            GENERIC_WORKFLOW,
             "--repo",
             self.c.github_repo,
             "--ref",
@@ -484,19 +469,18 @@ class PhysicalAutomation:
             "-f",
             f"candidate_rtl={self.published_path}",
         ]
-        if self.generic:
-            args.extend(
-                [
-                    "-f",
-                    f"manifest={self.manifest.relative_to(self.repo)}",
-                    "-f",
-                    f"pins={self.pins.relative_to(self.repo)}",
-                    "-f",
-                    f"testbench_top={self.c.testbench_top}",
-                    "-f",
-                    f"success_marker={self.c.success_marker}",
-                ]
-            )
+        args.extend(
+            [
+                "-f",
+                f"manifest={self.manifest.relative_to(self.repo)}",
+                "-f",
+                f"pins={self.pins.relative_to(self.repo)}",
+                "-f",
+                f"testbench_top={self.c.testbench_top}",
+                "-f",
+                f"success_marker={self.c.success_marker}",
+            ]
+        )
         response = self._cmd(args)
         match = RUN_LINK.search(response)
         if not match:
@@ -524,8 +508,7 @@ class PhysicalAutomation:
             raise PhysicalAutomationError(
                 "GitHub run provenance mismatches pushed candidate commit"
             )
-        expected_title = GENERIC_WORKFLOW_TITLE if self.generic else WORKFLOW_TITLE
-        if result.get("workflowName") != expected_title:
+        if result.get("workflowName") != GENERIC_WORKFLOW_TITLE:
             raise PhysicalAutomationError("GitHub run uses a different workflow")
         expected_link = f"https://github.com/{self.c.github_repo}/actions/runs/{run_id}"
         if result.get("url") != expected_link:
@@ -538,9 +521,7 @@ class PhysicalAutomation:
             run = self._check_run(run_id, sha)
             if run.get("status") == "completed":
                 if run.get("conclusion") != "success":
-                    raise PhysicalAutomationError(
-                        f"GitHub Actions run {run_id} concluded {run.get('conclusion')}; no promotion"
-                    )
+                    raise PhysicalRunFailed(run)
                 return
             if self._clock() >= deadline:
                 raise PhysicalAutomationError(f"GitHub run {run_id} timed out; resume later")
@@ -578,24 +559,17 @@ class PhysicalAutomation:
         ):
             raise PhysicalAutomationError("Downloaded PPA identity, run SHA, or hashes mismatched")
         flow = root / "OpenROAD-flow-scripts" / "flow"
-        if self.generic:
-            if (
-                manifest.get("design_id") != self.context.design_id
-                or manifest.get("pins_file") != str(self.pins.relative_to(self.repo))
-                or manifest.get("input_hashes", {}).get("pins") != sha256_file(self.pins)
-                or verification.get("manifest_sha256") != sha256_file(self.manifest)
-                or verification.get("pins_sha256") != sha256_file(self.pins)
-                or comparison.get("design_id") != self.context.design_id
-            ):
-                raise PhysicalAutomationError(
-                    "Generic physical artifact design/pins identity mismatch"
-                )
+        if (
+            manifest.get("design_id") != self.context.design_id
+            or manifest.get("pins_file") != str(self.pins.relative_to(self.repo))
+            or manifest.get("input_hashes", {}).get("pins") != sha256_file(self.pins)
+            or verification.get("manifest_sha256") != sha256_file(self.manifest)
+            or verification.get("pins_sha256") != sha256_file(self.pins)
+            or comparison.get("design_id") != self.context.design_id
+        ):
+            raise PhysicalAutomationError("Generic physical artifact design/pins identity mismatch")
         for label in ("baseline", "candidate"):
-            nickname = (
-                manifest.get("design_nicknames", {}).get(label)
-                if self.generic
-                else f"counter_12_{label}"
-            )
+            nickname = manifest.get("design_nicknames", {}).get(label)
             if not isinstance(nickname, str) or not re.fullmatch(r"[A-Za-z0-9_]+", nickname):
                 raise PhysicalAutomationError("Missing or invalid physical design nickname")
             path = flow / "logs" / "sky130hd" / nickname / "base" / "6_report.json"
@@ -620,7 +594,7 @@ class PhysicalAutomation:
                     "--repo",
                     self.c.github_repo,
                     "-n",
-                    GENERIC_ARTIFACT if self.generic else ARTIFACT,
+                    GENERIC_ARTIFACT,
                     "-D",
                     str(incoming),
                 ]
@@ -658,75 +632,68 @@ class PhysicalAutomation:
         evaluation_id = self._evaluation_id(run_id)
         path = self.candidate_root / "evaluations" / evaluation_id / "evaluation.json"
         if not path.is_file():
-            args = [
-                sys.executable,
-                "-m",
-                "scripts.physical.replay_evaluation",
-                "--proposal",
-                str(self.proposal),
-                "--manifest",
-                str(self.manifest),
-                "--baseline-report",
-                str(self.baseline),
-                "--physical-comparison",
-                str(root / "physical-evidence" / "comparison.json"),
-                "--physical-artifact-root",
-                str(root),
-                "--physical-pins",
-                str(self.pins),
-                "--testbench-top",
-                self.c.testbench_top,
-                "--success-marker",
-                self.c.success_marker,
-                "--campaign-id",
-                self.c.campaign_id,
-                "--evaluation-id",
-                evaluation_id,
-            ]
+            enabled = EvaluationPolicy().enabled_stages
             if self.liberty:
-                args.extend(["--liberty", str(self.liberty)])
-            self._json_cmd(args)
+                enabled += ("technology_mapping",)
+            policy = EvaluationPolicy(
+                enabled_stages=enabled + ("physical_ppa",),
+                required_gates=EvaluationPolicy().required_gates
+                + ("generic_synthesis", "physical_ppa"),
+                require_physical_ppa_for_eligibility=True,
+            )
+            request, attempt = build_evaluation_request(
+                self.proposal,
+                context=self.context,
+                policy=policy,
+                campaign_id=self.c.campaign_id,
+                evaluation_id=evaluation_id,
+            )
+            EvaluationEngine().evaluate(
+                request,
+                candidate_root=attempt,
+                testbench_top=self.c.testbench_top,
+                success_marker=self.c.success_marker,
+                liberty=self.liberty,
+                physical_pins=self.pins,
+                physical_comparison=root / "physical-evidence" / "comparison.json",
+                physical_artifact_root=root,
+            )
         self._read_evaluation(path, run_id)
         return path
 
     def _attach(self, path: Path) -> dict[str, Any]:
-        args = [
-            sys.executable,
-            "-m",
-            "scripts.physical.attach_evaluation",
-            "--evaluation",
-            str(path),
-            "--manifest",
-            str(self.manifest),
-            "--baseline-report",
-            str(self.baseline),
-            "--output-dir",
-            str(self.output_dir),
-            "--testbench-top",
-            self.c.testbench_top,
-            "--success-marker",
-            self.c.success_marker,
-        ]
-        if self.liberty:
-            args.extend(["--liberty", str(self.liberty)])
-        attachment = self._json_cmd(args)
-        if (
-            attachment.get("evaluation_id") != path.parent.name
-            or attachment.get("evaluation_status") != "ELIGIBLE"
-            or attachment.get("physical_selection") not in ("NO_GAIN", "TRADEOFF", "IMPROVEMENT")
-        ):
-            raise PhysicalAutomationError(
-                "Coordinator refused or misclassified physical evaluation"
-            )
-        learning_path = Path(attachment.get("learning_path", ""))
+        evaluation = EvaluationResult.model_validate_json(path.read_bytes())
+        coordinator = RTLOptCoordinator(
+            campaign_id=self.c.campaign_id,
+            context=self.context,
+            policy=evaluation.request.policy,
+            output_dir=self.output_dir,
+            testbench_top=self.c.testbench_top,
+            success_marker=self.c.success_marker,
+            liberty=str(self.liberty) if self.liberty else None,
+            max_iterations=100,
+        )
+        attached = coordinator.attach_completed_evaluation(path)
+        if attached.disposition not in {"NO_GAIN", "TRADEOFF", "IMPROVEMENT"}:
+            raise PhysicalAutomationError("Coordinator refused physical evaluation")
+        learning_path = (
+            self.candidate_root / "learning" / evaluation.evaluation_id / "learning.json"
+        )
         verified_feedback = load_attached_feedback(
             learning_path, context=self.context, output_dir=self.output_dir
         )
-        if attachment.get("feedback_for_designer") != verified_feedback:
+        if attached.learning.feedback_for_designer != verified_feedback:
             raise PhysicalAutomationError(
                 "Coordinator feedback differs from hash-bound Learner record"
             )
-        return {**attachment, "feedback_for_designer": verified_feedback}
+        return {
+            "evaluation_id": evaluation.evaluation_id,
+            "evaluation_status": evaluation.overall_status,
+            "physical_selection": attached.disposition,
+            "learning_path": str(learning_path),
+            "learner_next_action": attached.learning.next_action,
+            "feedback_for_designer": verified_feedback,
+        }
 
     def run(
         self, *, adopt_run_id: int | None = None, reuse_run_id: int | None = None
@@ -738,6 +705,8 @@ class PhysicalAutomation:
             raise PhysicalAutomationError("Cannot adopt and reuse different runs simultaneously")
         with self._exclusive():
             session = self._read_session()
+            if session.get("terminal_run") is not None:
+                raise PhysicalRunFailed(session["terminal_run"])
             if session["stage"] == "ATTACHED":
                 run_id = int(session["run_id"])
                 existing_run = self._check_run(run_id, session["published_sha"])
@@ -773,7 +742,7 @@ class PhysicalAutomation:
             if session["stage"] == "DISPATCH_INTENT":
                 if adopt_run_id is None:
                     raise PhysicalAutomationError(
-                        "Dispatch may have succeeded before a crash; use --adopt-run-id after confirming the exact GitHub run"
+                        "Dispatch may have succeeded before a crash; use --physical-adopt-run-id after confirming the exact GitHub run"
                     )
                 self._check_run(adopt_run_id, sha)
                 self._save(session, "DISPATCHED", run_id=adopt_run_id)
@@ -799,7 +768,11 @@ class PhysicalAutomation:
                     "Previously successful run is no longer confirmed as successful"
                 )
             if STAGES.index(session["stage"]) < STAGES.index("SUCCEEDED"):
-                self._wait(run_id, sha)
+                try:
+                    self._wait(run_id, sha)
+                except PhysicalRunFailed as exc:
+                    self._save(session, "DISPATCHED", terminal_run=exc.run)
+                    raise
                 self._save(session, "SUCCEEDED")
             if STAGES.index(session["stage"]) < STAGES.index("DOWNLOADED"):
                 artifact_root = self._download(run_id, sha)

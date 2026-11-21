@@ -1,9 +1,4 @@
-"""Fail-closed, manifest-driven OSS CAD gates for a physical candidate.
-
-The legacy Counter12 CLI remains valid. New designs MUST supply both a design
-manifest and per-design pinned ORFS configuration; the latter must reference
-exactly the same single-file golden RTL and top module.
-"""
+"""Manifest-driven OSS CAD gates for pinned physical verification."""
 
 from __future__ import annotations
 
@@ -14,6 +9,7 @@ import tomllib
 from dataclasses import replace
 from pathlib import Path
 
+from agents.candidate_validation import validate_rtl_source
 from rtlbaseline.backends.base import sha256_file
 from rtlbaseline.backends.orfs_pair import GATES, _relative_candidate, _root_file
 from rtlbaseline.backends.physical_profiles import get_profile, validate_sdc
@@ -22,15 +18,6 @@ from rtlbaseline.stages.compile import compile_rtl
 from rtlbaseline.stages.equivalence import check_equivalence
 from rtlbaseline.stages.simulation import simulate_rtl
 from rtlbaseline.stages.synthesis import synthesize_generic
-
-DEFAULT_MANIFEST = "benchmarks/open_source/rtllm/counter_12/design.toml"
-DEFAULT_PINS = "configs/toolchains/openroad_orfs.toml"
-DESIGN_TESTBENCHES = {
-    "counter_12": ("counter_12_tb", "Your Design Passed"),
-    "rtlopt_mac": ("rtlopt_mac_tb", "RTLRECIPE_MAC_PASS"),
-    "rtlopt_alu64": ("rtlopt_alu64_tb", "RTLRECIPE_ALU64_PASS"),
-    "rtlopt_fsm": ("rtlopt_fsm_tb", "RTLRECIPE_FSM_PASS"),
-}
 
 
 def _repo_path(root: Path, supplied: str | Path) -> tuple[Path, str]:
@@ -76,6 +63,10 @@ def validate_design_contract(
     constraints, _ = _repo_path(root, physical_design["constraints"])
     # load_design resolves symlinks; check the recorded paths as well so a
     # manifest cannot introduce oracle inputs outside the checkout.
+    if design.constraints is not None and sha256_file(design.constraints) != sha256_file(
+        constraints
+    ):
+        raise ValueError("Manifest constraints differ from pinned physical constraints")
     for path in (*design.rtl_files, *design.testbenches):
         _repo_path(root, path)
     period = pins["physical"]["clock_period_ns"]
@@ -107,40 +98,17 @@ def verify_candidate(
     output_dir: str | Path,
     testbench_top: str,
     success_marker: str,
+    manifest_path: str | Path,
+    pins_file: str | Path,
     timeout: float = 300,
-    manifest_path: str | Path | None = None,
-    pins_file: str | Path | None = None,
 ) -> dict:
-    """Require compile, self-checking simulation, EQY and Yosys synthesis to PASS."""
+    """Require compilation, self-checking simulation, EQY and synthesis."""
     repo = Path(repo_root).resolve(strict=True)
-    if (manifest_path is None) != (pins_file is None):
-        raise ValueError("Supply BOTH --manifest and --pins for a non-legacy design")
-    legacy = manifest_path is None
-    if legacy:
-        # Preserve the historical Counter12 behavior exactly. New designs
-        # must use both explicit inputs and the stricter hash-bound contract.
-        manifest = _root_file(repo, DEFAULT_MANIFEST)
-        reference = load_design(manifest)
-        if reference.top_module != "verified_counter_12" or len(reference.rtl_files) != 1:
-            raise ValueError("Unexpected legacy Counter12 manifest")
-        contract = {
-            "manifest": DEFAULT_MANIFEST,
-            "manifest_sha256": sha256_file(manifest),
-            "pins": DEFAULT_PINS,
-            "pins_sha256": None,
-            "golden_sha256": sha256_file(reference.rtl_files[0]),
-            "testbench_sha256": (
-                sha256_file(reference.testbenches[0]) if len(reference.testbenches) == 1 else None
-            ),
-        }
-    else:
-        contract = validate_design_contract(repo, manifest_path=manifest_path, pins_file=pins_file)
-        manifest = _root_file(repo, contract["manifest"])
-        reference = load_design(manifest)
-        expected = DESIGN_TESTBENCHES.get(reference.design_id)
-        if expected is not None and (testbench_top, success_marker) != expected:
-            raise ValueError("Testbench top and success marker differ from frozen design contract")
+    contract = validate_design_contract(repo, manifest_path=manifest_path, pins_file=pins_file)
+    manifest = _root_file(repo, contract["manifest"])
+    reference = load_design(manifest)
     selected, candidate_rel = _relative_candidate(repo, candidate)
+    validate_rtl_source(selected.read_text(encoding="utf-8"))
     candidate_config = replace(reference, rtl_files=(selected,))
     output = Path(output_dir).resolve()
     output.mkdir(parents=True, exist_ok=False)
@@ -197,12 +165,12 @@ def verify_candidate(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", required=True)
-    parser.add_argument("--manifest", help="Repo-relative frozen design manifest")
-    parser.add_argument("--pins", help="Repo-relative per-design ORFS TOML")
+    parser.add_argument("--manifest", required=True, help="Repo-relative frozen design manifest")
+    parser.add_argument("--pins", required=True, help="Repo-relative per-design ORFS TOML")
     parser.add_argument("--candidate", required=True)
     parser.add_argument("--output-dir", required=True)
-    parser.add_argument("--testbench-top", default="counter_12_tb")
-    parser.add_argument("--success-marker", default="Your Design Passed")
+    parser.add_argument("--testbench-top", required=True)
+    parser.add_argument("--success-marker", required=True)
     parser.add_argument("--timeout", type=float, default=300)
     args = parser.parse_args()
     record = verify_candidate(

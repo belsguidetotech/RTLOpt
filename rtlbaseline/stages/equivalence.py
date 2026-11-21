@@ -1,6 +1,8 @@
 """Formal equivalence checking for reference and candidate RTL."""
 
+import json
 import shutil
+import time
 import uuid
 from pathlib import Path
 from typing import Sequence
@@ -9,14 +11,68 @@ from rtlbaseline.backends.base import get_tool_version, run_tool, sha256_file
 from rtlbaseline.config import DesignConfig
 
 
-def _yosys_path(path: Path) -> str:
+def _yosys_path(path: Path, *, strict: bool = True) -> str:
     """Quote file paths for Yosys commands inside an EQY configuration."""
-    value = str(path.resolve(strict=True))
+    value = str(path.resolve(strict=strict))
 
     if any(char in value for char in ("\n", "\r", '"')):
         raise ValueError(f"Unsupported character in RTL path: {value}")
 
     return f'"{value}"'
+
+
+def _elaborate_interfaces(
+    top: str, gold_sources: str, gate_sources: str, root: Path, timeout: float
+) -> tuple[str, dict]:
+    """Confirm the external contract before EQY selects matching partitions."""
+    script = root / "interfaces.ys"
+    gold_json, gate_json = (root / name for name in ("gold.json", "gate.json"))
+    lines = []
+    for sources, destination in ((gold_sources, gold_json), (gate_sources, gate_json)):
+        lines.extend(
+            (
+                f"read_verilog -sv {sources}",
+                f"prep -top {top}",
+                "check -assert",
+                f"write_json {_yosys_path(destination, strict=False)}",
+                "design -reset",
+            )
+        )
+    script.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    execution = run_tool(
+        ["yosys", "-s", str(script)],
+        cwd=root,
+        log_dir=root,
+        name="interface_validation",
+        timeout=timeout,
+    )
+    evidence = {
+        "script": {"path": str(script), "sha256": sha256_file(script)},
+        "execution": execution.to_dict(),
+    }
+    if execution.status != "PASS":
+        return ("TIMEOUT" if execution.status == "TIMEOUT" else "ERROR"), evidence
+
+    def signature(path: Path):
+        module = json.loads(path.read_bytes())["modules"][top]
+        ports = [
+            (
+                name,
+                port["direction"],
+                len(port["bits"]),
+                port.get("signed", 0),
+                port.get("offset", 0),
+                port.get("upto", 0),
+            )
+            for name, port in module["ports"].items()
+        ]
+        return ports, module.get("parameter_default_values", {})
+
+    evidence.update(
+        golden=signature(gold_json),
+        candidate=signature(gate_json),
+    )
+    return ("PASS" if evidence["golden"] == evidence["candidate"] else "FAIL"), evidence
 
 
 def check_equivalence(
@@ -38,6 +94,7 @@ def check_equivalence(
     if not (1 <= depth <= 100):
         raise ValueError("depth must be between 1 and 100")
 
+    started = time.monotonic()
     reference = tuple(Path(path).resolve(strict=True) for path in config.rtl_files)
     candidates = tuple(Path(path).resolve(strict=True) for path in candidate_files)
 
@@ -64,6 +121,7 @@ def check_equivalence(
         "configuration": None,
         "proof_status": None,
         "eqy_output_directory": None,
+        "interface_validation": None,
         "reason": None,
     }
 
@@ -79,6 +137,24 @@ def check_equivalence(
 
     gold_sources = " ".join(_yosys_path(path) for path in reference)
     gate_sources = " ".join(_yosys_path(path) for path in candidates)
+    interface_status, evidence = _elaborate_interfaces(
+        config.top_module, gold_sources, gate_sources, run_dir, timeout
+    )
+    result["interface_validation"] = evidence
+    if interface_status != "PASS":
+        result["status"] = interface_status
+        result["execution"] = evidence["execution"]
+        result["reason"] = (
+            "Candidate top-level interface or parameter defaults differ from the reference"
+            if interface_status == "FAIL"
+            else "Yosys could not elaborate both top-level interfaces"
+        )
+        return result
+    remaining = timeout - (time.monotonic() - started)
+    if remaining <= 0:
+        result["status"] = "TIMEOUT"
+        result["reason"] = "Formal budget exhausted during interface validation"
+        return result
 
     eqy_config = "\n".join(
         [
@@ -106,7 +182,7 @@ def check_equivalence(
         cwd=run_dir,
         log_dir=run_dir,
         name="eqy_equivalence",
-        timeout=timeout,
+        timeout=remaining,
     )
 
     pass_marker = proof_dir / "PASS"
@@ -136,6 +212,7 @@ def check_equivalence(
         status = "ERROR"
         reason = "EQY did not produce a consistent proof result. Inspect the EQY execution log."
 
+    result["tool_version"] = get_tool_version(["eqy", "--version"], cwd=run_dir)
     result["status"] = status
     result["reason"] = reason
     result["execution"] = execution.to_dict()

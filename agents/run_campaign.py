@@ -1,407 +1,583 @@
-"""Explicit opt-in entry point for a bounded Academy three-agent campaign.
-
-Supports deterministic Learner (default), optional LLM strategy reflection,
-and conservative cosmetic-RTL repetition detection. Deterministic Evaluator,
-Learner evidence, and physical PPA selection remain authoritative.
-"""
+"""Prepare a local reference and run isolated, bounded RTLRecipe trials."""
 
 import argparse
 import asyncio
-import hashlib
+import fcntl
 import json
-import os
+import re
+import shutil
+import sys
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
+from datetime import datetime, timezone
 from pathlib import Path
-from uuid import uuid4
+from urllib.parse import urlsplit
 
-from agents.context import load_design_context
-from agents.coordinator import RTLOptCoordinator
-from agents.schemas import EvaluationPolicy
-from agents.toolchain_preflight import run_preflight, save_snapshot
+from academy.exchange import LocalExchangeFactory
+from academy.manager import Manager
 
+from agents.context import artifact_ref, load_design_context, optional_artifact_ref
+from agents.coordinator import IterationOutcome, RTLOptCoordinator
+from agents.designer import DesignerAgent
+from agents.evaluation_engine import _write_json
+from agents.evaluator import EvaluatorAgent
+from agents.learner import LearnerAgent
+from agents.physical_automation import (
+    PhysicalAutomation,
+    PhysicalAutomationConfig,
+    PhysicalRunFailed,
+)
+from agents.physical_selection import classify_physical_evaluation, pareto_front
+from agents.provenance import REPO_ROOT, git_commit
+from agents.run_designer import load_designer_kwargs
+from agents.schemas import (
+    ArtifactRef,
+    BaselineReport,
+    DesignContext,
+    EvaluationPolicy,
+    EvaluationResult,
+    ExperimentResult,
+    ExperimentSettings,
+)
+from agents.toolchain_preflight import TOOLS, run_preflight, save_snapshot
+from rtlbaseline.backends.base import get_tool_version
+from rtlbaseline.config import load_design
+from rtlbaseline.runner import run_baseline
+from scripts.physical.verify_candidate import validate_design_contract
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", required=True, type=Path)
-    parser.add_argument("--baseline-report", required=True, type=Path)
-    parser.add_argument("--output-dir", default=Path("experiments/counter_12"), type=Path)
-    parser.add_argument("--testbench-top", required=True)
-    parser.add_argument("--success-marker", required=True)
-    parser.add_argument("--liberty", type=Path)
-    parser.add_argument("--campaign-id", default=f"campaign-{uuid4().hex[:12]}")
-    parser.add_argument("--max-iterations", type=int, default=1)
-    parser.add_argument(
-        "--feedback-mode",
-        choices=("auto", "none", "local", "local_seeded", "physical"),
-        default="auto",
-        help="Evidence visible to next Designer; physical scoring stays independent",
-    )
-    parser.add_argument(
-        "--feedback-from-learning",
-        type=Path,
-        help="Hash-verify a prior physical replay learning record via Coordinator ledger",
-    )
-    parser.add_argument(
-        "--feedback-from-local-learning",
-        type=Path,
-        help="Seed a new, explicitly non-blinded local campaign from a completed "
-        "hash-verified local Learner record",
-    )
-    parser.add_argument("--technology-mapping", action="store_true")
-    parser.add_argument(
-        "--physical-auto",
-        action="store_true",
-        help="After each verified local evaluation, run pinned GitHub PPA, replay and attach",
-    )
-    parser.add_argument("--physical-allow-git-push", action="store_true")
-    parser.add_argument(
-        "--physical-create-branch",
-        action="store_true",
-        help="Create a dedicated physical/ branch after local correctness verification",
-    )
-    parser.add_argument(
-        "--physical-github-repo", help="Required owner/repository, e.g. belsguidetotech/RTLOpt"
-    )
-    parser.add_argument(
-        "--physical-branch", help="Existing remote test/, automation/, or physical/"
-    )
-    parser.add_argument(
-        "--physical-pins", type=Path, default=Path("configs/toolchains/openroad_orfs.toml")
-    )
-    parser.add_argument(
-        "--physical-workflow",
-        default="counter12-candidate-ppa.yml",
-        choices=("counter12-candidate-ppa.yml", "rtlrecipe-candidate-ppa.yml"),
-    )
-    parser.add_argument("--physical-artifact-dir", type=Path, default=Path("reports/physical_runs"))
-    parser.add_argument("--physical-poll-seconds", type=float, default=20)
-    parser.add_argument("--physical-timeout-seconds", type=float, default=7200)
-    parser.add_argument(
-        "--toolchain-config",
-        type=Path,
-        help="Verify a pinned OSS CAD Suite and add its executables to this process's PATH",
-    )
-    parser.add_argument(
-        "--learner-mode",
-        choices=("deterministic", "reflective"),
-        default="deterministic",
-        help="Optional evidence-bound LLM strategy critic; never replaces deterministic scoring",
-    )
-    parser.add_argument("--reject-cosmetic-duplicates", action="store_true")
-    parser.add_argument("--learner-model", default=os.environ.get("RTLOPT_LEARNER_MODEL"))
-    parser.add_argument("--learner-base-url", default=os.environ.get("RTLOPT_LEARNER_BASE_URL"))
-    parser.add_argument(
-        "--learner-provider", default=os.environ.get("RTLOPT_LEARNER_OPENROUTER_PROVIDER")
-    )
-    parser.add_argument(
-        "--learner-seed", type=int, default=int(os.getenv("RTLOPT_LEARNER_SEED", "11"))
-    )
-    parser.add_argument("--learner-max-tokens", type=int, default=2048)
-    parser.add_argument("--learner-timeout-seconds", type=float, default=180.0)
-    parser.add_argument(
-        "--learner-api-key-env",
-        default="RTLOPT_LEARNER_API_KEY",
-        help="Name of the environment variable holding the learner key; not the key itself",
-    )
-    parser.add_argument(
-        "--fail-on-inference-failure",
-        action="store_true",
-        help="Fail hosted campaigns that do not finish because a Designer call failed",
-    )
-    parser.add_argument(
-        "--execute", action="store_true", help="Explicit authorization for inference and EDA"
-    )
-    return parser.parse_args()
+GATES = ("compilation", "functional_simulation", "generic_synthesis")
 
 
-async def main() -> None:
-    args = parse_args()
-    if args.physical_auto:
-        if not args.execute:
-            raise ValueError("--physical-auto requires --execute (model inference and EDA)")
-        if not args.physical_allow_git_push:
-            raise ValueError("--physical-auto requires --physical-allow-git-push")
-        if not args.physical_github_repo or not args.physical_branch:
+def _read_ref(ref: ArtifactRef) -> Path:
+    path = Path(ref.path)
+    if path.is_symlink() or artifact_ref(path) != ref:
+        raise ValueError(f"Evidence bytes changed: {path}")
+    return path
+
+
+def _source_identity() -> dict[str, str]:
+    files = [REPO_ROOT / name for name in ("pyproject.toml", "uv.lock", ".python-version")]
+    for folder in ("agents", "rtlbaseline", "scripts", "configs/inference", ".github/workflows"):
+        files.extend(
+            path
+            for path in (REPO_ROOT / folder).rglob("*")
+            if path.suffix in {".py", ".sh", ".tcl", ".yaml", ".yml"}
+        )
+    return {str(path.relative_to(REPO_ROOT)): artifact_ref(path).sha256 for path in sorted(files)}
+
+
+def _disjoint_output(output: Path, manifest: Path) -> Path:
+    root = output.resolve()
+    design = manifest.resolve().parent
+    if root.is_relative_to(design) or design.is_relative_to(root):
+        raise ValueError("Output and frozen design directories must be disjoint")
+    return root
+
+
+def _validate_design(manifest: Path) -> None:
+    design = load_design(manifest)
+    if len(design.rtl_files) != 1 or len(design.testbenches) != 1 or design.specification is None:
+        raise ValueError("Supply one standalone RTL file, one independent testbench and a spec")
+
+
+def _admit_baseline(
+    context: DesignContext, *, testbench_top: str, success_marker: str
+) -> BaselineReport:
+    baseline = BaselineReport.model_validate_json(_read_ref(context.baseline_report).read_bytes())
+    refs = {
+        "manifest": context.manifest,
+        "rtl_files": context.golden_rtl_files,
+        "testbenches": context.testbenches,
+        "specification": context.specification,
+        "constraints": context.constraints,
+        "workload": context.workload,
+    }
+    for name, expected in refs.items():
+        if isinstance(expected, tuple):
+            expected = [ref.model_dump(mode="json") for ref in expected]
+        elif expected is not None:
+            expected = expected.model_dump(mode="json")
+        if baseline.design.get(name) != expected:
+            raise ValueError(f"Baseline does not bind the current {name}")
+    sim = baseline.functional_validation.get("testbench_result", {})
+    if (
+        baseline.compilation.get("status") != "PASS"
+        or baseline.generic_synthesis.get("status") != "PASS"
+        or baseline.functional_validation.get("status") != "PASS"
+        or sim.get("testbench", {}).get("top_module") != testbench_top
+        or sim.get("success_marker") != success_marker
+        or sim.get("success_marker_found") is not True
+    ):
+        raise ValueError("Baseline must pass compilation, the configured oracle and synthesis")
+    return baseline
+
+
+def _verified(outcome: IterationOutcome) -> bool:
+    evaluation = outcome.evaluation
+    return (
+        evaluation is not None
+        and evaluation.overall_status in {"VERIFIED", "ELIGIBLE"}
+        and evaluation.formal_equivalence.status == "PROVED"
+        and all(
+            evaluation.stages.get(name) and evaluation.stages[name].status == "PASS"
+            for name in GATES
+        )
+    )
+
+
+def _local_measurements(outcome: IterationOutcome, *, mapped: bool):
+    if not _verified(outcome):
+        return None
+    evaluation = outcome.evaluation
+    metric = evaluation.generic_cell_count
+    if mapped:
+        comparison = evaluation.ppa_comparison
+        metric = comparison.metrics.get("mapped_standard_cell_area_um2") if comparison else None
+    if metric is None or metric.status != "COMPARABLE":
+        return None
+    _read_ref(metric.baseline.evidence)
+    _read_ref(metric.candidate.evidence)
+    return metric.baseline.value, metric.candidate.value
+
+
+def _same_record(path: Path, expected: ExperimentSettings) -> ArtifactRef:
+    if path.is_symlink():
+        raise ValueError(f"Experiment may not be a symlink: {path}")
+    if path.exists():
+        saved = ExperimentSettings.model_validate_json(path.read_bytes())
+        if saved != expected:
             raise ValueError(
-                "--physical-auto requires --physical-github-repo and --physical-branch"
+                "Trial source, inputs or settings changed. Start a new output directory."
             )
-        if args.physical_create_branch and not args.physical_branch.startswith("physical/"):
-            raise ValueError("Automatic publication needs a dedicated physical/ branch")
-        if args.max_iterations > 100:
-            raise ValueError("Physical automation iteration budget exceeds 100")
-    elif args.physical_create_branch:
-        raise ValueError("--physical-create-branch requires approved --physical-auto")
-    mode = (
-        ("physical" if args.physical_auto else "local")
-        if args.feedback_mode == "auto"
-        else args.feedback_mode
-    )
-    if mode == "physical" and not args.physical_auto:
-        raise ValueError("Physical-feedback arm needs --physical-auto")
-    if mode in {"none", "local", "local_seeded"} and args.feedback_from_learning is not None:
-        raise ValueError("Local arms cannot use physical --feedback-from-learning")
-    if bool(args.feedback_from_local_learning) != (mode == "local_seeded"):
-        raise ValueError(
-            "--feedback-mode local_seeded requires --feedback-from-local-learning, "
-            "and this seed is not permitted in other feedback modes"
-        )
-    if args.learner_mode == "reflective" and mode == "none":
-        raise ValueError("Reflective Learner requires local or physical feedback visibility")
+        return artifact_ref(path)
+    if any(path.parent.glob("*.jsonl")):
+        raise ValueError("Historical ledgers require their original runtime and settings")
+    return _write_json(path, expected.model_dump(mode="json"))
 
-    reflector = None
-    if args.learner_mode == "reflective":
-        from agents.reflective_learner import ReflectiveConfig, ReflectiveLearner
 
-        if not args.learner_model or not args.learner_base_url:
-            raise ValueError("Set --learner-model and --learner-base-url for reflective mode")
-        config = ReflectiveConfig(
-            model=args.learner_model,
-            base_url=args.learner_base_url,
-            provider=args.learner_provider,
-            seed=args.learner_seed,
-            max_tokens=args.learner_max_tokens,
-            timeout_seconds=args.learner_timeout_seconds,
-            key_env=args.learner_api_key_env,
-        )
-        if args.execute:
-            reflector = ReflectiveLearner(config)
+async def _trial(
+    settings: ExperimentSettings,
+    root: Path,
+    designer_kwargs: dict,
+    physical_options: dict | None,
+    adopt_run_id: int | None,
+) -> ExperimentResult:
+    root.mkdir(parents=True, exist_ok=True)
+    if root.is_symlink():
+        raise ValueError(f"Trial directory is a symlink: {root}")
+    with (root / ".trial.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return await _locked_trial(settings, root, designer_kwargs, physical_options, adopt_run_id)
 
-    context = load_design_context(args.manifest, args.baseline_report)
-    stages = list(EvaluationPolicy().enabled_stages)
-    if args.technology_mapping:
-        if args.liberty is None or not args.liberty.is_file():
-            raise ValueError("Technology mapping requires an existing --liberty file")
-        stages.append("technology_mapping")
-    policy = EvaluationPolicy(enabled_stages=tuple(stages))
-    initial_feedback = None
-    local_seed = None
-    if args.feedback_from_local_learning is not None:
-        from agents.local_learning_replay import load_local_learning
 
-        local_seed = load_local_learning(args.feedback_from_local_learning, context=context)
-        initial_feedback = local_seed.feedback
-    if args.feedback_from_learning is not None:
-        from agents.physical_feedback import load_attached_feedback
-
-        initial_feedback = load_attached_feedback(
-            args.feedback_from_learning, context=context, output_dir=args.output_dir
-        )
-    from agents.run_designer import load_designer_kwargs
-
-    designer_kwargs = load_designer_kwargs()
-    inference_policy = designer_kwargs.get("inference_policy")
+async def _locked_trial(
+    settings: ExperimentSettings,
+    root: Path,
+    designer_kwargs: dict,
+    physical_options: dict | None,
+    adopt_run_id: int | None,
+) -> ExperimentResult:
+    experiment = _same_record(root / "experiment.json", settings)
+    result_path = root / "result.json"
+    if result_path.exists():
+        result = ExperimentResult.model_validate_json(result_path.read_bytes())
+        if result.experiment != experiment:
+            raise ValueError("Completed trial points to different settings")
+        for ref in (result.ledger, *result.evidence):
+            _read_ref(ref)
+        return result
+    inference = designer_kwargs.get("inference_policy")
     coordinator = RTLOptCoordinator(
-        campaign_id=args.campaign_id,
-        context=context,
-        policy=policy,
-        output_dir=args.output_dir,
-        testbench_top=args.testbench_top,
-        success_marker=args.success_marker,
-        liberty=str(args.liberty.resolve()) if args.liberty else None,
-        max_iterations=args.max_iterations,
-        novelty_guard=args.reject_cosmetic_duplicates,
-        continue_after_inference_failure=(
-            inference_policy.continue_after_failure if inference_policy is not None else False
-        ),
-        inference_policy_sha256=inference_policy.sha256 if inference_policy is not None else None,
+        campaign_id=settings.campaign_id,
+        context=settings.design,
+        policy=settings.policy,
+        output_dir=root,
+        testbench_top=settings.testbench_top,
+        success_marker=settings.success_marker,
+        liberty=settings.liberty.path if settings.liberty else None,
+        max_iterations=settings.attempt_budget,
+        novelty_guard=True,
+        continue_after_inference_failure=inference.continue_after_failure if inference else False,
+        inference_policy_sha256=inference.sha256 if inference else None,
+        experiment_sha256=experiment.sha256,
     )
-    print(f"Design: {context.design_id}, top: {context.top_module}")
-    print(f"Campaign: {args.campaign_id}, maximum attempts: {args.max_iterations}")
-    print(f"Evaluation stages: {', '.join(policy.enabled_stages)}")
-    print(f"Feedback visibility: {mode}")
-    print(f"Learner mode: {args.learner_mode}")
-    print(f"Cosmetic duplicate guard: {args.reject_cosmetic_duplicates}")
-    if initial_feedback is not None:
-        print("Next Designer iteration will receive prior hash-verified Learner feedback.")
-    if args.physical_auto:
-        print(
-            "Physical loop enabled: local formal gates -> pinned GitHub PPA -> replay -> Coordinator/Learner feedback."
-        )
-    if args.toolchain_config is not None:
-        snapshot = run_preflight(args.toolchain_config)
-        print(f"Toolchain: {snapshot['toolchain']}, release {snapshot['release']}")
-        for name, info in snapshot["tools"].items():
-            print(f"  {name}: {info['version']} ({info['path']})")
-        if args.execute:
-            record = save_snapshot(snapshot, args.output_dir / f"{args.campaign_id}.toolchain.json")
-            print(f"Toolchain evidence: {record}")
-    if not args.execute:
-        print("Validated configuration only; no model inference or EDA executed.")
-        print("Pass --execute to launch Academy Designer, Evaluator and Learner agents.")
-        return
+    best: tuple[str, float] | None = None
+    stale = 0
+    reason = "BUDGET_EXHAUSTED"
+    physical_entries = []
+    adopt_candidate = None
+    if adopt_run_id is not None:
+        sessions = root.glob(f"*/physical_automation/{settings.campaign_id}-physical/session.json")
+        pending = [
+            path.parents[2].name
+            for path in sessions
+            if json.loads(path.read_bytes())["stage"] == "DISPATCH_INTENT"
+        ]
+        if len(pending) != 1:
+            raise ValueError(
+                "No unique interrupted physical dispatch matches --physical-adopt-run-id"
+            )
+        adopt_candidate = pending[0]
 
-    if reflector is not None and initial_feedback is not None:
-        if local_seed is not None:
-            evaluation_path = local_seed.evaluation_path
-            evidence_root = local_seed.source_root
+    def stop_when(outcome: IterationOutcome) -> bool:
+        nonlocal best, stale, reason
+        if outcome.disposition in {"REPEATED", "SKIPPED"}:
+            reason = (
+                "REPEATED"
+                if outcome.disposition == "REPEATED" or outcome.reason == "NO_CHANGE_PROPOSED"
+                else "NO_IMPROVEMENT"
+            )
+            return True
+        if physical_options is None:
+            compared = _local_measurements(outcome, mapped=settings.liberty is not None)
+            if compared is not None:
+                golden, candidate = compared
+                if candidate < golden and (best is None or candidate < best[1]):
+                    best = (outcome.proposal.candidate_id, candidate)
+                    stale = 0
+                else:
+                    stale += 1
+                if stale >= settings.no_gain_patience:
+                    reason = "NO_IMPROVEMENT"
+                    return True
+        return False
+
+    async def physical(outcome: IterationOutcome) -> str:
+        nonlocal stale, reason
+        if (
+            validate_design_contract(
+                REPO_ROOT,
+                manifest_path=settings.design.manifest.path,
+                pins_file=physical_options["pins"],
+            )
+            != settings.physical["contract"]
+        ):
+            raise ValueError("Physical inputs changed after trial admission")
+        candidate_id = outcome.proposal.candidate_id
+        job = PhysicalAutomation(
+            PhysicalAutomationConfig(
+                **physical_options,
+                proposal=root / candidate_id / "proposal.json",
+                manifest=Path(settings.design.manifest.path),
+                baseline_report=Path(settings.design.baseline_report.path),
+                output_dir=root,
+                artifact_dir=root / "physical_runs",
+                campaign_id=settings.campaign_id + "-physical",
+                testbench_top=settings.testbench_top,
+                success_marker=settings.success_marker,
+                liberty=Path(settings.liberty.path) if settings.liberty else None,
+            )
+        )
+        try:
+            result = await asyncio.to_thread(
+                job.run, adopt_run_id=adopt_run_id if candidate_id == adopt_candidate else None
+            )
+        except PhysicalRunFailed:
+            feedback = outcome.learning.feedback_for_designer
+            stale += 1
         else:
-            from agents.schemas import LearningRecord
+            path = root / candidate_id / "evaluations" / result["evaluation_id"] / "evaluation.json"
+            evaluation = EvaluationResult.model_validate_json(path.read_bytes())
+            selection = classify_physical_evaluation(evaluation).as_dict()
+            frontier = pareto_front(physical_entries)
+            if not any(entry["selection"] == selection for entry in frontier):
+                physical_entries.append({"candidate_id": candidate_id, "selection": selection})
+            stale = 0 if pareto_front(physical_entries) != frontier else stale + 1
+            feedback = result["feedback_for_designer"]
+        if stale >= settings.no_gain_patience:
+            reason = "NO_IMPROVEMENT"
+        return feedback
 
-            # Physical feedback was hash-verified by load_attached_feedback.
-            prior = LearningRecord.model_validate_json(
-                args.feedback_from_learning.read_text(encoding="utf-8")
+    feedback = None
+    stopped = False
+    coordinator.record_interrupted_attempt()
+    events = list(coordinator.events)
+    for event in events:
+        if event["event"] == "COMPLETED":
+            outcome = coordinator.read_outcome(event)
+            stopped = stop_when(outcome)
+            if outcome.learning:
+                feedback = outcome.learning.feedback_for_designer
+            if physical_options is not None and _verified(outcome):
+                feedback = await physical(outcome)
+                stopped |= reason == "NO_IMPROVEMENT"
+        elif (
+            event["event"] == "INFERENCE_FAILED"
+            and not coordinator.continue_after_inference_failure
+        ):
+            reason = "INFERENCE_FAILED"
+            stopped = True
+        elif event["event"] == "DECISION":
+            stopped = True
+            reason = event["reason"]
+    if not stopped and coordinator.attempts_started < settings.attempt_budget:
+        with ThreadPoolExecutor() as executor:
+            async with await Manager.from_exchange_factory(
+                factory=LocalExchangeFactory(), executors=executor
+            ) as manager:
+                outcomes = await coordinator.run_campaign(
+                    designer=await manager.launch(DesignerAgent(**designer_kwargs)),
+                    evaluator=await manager.launch(EvaluatorAgent()),
+                    learner=await manager.launch(LearnerAgent()),
+                    initial_feedback=feedback,
+                    resume=bool(events),
+                    post_evaluation=physical if physical_options is not None else None,
+                    stop_when=stop_when,
+                    stop_after_feedback=lambda: reason == "NO_IMPROVEMENT",
+                )
+        if (
+            outcomes
+            and outcomes[-1].disposition == "INFERENCE_FAILED"
+            and (
+                not coordinator.continue_after_inference_failure
+                or not any(event["event"] == "COMPLETED" for event in coordinator.events)
             )
-            evidence_root = Path(args.output_dir)
-            evaluation_path = (
-                evidence_root
-                / prior.candidate_id
-                / "evaluations"
-                / prior.evaluation_id
-                / "evaluation.json"
-            )
-        initial_feedback = await asyncio.to_thread(
-            reflector.refine,
-            evaluation_path=evaluation_path,
-            deterministic_feedback=initial_feedback,
-            output_dir=evidence_root,
-            campaign_id=args.campaign_id,
-            phase="initial",
-        )
-        print("Initial feedback: LLM learning summary recorded; deterministic fallback available.")
+        ):
+            reason = "INFERENCE_FAILED"
+    if physical_options is not None:
+        selected = tuple(entry["candidate_id"] for entry in pareto_front(physical_entries))
+        objective = "ROUTED_PARETO"
+    else:
+        selected = (best[0],) if best else ()
+        objective = "MAPPED_CELL_AREA" if settings.liberty else "GENERIC_CELL_COUNT"
+    if events and events[-1]["event"] == "DECISION":
+        if tuple(events[-1]["candidates"]) != selected:
+            raise ValueError("Recovered decision differs from persisted evidence")
+    else:
+        coordinator.record_decision(reason=reason, candidates=selected)
+    ledger = artifact_ref(root / f"{settings.campaign_id}.jsonl")
+    result = ExperimentResult(
+        campaign_id=settings.campaign_id,
+        completed_at_utc=datetime.now(timezone.utc),
+        experiment=experiment,
+        ledger=ledger,
+        attempts_started=coordinator.attempts_started,
+        stop_reason=reason,
+        objective=objective,
+        selected_candidate_ids=selected,
+        status="IMPROVEMENT" if selected else "NO_ELIGIBLE_IMPROVEMENT",
+        evidence=tuple(
+            artifact_ref(path)
+            for path in sorted(root.rglob("*"))
+            if path.is_file()
+            and not path.is_symlink()
+            and not path.name.endswith(".lock")
+            and path not in {Path(experiment.path), Path(ledger.path)}
+        ),
+    )
+    _write_json(result_path, result.model_dump(mode="json"))
+    return result
 
-    if local_seed is not None:
-        # Reproducible audit link in the *new* campaign, not only the source
-        # attempt directory. This does not embed raw feedback, RTL or secrets.
-        args.output_dir.mkdir(parents=True, exist_ok=True)
-        record_path = args.output_dir / f"{args.campaign_id}.initial_learning_seed.json"
-        receipt_path = (
-            local_seed.source_root
-            / local_seed.candidate_id
-            / "reflections"
-            / f"{args.campaign_id}-initial.json"
-        )
-        receipt_ref = None
-        if receipt_path.is_file():
-            from agents.context import sha256_file
 
-            receipt_ref = {"path": str(receipt_path), "sha256": sha256_file(receipt_path)}
-        record = {
-            "schema_version": "1.0",
-            "mode": "SEEDED_LOCAL_FEEDBACK",
-            "source_learning": {
-                "path": str(local_seed.learning_path),
-                "sha256": local_seed.learning_sha256,
-            },
-            "source_evaluation": {
-                "path": str(local_seed.evaluation_path),
-                "sha256": local_seed.evaluation_sha256,
-            },
-            "reflection_receipt": receipt_ref,
-            "designer_feedback_sha256": hashlib.sha256(
-                initial_feedback.encode("utf-8")
-            ).hexdigest(),
-        }
-        with record_path.open("x", encoding="utf-8") as out:
-            json.dump(record, out, sort_keys=True, indent=2)
-            out.write("\n")
-        print(f"Seeded local feedback receipt: {record_path}")
+def _arguments() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    prepare = sub.add_parser("prepare", help="Measure a baseline with local open-source tools")
+    run = sub.add_parser("run", help="Validate or execute one or more isolated Academy trials")
+    for command in (prepare, run):
+        command.add_argument("--manifest", type=Path, required=True)
+        command.add_argument("--output-dir", type=Path, required=True)
+        command.add_argument("--testbench-top", required=True)
+        command.add_argument("--success-marker", required=True)
+        command.add_argument("--liberty", type=Path)
+        command.add_argument("--toolchain-config", type=Path)
+    run.add_argument("--baseline-report", type=Path, required=True)
+    run.add_argument("--campaign-id", default="trial")
+    run.add_argument("--max-iterations", type=int, default=2)
+    run.add_argument("--no-gain-patience", type=int, default=2)
+    run.add_argument("--seeds", nargs="+", type=int)
+    run.add_argument(
+        "--execute", action="store_true", help="Authorize configured model calls and EDA"
+    )
+    run.add_argument(
+        "--allow-remote-model",
+        action="store_true",
+        help="Authorize transferring design inputs to the configured remote endpoint",
+    )
+    run.add_argument("--physical-pins", type=Path)
+    run.add_argument("--physical-github-repo")
+    run.add_argument("--physical-branch")
+    run.add_argument(
+        "--physical-allow-git-push",
+        action="store_true",
+        help="Authorize candidate publication and hosted paired PPA",
+    )
+    run.add_argument("--physical-create-branch", action="store_true")
+    run.add_argument("--physical-adopt-run-id", type=int)
+    arguments = sys.argv[1:]
+    if arguments and arguments[0].startswith("--") and arguments[0] != "--help":
+        arguments = ["run", *arguments]
+    return parser.parse_args(arguments)
 
-    # Imports are delayed so the non-executing validation path needs no Academy stack.
-    from academy.exchange import LocalExchangeFactory
-    from academy.manager import Manager
 
-    from agents.designer import DesignerAgent
-    from agents.evaluator import EvaluatorAgent
-    from agents.learner import LearnerAgent
-
-    physical_evaluations: dict[str, str] = {}
-
-    async def after_local_evaluation(outcome):
-        from agents.physical_automation import PhysicalAutomation, PhysicalAutomationConfig
-
-        config = PhysicalAutomationConfig(
-            repo_root=Path.cwd(),
-            proposal=Path(args.output_dir) / outcome.proposal.candidate_id / "proposal.json",
-            manifest=args.manifest,
-            baseline_report=args.baseline_report,
-            pins=args.physical_pins,
-            output_dir=args.output_dir,
-            artifact_dir=args.physical_artifact_dir,
-            github_repo=args.physical_github_repo,
-            branch=args.physical_branch,
-            campaign_id=f"{args.campaign_id}-physical",
+async def main() -> int:
+    args = _arguments()
+    manifest = args.manifest.resolve(strict=True)
+    _validate_design(manifest)
+    output = _disjoint_output(args.output_dir, manifest)
+    snapshot = run_preflight(args.toolchain_config) if args.toolchain_config else None
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]*", args.testbench_top) or not args.success_marker:
+        raise ValueError("A valid testbench top and a nonempty success marker are required")
+    if args.command == "prepare":
+        before = load_design(manifest)
+        paths = [manifest, *before.rtl_files, *before.testbenches, before.specification]
+        paths.extend(path for path in (before.constraints, before.workload, args.liberty) if path)
+        refs = [artifact_ref(path) for path in paths]
+        output.mkdir(parents=True, exist_ok=False)
+        report, path = run_baseline(
+            manifest,
             testbench_top=args.testbench_top,
             success_marker=args.success_marker,
+            output_dir=output,
             liberty=args.liberty,
-            poll_seconds=args.physical_poll_seconds,
-            timeout_seconds=args.physical_timeout_seconds,
+        )
+        for ref in refs:
+            _read_ref(ref)
+        if snapshot:
+            save_snapshot(snapshot, output / "toolchain.json")
+        print(path)
+        return 0 if report["overall_status"].endswith("PHYSICAL_PPA_PENDING") else 1
+
+    context = load_design_context(manifest, args.baseline_report)
+    baseline = _admit_baseline(
+        context, testbench_top=args.testbench_top, success_marker=args.success_marker
+    )
+    liberty = optional_artifact_ref(args.liberty)
+    if liberty is not None and (
+        baseline.technology_mapping.get("status") != "PASS"
+        or baseline.technology_mapping.get("liberty", {}).get("sha256") != liberty.sha256
+    ):
+        raise ValueError("Mapped selection needs a baseline measured with the same Liberty file")
+    kwargs = load_designer_kwargs()
+    endpoint = kwargs.get("base_url")
+    if args.execute and (
+        not endpoint
+        or (
+            urlsplit(endpoint).hostname not in {"localhost", "127.0.0.1", "::1"}
+            and not args.allow_remote_model
+        )
+    ):
+        raise ValueError(
+            "Use a configured OpenAI-compatible endpoint and authorize remote inference explicitly"
+        )
+    physical = None
+    if args.physical_pins is not None:
+        if not (
+            args.physical_github_repo and args.physical_branch and args.physical_allow_git_push
+        ):
+            raise ValueError(
+                "Physical evaluation requires a repository, dedicated branch and publication authorization"
+            )
+        physical = dict(
+            repo_root=REPO_ROOT,
+            pins=args.physical_pins.resolve(strict=True),
+            github_repo=args.physical_github_repo,
+            branch=args.physical_branch,
             allow_push=True,
-            workflow=args.physical_workflow,
             create_branch=args.physical_create_branch,
         )
-        result = await asyncio.to_thread(PhysicalAutomation(config).run)
-        physical_evaluations[outcome.proposal.candidate_id] = result["evaluation_id"]
-        print(
-            f"{outcome.proposal.candidate_id}: routed {result['physical_selection']}, "
-            f"GitHub run {result['run_id']}, evaluation {result['evaluation_id']}"
+        if context.source_kind != "open_source" or not output.is_relative_to(REPO_ROOT):
+            raise ValueError(
+                "Hosted physical publication requires public RTL and repository-contained output"
+            )
+    elif any(
+        (
+            args.physical_github_repo,
+            args.physical_branch,
+            args.physical_allow_git_push,
+            args.physical_create_branch,
+            args.physical_adopt_run_id,
         )
-        return result["feedback_for_designer"]
-
-    async def transform_feedback(outcome, feedback: str, physical: bool) -> str:
-        if reflector is None:
-            return feedback
-        candidate_id = outcome.proposal.candidate_id
-        if physical:
-            evidence_id = physical_evaluations[candidate_id]
-            from agents.physical_feedback import load_attached_feedback
-
-            learning_path = (
-                Path(args.output_dir) / candidate_id / "learning" / evidence_id / "learning.json"
+    ):
+        raise ValueError("Physical options require --physical-pins")
+    seeds = args.seeds if args.seeds is not None else [kwargs["seed"]]
+    if (
+        not 1 <= len(seeds) <= 100
+        or len(set(seeds)) != len(seeds)
+        or (len(seeds) > 1 and not kwargs.get("send_seed", True))
+        or any(not 0 <= seed < 2**32 for seed in seeds)
+        or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,90}", args.campaign_id)
+        or (args.physical_adopt_run_id is not None and len(seeds) != 1)
+    ):
+        raise ValueError("Specify a safe campaign ID and 1–100 distinct 32-bit seeds")
+    stages = EvaluationPolicy().enabled_stages
+    if liberty:
+        stages += ("technology_mapping",)
+    policy = EvaluationPolicy(
+        enabled_stages=stages,
+        required_gates=EvaluationPolicy().required_gates + ("generic_synthesis",),
+        synthesize_after_unproved=True,
+    )
+    source = _source_identity()
+    model = {key: asdict(val) if key == "inference_policy" else val for key, val in kwargs.items()}
+    if "inference_policy" in model:
+        model["inference_policy"]["schedules"] = {
+            name: list(budgets) for name, budgets in model["inference_policy"]["schedules"].items()
+        }
+    if snapshot is None:
+        snapshot = {
+            "tools": {
+                name: {
+                    "path": executable,
+                    "version": get_tool_version([executable, *flags], cwd=REPO_ROOT),
+                }
+                if (executable := shutil.which(name))
+                else None
+                for name, flags in TOOLS.items()
+            }
+        }
+    physical_record = None
+    if physical:
+        physical_record = {
+            "contract": validate_design_contract(
+                REPO_ROOT, manifest_path=manifest, pins_file=physical["pins"]
+            ),
+            "repository": physical["github_repo"],
+            "branch": physical["branch"],
+            "create_branch": physical["create_branch"],
+        }
+    inference_failed = False
+    for seed in seeds:
+        campaign_id = f"{args.campaign_id}-{seed}"
+        settings = ExperimentSettings(
+            campaign_id=campaign_id,
+            runtime_revision=git_commit() or "source-snapshot",
+            source_files=source,
+            design=context,
+            policy=policy,
+            testbench_top=args.testbench_top,
+            success_marker=args.success_marker,
+            liberty=liberty,
+            model={**model, "seed": seed},
+            toolchain=snapshot,
+            physical=physical_record,
+            attempt_budget=args.max_iterations,
+            no_gain_patience=args.no_gain_patience,
+        )
+        if args.execute:
+            result = await _trial(
+                settings,
+                output / campaign_id,
+                {**kwargs, "seed": seed},
+                physical,
+                args.physical_adopt_run_id,
             )
-            verified_feedback = load_attached_feedback(
-                learning_path, context=context, output_dir=args.output_dir
+            inference_failed |= result.stop_reason == "INFERENCE_FAILED"
+            print(
+                json.dumps(
+                    {
+                        "campaign_id": campaign_id,
+                        "status": result.status,
+                        "stop_reason": result.stop_reason,
+                        "selected_candidate_ids": result.selected_candidate_ids,
+                        "result": str(output / campaign_id / "result.json"),
+                    }
+                )
             )
-            if verified_feedback != feedback:
-                raise ValueError("Reflector received unverified physical feedback")
         else:
-            evidence_id = outcome.evaluation.evaluation_id
-        evaluation_path = (
-            Path(args.output_dir) / candidate_id / "evaluations" / evidence_id / "evaluation.json"
-        )
-        return await asyncio.to_thread(
-            reflector.refine,
-            evaluation_path=evaluation_path,
-            deterministic_feedback=feedback,
-            output_dir=args.output_dir,
-            campaign_id=args.campaign_id,
-            phase="physical" if physical else "local",
-        )
-
-    with ThreadPoolExecutor() as executor:
-        async with await Manager.from_exchange_factory(
-            factory=LocalExchangeFactory(), executors=executor
-        ) as manager:
-            designer = await manager.launch(DesignerAgent(**designer_kwargs))
-            evaluator = await manager.launch(EvaluatorAgent())
-            learner = await manager.launch(LearnerAgent())
-            outcomes = await coordinator.run_campaign(
-                designer=designer,
-                evaluator=evaluator,
-                learner=learner,
-                initial_feedback=initial_feedback,
-                post_evaluation=after_local_evaluation if args.physical_auto else None,
-                feedback_mode=mode,
-                feedback_transform=transform_feedback if reflector is not None else None,
-            )
-            for outcome in outcomes:
-                candidate_id = outcome.proposal.candidate_id if outcome.proposal else "NO_CANDIDATE"
-                print(
-                    f"{candidate_id}: {outcome.disposition}, "
-                    "evaluation="
-                    f"{outcome.evaluation.overall_status if outcome.evaluation else 'NOT_RUN'}, "
-                    f"learning={outcome.learning.next_action if outcome.learning else 'NOT_RUN'}, "
-                    f"reason={outcome.reason or 'NONE'}"
-                )
-
-            failures = sum(item.disposition == "INFERENCE_FAILED" for item in outcomes)
-            if failures and args.fail_on_inference_failure:
-                raise SystemExit(
-                    f"Campaign incomplete: {failures} recorded inference failure(s); "
-                    "verified PPA evidence is preserved"
-                )
-            if outcomes and failures == len(outcomes):
-                raise SystemExit("Campaign exhausted: all attempts failed during inference")
+            print(settings.model_dump_json())
+    return int(inference_failed)
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    raise SystemExit(asyncio.run(main()))

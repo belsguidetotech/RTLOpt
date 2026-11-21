@@ -1,6 +1,0 @@
-# [*] gold-nomatch partial_products*
-# [*] gate-nomatch partial_products*
-# [*] gold-match *
-mul_subexpression multiplicand multiplicand
-mul_subexpression multiplier multiplier
-mul_subexpression product product

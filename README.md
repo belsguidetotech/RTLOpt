@@ -1,196 +1,58 @@
-# RTLRecipe / RTLOpt
+# RTLRecipe
 
-Verification-guided RTL optimization in Python. A bounded Coordinator connects
-an RTL Designer, an independent deterministic Evaluator and an evidence-based
-Learner. Candidate generation is optional; missing proof or measurement remains
-explicitly unavailable. This is a research system, not a guarantee of PPA gains.
+RTLRecipe runs a bounded Academy Designer–Evaluator–Learner loop for a standalone RTL design. The Designer generates candidate RTL, the Evaluator runs an independent oracle and EDA checks, and the Learner returns evidence-backed feedback. The Coordinator retains the best proved candidate under the chosen objective or records `NO_ELIGIBLE_IMPROVEMENT`.
 
-## Setup
+## Run a design
 
-`pyproject.toml` and `uv.lock` are authoritative. Python >=3.12 is declared;
-`.python-version` and CI pin Python 3.14. With uv and the required tools installed:
+Use the locked Python 3.14 environment and have `iverilog`, `vvp`, `yosys` and `eqy` on PATH. When EQY is unavailable, the trial still records compilation, simulation and available generic synthesis, with formal marked `UNAVAILABLE` and promotion blocked.
 
-```bash
-uv sync --locked --group dev
-uv run --no-sync python -m pytest -q
-uv run --no-sync ruff check .
-uv run --no-sync ruff format --check .
+Put the golden RTL, independent self-checking testbench, specification and any constraints or workload in the design directory. Use one standalone RTL file and one testbench file. The oracle should exit nonzero on failure, have a bounded timeout, and emit its success marker only after all checks pass.
+
+```toml
+[design]
+id = "my_design"
+source = "local"
+source_kind = "proprietary"  # open_source for public RTL
+top_module = "my_dut"
+
+[files]
+rtl = ["golden.sv"]
+testbenches = ["oracle.sv"]
+specification = "spec.md"
+constraints = "timing.sdc"  # optional for generic synthesis
 ```
 
-Dependency installation requires approval in restricted environments. Existing
-environments can run the checks with `--no-sync` without installing anything.
-Icarus Verilog (`iverilog`, `vvp`) and Yosys/ABC support local compilation,
-simulation and synthesis. EQY and its configured engines are needed for formal
-equivalence. Physical execution additionally needs reviewed pinned ORFS/OpenROAD
-resources and explicit publication/compute approval. Commercial adapters require
-authorized licensed infrastructure. See [architecture](docs/ARCHITECTURE.md).
+Prepare a fresh reference baseline outside the design directory. For an existing research reference, use its authorized original evidence at its recorded revision. A newly measured baseline belongs to a new experiment.
 
-## Local quickstart: no model spend
-
-Use a **new** output directory to preserve prior results. This example measures a
-reference fixture with local tools, then validates a campaign configuration:
-
-```bash
-uv run --no-sync python -m rtlbaseline.runner \
-  benchmarks/open_source/rtllm/counter_12/design.toml \
-  --testbench-top counter_12_tb --success-marker 'Your Design Passed' \
-  --output-dir /tmp/rtlrecipe-example-baseline-NEW
-
-uv run --no-sync python -m agents.run_campaign \
-  --manifest benchmarks/open_source/rtllm/counter_12/design.toml \
-  --baseline-report /tmp/rtlrecipe-example-baseline-NEW/baseline_report.json \
-  --testbench-top counter_12_tb --success-marker 'Your Design Passed' \
-  --output-dir /tmp/rtlrecipe-example-campaign-NEW --max-iterations 1
+```sh
+uv run --no-sync python -m agents.run_campaign prepare \
+  --manifest designs/my_design/design.toml --testbench-top oracle \
+  --success-marker ORACLE_PASS --output-dir reports/my_design/reference
 ```
 
-The second command omits `--execute`: it validates configuration and performs no
-inference or EDA. This example baseline is a new local measurement, not a
-replacement for frozen research evidence. It is not candidate formal proof or
-physical PPA. Other designs supply their own manifest, specification, oracle and
-constraints; the pipeline does not require this benchmark.
+Configure a concrete OpenAI-compatible model and endpoint. For a server that accepts unauthenticated local requests, set `RTLOPT_LLM_API_KEY` to a local placeholder. A protected endpoint needs its actual key in that variable. Supply `--allow-remote-model` only when the endpoint is authorized to receive the design.
 
-## Entry points and execution modes
+```sh
+export RTLOPT_DESIGNER_PROVIDER=openai_compatible
+export RTLOPT_LLM_MODEL=local-model-id
+export RTLOPT_LLM_BASE_URL=http://localhost:8000/v1
 
-| Entry point (`uv run --no-sync python -m ...`) | Behavior |
-|---|---|
-| `rtlbaseline.runner --help` | Reference compilation/simulation/generic synthesis; optional Liberty mapping and physical artifact parsing |
-| `agents.run_campaign --help` | Configuration validation by default; `--execute` launches bounded Academy agents and configured inference/EDA |
-| `research.design_lab --help` | `prepare` runs local baseline; `report` exports 14 checks; `execute` enables a bounded model campaign |
-| `research.trial_executor --help` | `--dry-run` freezes plan/blocker evidence without inference/EDA; `--execute` requires approved resources |
-| `scripts.physical.automate_candidate --help` | Opt-in publication/remote physical execution and verified artifact replay; separate approval required |
-
-`agents/run_designer.py` is the interactive Designer runner; it can load a model,
-so it is not a no-spend smoke command. Designer configuration is read by
-`agents/run_designer.py` from `agents/config.yaml`, inference policy files and
-supported environment variables. Evaluator stages are governed by typed policy
-and campaign flags, not every declarative block in that YAML. Actual prompts are
-in Python (`designer.py`, `ppa_prompts.py`, `reflective_learner.py`); empty prompt
-Markdown files are retained only for frozen source compatibility.
-
-No-spend planning, local EDA, hosted/local-model generation and remote physical
-execution are separate modes. `--execute` may invoke a paid hosted model;
-reflective Learner adds model calls. Generic campaigns do not enforce the
-scientific trial executor's monetary ceiling. Remote physical automation also
-requires explicit push/compute flags, compatible pins and verified local gates.
-Never put API keys or restricted RTL in reports or public workflows.
-
-Simulation passing is not formal proof. Generic or mapped area is not routed
-PPA. Physical improvement requires formal-gated, settings-matched measurements;
-estimated power is not measured energy per operation. Outputs include isolated
-candidate/proposal artifacts, evaluation logs/hashes, Learner records and campaign
-ledgers; keep these together for replay.
-
-## Repository map
-
-- [Architecture and before/after trees](docs/ARCHITECTURE.md)
-- [Module inputs, outputs, callers and tests](docs/MODULE_MAP.csv)
-- [Cleanup audit, retained legacy code and risks](docs/CLEANUP_AUDIT.md)
-- [Exploratory design onboarding](research/docs/design_lab.md)
-- [Research Experiment D](research/docs/experiment_d.md) and
-  [authoritative 8-family/14-check protocol](research/protocols/rtlrecipe_8families_14checks.yaml)
-- Core runtime: `agents/`; shared EDA: `rtlbaseline/`; frozen inputs:
-  `benchmarks/`, `configs/`, `physical/`; scientific runtime/evidence: `research/`.
-
-Skills/knowledge-base/RAG integration is **PLANNED**, not implemented here.
-
-## Existing local notes (preserved)
-
-The following pre-existing working-copy additions are retained for their owner.
-They are not the supported quickstart above; review them separately before
-publishing, spending, or dispatching workflows.
-
-# Change model for learner
-export RTLOPT_LEARNER_MODEL="z-ai/glm-5.3"
-export RTLOPT_LEARNER_BASE_URL="https://openrouter.ai/api/v1"
-export RTLOPT_LEARNER_OPENROUTER_PROVIDER="wafer/us"
-export RTLOPT_LEARNER_API_KEY="$RTLOPT_LLM_API_KEY"
-export RTLOPT_LEARNER_SEED=11
-
-# Change model for designer
-export RTLOPT_DESIGNER_PROVIDER="openai_compatible"
-export RTLOPT_LLM_MODEL="anthropic/claude-sonnet-4.6"
-export RTLOPT_LLM_BASE_URL="https://openrouter.ai/api/v1"
-export RTLOPT_OPENROUTER_PROVIDER="amazon-bedrock/global"
-
-export RTLOPT_LLM_SEND_SEED=0
-
-export RTLOPT_LLM_MAX_TOKENS=8192
-export RTLOPT_LLM_HYPOTHESIS_MAX_TOKENS=2048
-export RTLOPT_LLM_TIMEOUT=300
-
-
-# run agents
-Each agent has a runner. agents.run_campaign launches designer, evaluator and learner. --physical-auto option invokes ppa. create github actions workflow to run the system, e.g.
-```bash
-gh workflow run rtlrecipe-live-mac-agent.yml \
-  --repo belsguidetotech/RTLOpt \
-  --ref main \
-  -f execute=true
+uv run --no-sync python -m agents.run_campaign run \
+  --manifest designs/my_design/design.toml \
+  --baseline-report reports/my_design/reference/baseline_report.json \
+  --testbench-top oracle --success-marker ORACLE_PASS \
+  --output-dir experiments/my_design --campaign-id first \
+  --seeds 11 23 37 --max-iterations 2 --execute
 ```
 
-observe the run
-```bash
-gh run list \
-  --repo belsguidetotech/RTLOpt \
-  --workflow rtlrecipe-live-mac-agent.yml \
-  --limit 3
-```
+Omit `--execute` to validate settings and print the experiment declaration. Omit `--seeds` for one trial using the configured seed. Each seed uses a fresh Academy session, its own directory and the same frozen reference. Attempts stop at the configured budget, a repeat, or the verified no-gain patience limit. Inference uses bounded requests and output tokens. An optional `RTLOPT_INFERENCE_POLICY` selects a versioned retry schedule from `configs/inference/` or another reviewed profile. An inference failure that terminates a trial gives a nonzero CLI exit after the other requested trials have run.
 
-## designer
+Repeat the same command and settings to recover an interrupted run. An already started attempt consumes its slot. Completed attempts are read from hash-checked evidence and the next attempt receives the saved lesson. A completed trial returns its existing result. A changed runtime, baseline, oracle, seed policy or toolchain requires a new output directory.
 
+## Selection and evidence
 
-## evaluator
+Generic selection requires formal equivalence and passing compilation, simulation and generic synthesis. It minimizes Yosys generic cell count under matching synthesis settings. Add the same `--liberty PATH` to both commands for pre-layout mapped standard-cell area instead. Generic cell count and mapped area describe different endpoints from routed PPA.
 
+For approved hosted physical PPA, pass `--physical-pins`, `--physical-github-repo`, `--physical-branch`, and `--physical-allow-git-push`. This path publishes only verified public RTL to the specified dedicated branch, checks repository and workflow parity, repeats formal gates on the worker, and independently replays matched ORFS results. `--physical-create-branch` authorizes creation of a dedicated `physical/` branch from the current revision. If dispatch was interrupted, pass `--physical-adopt-run-id` with the exact matching Actions run. Physical mode selects the Pareto frontier of measured, non-regressing routed improvements and uses no local metric as a substitute. The supported ORFS endpoint is the pinned SKY130HD flow. Default-activity power is an estimate. Energy per operation requires separate workload and activity evidence.
 
-## learner
-
-
-
-# ppa 
-
-bash scripts/env/run_with_toolchain.sh scripts.physical.automate_candidate \
-  --proposal experiments/research_mac_sonnet_llm_004/2c6c5b06ade8/proposal.json \
-  --manifest benchmarks/open_source/rtlopt/mac/design.toml \
-  --baseline-report reports/baselines/rtlopt/mac/reference-v1/baseline_report.json \
-  --output-dir experiments/research_mac_sonnet_llm_004 \
-  --physical-artifact-dir reports/physical_runs \
-  --physical-pins configs/toolchains/rtlopt_mac_orfs.toml \
-  --workflow rtlrecipe-candidate-ppa.yml \
-  --github-repo belsguidetotech/RTLOpt \
-  --branch physical/rtlopt-mac-sonnet-001 \
-  --campaign-id mac-sonnet-llm-recovery-004 \
-  --testbench-top rtlopt_mac_tb \
-  --success-marker RTLRECIPE_MAC_PASS \
-  --execute \
-  --allow-git-push
-
-
-# step 1: compilation, simulation, synthesis
-gh workflow run rtlrecipe-design-experiment.yml \
-  --repo belsguidetotech/RTLOpt \
-  --ref main \
-  -f manifest=benchmarks/open_source/rtlopt/mac/design.toml
-
-# step 2: workflow
-gh workflow run rtlrecipe-design-experiment.yml \
-  --repo belsguidetotech/RTLOpt \
-  --ref main \
-  -f manifest=benchmarks/open_source/rtlopt/mac/design.toml \
-  -F execute=true \
-  -f feedback_mode=local \
-  -f learner_mode=reflective \
-  -F max_iterations=2
-
-
-# run designer and evaluator
-START=2 END=2 PAID=1 bash scripts/run_paper36.sh
-Bellachicago_2025
-Bellaamerica_2026
-Belland941129
-
-# run ppa
-bash "$HOME/Downloads/score_run_ppa.sh" 44253013562
-bash "$HOME/Downloads/score_run_ppa_multi.sh" 44256535261
-
-START=8 END=8 PAID=1 bash scripts/run_paper36.sh
-START=9 END=9 PAID=1 bash scripts/run_paper36.sh
+Each trial writes `experiment.json`, an append-only JSONL trajectory, `result.json`, and per-attempt RTL, proposal, inference receipts, evaluation, raw tool output, and Learner artifacts. Use `result.json` for the selection decision and its hash references. The [module and schema map](docs/ARCHITECTURE.md) describes the artifact contract. Historical sources and evidence are indexed by [immutable Git revision](docs/HISTORICAL_MANIFEST.json).

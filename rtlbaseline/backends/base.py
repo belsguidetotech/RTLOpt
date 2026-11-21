@@ -145,7 +145,7 @@ def run_tool(
                 process.wait()
 
         except OSError as exc:
-            status = "ERROR"
+            status = "UNAVAILABLE" if isinstance(exc, FileNotFoundError) else "ERROR"
             error = f"{type(exc).__name__}: {exc}"
 
         duration = round(time.perf_counter() - start, 3)

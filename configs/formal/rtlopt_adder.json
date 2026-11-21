@@ -1,9 +1,0 @@
-{
-  "schema_version": "1.0",
-  "dataset": "RTL-OPT",
-  "design": "adder",
-  "upstream_git_revision": "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20",
-  "exclude_internal": ["Add_0"],
-  "observable_outputs": ["reg_0"],
-  "rationale": "Both RTLs reuse Add_0 with different masked/unmasked internal semantics; the registered output is the functional oracle."
-}

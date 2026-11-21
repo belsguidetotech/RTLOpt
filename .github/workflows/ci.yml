@@ -1,5 +1,5 @@
 
-name: RTL Baseline CI
+name: RTLRecipe CI
 
 on:
   push:
@@ -25,10 +25,15 @@ jobs:
       - name: Install pinned Python
         run: uv python install 3.14
 
-      - name: Install open-source EDA tools
+      - name: Install pinned open-source compile, simulation, formal and synthesis tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y iverilog yosys
+          curl --fail --location --retry 3 \
+            https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-11-10/oss-cad-suite-linux-x64-20261110.tgz \
+            -o "$RUNNER_TEMP/oss-cad-suite.tgz"
+          echo "9571b5e82a20d7710d3452704644927b0df0068ae7258e944f9fc03b3940bb8f  $RUNNER_TEMP/oss-cad-suite.tgz" \
+            | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/oss-cad-suite.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/oss-cad-suite/bin" >> "$GITHUB_PATH"
 
       - name: Install locked Python dependencies
         run: uv sync --locked --python 3.14 --group dev
@@ -40,6 +45,7 @@ jobs:
           uv run --no-sync ruff --version
           iverilog -V | head -n 2
           yosys -V
+          eqy --version
 
       - name: Run pytest
         run: uv run --no-sync python -m pytest -q

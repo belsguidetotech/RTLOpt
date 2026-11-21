@@ -3,7 +3,6 @@ Designer output is untrusted input.
 Coordinator owns the design context, evaluation policy, campaign identity,
 and the functional testbench oracle."""
 
-import hashlib
 from pathlib import Path
 
 from agents.context import artifact_ref, sha256_file
@@ -31,18 +30,17 @@ EVALUATABLE_STATUSES = frozenset(
 def _matching_reference(
     path_text: str, digest: str, expected_path: str, expected_sha: str, name: str
 ) -> None:
-    """Check both the frozen file bytes and the designer's text-derived hash."""
+    """Check the Designer's source identity against frozen bytes."""
     supplied = Path(path_text)
     try:
         actual = supplied.resolve(strict=True)
         expected = Path(expected_path).resolve(strict=True)
         if actual != expected or sha256_file(actual) != expected_sha:
             raise CandidateHandoffError(f"Designer {name} differs from frozen reference")
-        text_hash = hashlib.sha256(actual.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
-    except (OSError, UnicodeError) as exc:
+    except OSError as exc:
         raise CandidateHandoffError(f"Cannot read Designer {name}: {exc}") from exc
-    if text_hash != digest:
-        raise CandidateHandoffError(f"Designer {name} text SHA-256 mismatch")
+    if expected_sha != digest:
+        raise CandidateHandoffError(f"Designer {name} SHA-256 mismatch")
 
 
 def build_evaluation_request(

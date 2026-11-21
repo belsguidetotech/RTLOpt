@@ -1,6 +1,0 @@
-read_verilog -sv "/Users/bellaho/Desktop/skillbuilder/0ml/computing/research_datasets/RTL-OPT/benchmark/adder/adder.v"
-prep -top adder
-opt_clean
-check -initdrv
-setundef -undriven -undef
-write_rtlil /Users/bellaho/Desktop/skillbuilder/0ml/computing/RTLOpt/research/onboarding/rtlopt-adder-formal-001/formal/equivalence_1eadb1f9a026/proof/gold.il
