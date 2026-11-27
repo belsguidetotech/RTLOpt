@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 from academy.exchange import LocalExchangeFactory
 from academy.manager import Manager
 
+from agents.autonomous_baseline import prepare_reference
 from agents.context import artifact_ref, load_design_context, optional_artifact_ref
 from agents.coordinator import IterationOutcome, RTLOptCoordinator
 from agents.designer import DesignerAgent
@@ -381,7 +382,13 @@ def _arguments() -> argparse.Namespace:
         command.add_argument("--success-marker", required=True)
         command.add_argument("--liberty", type=Path)
         command.add_argument("--toolchain-config", type=Path)
-    run.add_argument("--baseline-report", type=Path, required=True)
+    reference = run.add_mutually_exclusive_group(required=True)
+    reference.add_argument("--baseline-report", type=Path)
+    reference.add_argument(
+        "--auto-baseline",
+        action="store_true",
+        help="Prepare or reuse a fresh hash-bound local reference before the Academy trial",
+    )
     run.add_argument("--campaign-id", default="trial")
     run.add_argument("--max-iterations", type=int, default=2)
     run.add_argument("--no-gain-patience", type=int, default=2)
@@ -437,6 +444,63 @@ async def main() -> int:
             save_snapshot(snapshot, output / "toolchain.json")
         print(path)
         return 0 if report["overall_status"].endswith("PHYSICAL_PPA_PENDING") else 1
+
+    if args.auto_baseline:
+        if not args.execute or snapshot is None or args.toolchain_config is None:
+            raise ValueError("--auto-baseline requires --execute and a pinned --toolchain-config")
+
+        def reference_identity() -> dict:
+            design = load_design(manifest)
+            inputs = [manifest, *design.rtl_files, *design.testbenches, design.specification]
+            inputs.extend(
+                path
+                for path in (
+                    design.constraints,
+                    design.workload,
+                    args.liberty,
+                    args.toolchain_config,
+                )
+                if path is not None
+            )
+            return {
+                "inputs": [artifact_ref(path).model_dump(mode="json") for path in inputs],
+                "runtime_source": _source_identity(),
+                "toolchain": snapshot,
+                "testbench_top": args.testbench_top,
+                "success_marker": args.success_marker,
+            }
+
+        def measure_reference(directory: Path) -> Path:
+            _, report_path = run_baseline(
+                manifest,
+                testbench_top=args.testbench_top,
+                success_marker=args.success_marker,
+                output_dir=directory,
+                liberty=args.liberty,
+            )
+            save_snapshot(snapshot, directory / "toolchain.json")
+            return Path(report_path)
+
+        def validate_reference(report_path: Path) -> None:
+            reference_context = load_design_context(manifest, report_path)
+            measured = _admit_baseline(
+                reference_context,
+                testbench_top=args.testbench_top,
+                success_marker=args.success_marker,
+            )
+            library = optional_artifact_ref(args.liberty)
+            if library is not None and (
+                measured.technology_mapping.get("status") != "PASS"
+                or measured.technology_mapping.get("liberty", {}).get("sha256") != library.sha256
+            ):
+                raise ValueError("Auto-baseline mapping does not match the requested Liberty")
+
+        args.baseline_report = prepare_reference(
+            output,
+            identity=reference_identity,
+            measure=measure_reference,
+            validate=validate_reference,
+        )
 
     context = load_design_context(manifest, args.baseline_report)
     baseline = _admit_baseline(
