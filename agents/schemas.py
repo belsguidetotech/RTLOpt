@@ -465,6 +465,7 @@ class ExperimentSettings(BaseModel):
     physical: dict[str, Any] | None = None
     attempt_budget: int = Field(ge=1, le=100)
     no_gain_patience: int = Field(ge=1, le=100)
+    stop_policy: Literal["fixed_budget", "adaptive_budget"] = "adaptive_budget"
 
 
 class ExperimentResult(BaseModel):

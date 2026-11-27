@@ -337,10 +337,10 @@ STRICT REQUIREMENTS:
 1. Return COMPLETE Verilog source.
 2. Preserve module name: {module_name}.
 3. Preserve all original ports and widths.
-4. Preserve asynchronous reset behavior.
+4. Preserve the reference reset polarity, timing and synchronous/asynchronous behavior.
 5. Preserve enable and hold semantics.
 6. Preserve cycle-by-cycle sequential behavior.
-7. Use valid synthesizable Verilog.
+7. Use valid synthesizable Verilog. Explicit casts use $signed/$unsigned, not signed(...) or unsigned(...) as functions.
 8. Put each Verilog keyword on valid token boundaries.
 9. Place compiler directives on separate lines.
 10. Use readable indentation and line breaks.
@@ -403,7 +403,9 @@ Requirements:
 - Preserve the reference module name and interface.
 - Preserve all sequential behavior.
 - Preserve reset and enable behavior.
-- Correct the reported error.
+- Correct the reported error; do not repeat the rejected implementation.
+- Use $signed/$unsigned for explicit casts, not signed(...) or unsigned(...).
+- Preserve reset timing and implement the structural hypothesis.
 - Return raw synthesizable Verilog.
 - Do not return JSON.
 - Do not include Markdown code fences.

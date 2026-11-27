@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from agents.candidate_handoff import EVALUATABLE_STATUSES, build_evaluation_request
 from agents.context import artifact_ref, sha256_file
-from agents.learning_engine import LearningEngine
+from agents.learning_engine import LearningEngine, unscored_attempt_feedback
 from agents.physical_selection import classify_physical_evaluation, pareto_front
 from agents.rtl_novelty import cosmetic_fingerprint, find_cosmetic_duplicate
 from agents.schemas import (
@@ -319,6 +319,7 @@ class RTLOptCoordinator:
                         learning=learning / "learning.json", summary=learning / "summary.md"
                     )
             for name in (
+                "compile.log",
                 "model_response.txt",
                 "repair_response.txt",
                 "inference_calls.json",
@@ -703,6 +704,7 @@ class RTLOptCoordinator:
         stop_when: Callable[[IterationOutcome], bool] | None = None,
         resume: bool = False,
         stop_after_feedback: Callable[[], bool] | None = None,
+        fixed_budget: bool = False,
     ) -> list[IterationOutcome]:
         """Bounded run with explicit evidence visibility for DAC ablations.
 
@@ -740,6 +742,24 @@ class RTLOptCoordinator:
                 if self.continue_after_inference_failure:
                     continue
                 break
+            if fixed_budget and outcome.disposition in {"SKIPPED", "REPEATED"}:
+                if outcome.proposal is None:
+                    raise CoordinatorError("Unscored attempt lacks its proposal")
+                expected = unscored_attempt_feedback(
+                    outcome.proposal, outcome.disposition, outcome.reason
+                )
+                if mode == "none":
+                    feedback = None
+                else:
+                    feedback = await learner.learn_from_unscored_attempt(
+                        outcome.proposal.model_dump(mode="json"),
+                        outcome.disposition,
+                        outcome.reason,
+                    )
+                    if feedback != expected:
+                        raise CoordinatorError("Unscored feedback differs from proposal evidence")
+                # The attempt is already reserved and recorded; do not execute EDA.
+                continue
             if outcome.disposition == "REPEATED" and getattr(self, "novelty_guard", False):
                 # A repeated design consumes an attempt but never burns EDA/PPA.
                 # Keep the deterministic feedback context and ask for a genuinely
@@ -752,6 +772,8 @@ class RTLOptCoordinator:
                     )[:2048]
                 continue
             if outcome.disposition != "EVALUATED" or outcome.learning is None:
+                if fixed_budget:
+                    raise CoordinatorError("Unexpected outcome or missing evaluation lesson")
                 break
             evaluation = outcome.evaluation
             local_verified = (
