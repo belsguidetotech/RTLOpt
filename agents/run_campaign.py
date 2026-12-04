@@ -334,7 +334,8 @@ async def _locked_trial(
                     designer=await manager.launch(DesignerAgent(**designer_kwargs)),
                     evaluator=await manager.launch(EvaluatorAgent()),
                     learner=await manager.launch(LearnerAgent()),
-                    initial_feedback=feedback,
+                    initial_feedback=None if settings.feedback_mode == "none" else feedback,
+                    feedback_mode=settings.feedback_mode,
                     resume=bool(events),
                     post_evaluation=physical if physical_options is not None else None,
                     stop_when=stop_when,
@@ -413,6 +414,12 @@ def _arguments() -> argparse.Namespace:
         default="fixed_budget",
         help="Consume all reserved attempts, or permit early no-gain/repeat stopping",
     )
+    run.add_argument(
+        "--feedback-mode",
+        choices=("auto", "none"),
+        default="auto",
+        help="Use normal iterative feedback or hide it from all Designer attempts",
+    )
     run.add_argument("--seeds", nargs="+", type=int)
     run.add_argument(
         "--execute", action="store_true", help="Authorize configured model calls and EDA"
@@ -440,6 +447,12 @@ def _arguments() -> argparse.Namespace:
 
 async def main() -> int:
     args = _arguments()
+    if (
+        args.command == "run"
+        and args.feedback_mode == "none"
+        and args.stop_policy != "fixed_budget"
+    ):
+        raise ValueError("Feedback-disabled controls require a fixed attempt budget")
     manifest = args.manifest.resolve(strict=True)
     _validate_design(manifest)
     output = _disjoint_output(args.output_dir, manifest)
@@ -639,6 +652,7 @@ async def main() -> int:
             attempt_budget=args.max_iterations,
             no_gain_patience=args.no_gain_patience,
             stop_policy=args.stop_policy,
+            feedback_mode=args.feedback_mode,
         )
         if args.execute:
             result = await _trial(

@@ -188,7 +188,9 @@ def test_mocked_model_improvement_repeat_and_isolated_trials(design, monkeypatch
     run, output, _ = design
     calls = model_outputs(monkeypatch, SMALL, SMALL, SMALL, SMALL)
     mock_formal(monkeypatch, "PASS")
-    assert run("--max-iterations", "3", "--seeds", "11", "29") == 0
+    assert (
+        run("--max-iterations", "3", "--seeds", "11", "29", "--stop-policy", "adaptive_budget") == 0
+    )
     selected = set()
     for seed in (11, 29):
         result, evaluations = one_result(output / f"trial-{seed}")
@@ -200,7 +202,9 @@ def test_mocked_model_improvement_repeat_and_isolated_trials(design, monkeypatch
         selected.update(result.selected_candidate_ids)
     assert len(selected) == 2
     assert [seed for seed, _ in calls] == [11] * 4 + [29] * 4
-    assert run("--max-iterations", "3", "--seeds", "11", "29") == 0
+    assert (
+        run("--max-iterations", "3", "--seeds", "11", "29", "--stop-policy", "adaptive_budget") == 0
+    )
     assert len(calls) == 8
 
 
@@ -209,7 +213,10 @@ def test_verified_no_improvement_stops_early(design, monkeypatch):
     # The extra destination wire changes RTL syntax without changing the synthesized cell count.
     model_outputs(monkeypatch, BASE.replace("assign y", "wire [7:0] t; assign y = t; assign t"))
     mock_formal(monkeypatch, "PASS")
-    assert run("--max-iterations", "3", "--no-gain-patience", "1") == 0
+    assert (
+        run("--max-iterations", "3", "--no-gain-patience", "1", "--stop-policy", "adaptive_budget")
+        == 0
+    )
     result, evaluations = one_result(output / "trial-0")
     assert result.status == "NO_ELIGIBLE_IMPROVEMENT"
     assert result.stop_reason == "NO_IMPROVEMENT"
@@ -316,3 +323,53 @@ def test_interrupted_attempt_is_charged_and_next_attempt_is_isolated(design, mon
     assert result.attempts_started == 2
     assert result.selected_candidate_ids == (evaluations[0].candidate_id,)
     assert result.selected_candidate_ids != (start.attempt_id,)
+
+
+@pytest.mark.parametrize("mode", ["auto", "none"])
+def test_feedback_visibility_fixed_budget(design, monkeypatch, mode):
+    run, output, _ = design
+    calls = model_outputs(monkeypatch, SMALL, SMALL, SAME_COST)
+    mock_formal(monkeypatch, "PASS")
+    assert run("--max-iterations", "3", "--feedback-mode", mode) == 0
+    root = output / "trial-0"
+    result, evaluations = one_result(root)
+    assert result.attempts_started == 3
+    assert result.stop_reason == "BUDGET_EXHAUSTED"
+    assert result.status == "IMPROVEMENT"
+    assert len(evaluations) == 2
+    settings = ExperimentSettings.model_validate_json((root / "experiment.json").read_bytes())
+    assert settings.feedback_mode == mode
+    events = [json.loads(line) for line in Path(result.ledger.path).read_text().splitlines()]
+    starts = [event for event in events if event["event"] == "STARTED"]
+    assert starts[0]["learner_feedback_sha256"] is None
+    assert all(event["feedback_mode"] == ("local" if mode == "auto" else "none") for event in starts)
+    assert len(calls) == 6
+    if mode == "none":
+        assert all(event["learner_feedback_sha256"] is None for event in starts)
+        assert all("No prior candidate evaluation." in prompt for _, prompt in calls)
+    else:
+        assert all(event["learner_feedback_sha256"] is not None for event in starts[1:])
+    with pytest.raises(ValueError, match="source, inputs or settings changed"):
+        run("--max-iterations", "3", "--feedback-mode", "none" if mode == "auto" else "auto")
+
+
+def test_blinded_resume_does_not_receive_completed_lesson(design, monkeypatch):
+    run, output, _ = design
+    calls = model_outputs(monkeypatch, SMALL, SAME_COST)
+    mock_formal(monkeypatch, "PASS")
+    original = run_campaign.RTLOptCoordinator.run_one
+
+    async def interrupt_after_first(self, **kwargs):
+        if self.attempts_started:
+            raise RuntimeError("interrupt between attempts")
+        return await original(self, **kwargs)
+
+    monkeypatch.setattr(run_campaign.RTLOptCoordinator, "run_one", interrupt_after_first)
+    with pytest.raises(RuntimeError, match="interrupt between attempts"):
+        run("--max-iterations", "2", "--feedback-mode", "none")
+    monkeypatch.setattr(run_campaign.RTLOptCoordinator, "run_one", original)
+    assert run("--max-iterations", "2", "--feedback-mode", "none") == 0
+    result, evaluations = one_result(output / "trial-0")
+    assert result.attempts_started == len(evaluations) == 2
+    assert len(calls) == 4
+    assert all("No prior candidate evaluation." in prompt for _, prompt in calls)

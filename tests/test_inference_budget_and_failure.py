@@ -285,3 +285,73 @@ def test_openrouter_price_ceiling_uses_dollars_per_million(monkeypatch):
             base_url="https://api.example/v1",
             max_price={"prompt": -1, "completion": 15},
         )
+
+
+def test_single_verilog_wrapper_and_orphan_closing_fence():
+    from agents.designer import clean_generated_verilog
+
+    rtl = "module counter; reg x; endmodule"
+    fence = "\x60\x60\x60"
+    assert clean_generated_verilog(rtl) == rtl + "\n"
+    assert clean_generated_verilog(fence + "verilog\n" + rtl + "\n" + fence) == rtl + "\n"
+    assert clean_generated_verilog(rtl + "\n" + fence) == rtl + "\n"
+    for bad in (
+        fence + "python\n" + rtl + "\n" + fence,
+        fence + "verilog\n" + rtl,
+        "module counter;\n" + fence,
+        rtl + "\n" + fence + "\n" + fence,
+        rtl + "\n" + fence + "\nexplanation",
+    ):
+        with pytest.raises(ValueError, match="Markdown"):
+            clean_generated_verilog(bad)
+
+
+@pytest.mark.parametrize("status", [429, 502, 503, 504])
+def test_transient_http_retry_preserves_request_and_receipts(monkeypatch, status):
+    monkeypatch.setenv("RTLOPT_LLM_API_KEY", "test-key")
+    d = _designer()(
+        provider="openai_compatible",
+        model="test/model",
+        base_url="https://api.example/v1",
+    )
+    failure = FakeResponse(None)
+    failure.status_code = status
+    failure.headers = {"Retry-After": "20"}
+    session = FakeSession([failure, FakeResponse("module counter; endmodule", "stop")])
+    d._api_client = _chat(session)
+    waits = []
+    monkeypatch.setattr("agents.designer.time.sleep", waits.append)
+    text, finish = d._chat("system", "user", 256)
+    assert (text, finish) == ("module counter; endmodule", "stop")
+    assert waits == [20]
+    assert len(session.calls) == 2
+    assert session.calls[0][1]["json"] == session.calls[1][1]["json"]
+    failed, success = d._inference_events
+    assert failed["http_status"] == status
+    assert failed["retry_delay_seconds"] == 20
+    assert failed["request_sha256"] == success["request_sha256"]
+    assert success["outcome"] == "OK"
+
+
+@pytest.mark.parametrize(
+    ("status", "header", "waits"),
+    [(429, {}, [15, 30, 60]), (429, {"Retry-After": "90"}, []), (401, {}, []), (402, {}, [])],
+)
+def test_http_retry_is_bounded_and_permanent_failures_stop(monkeypatch, status, header, waits):
+    monkeypatch.setenv("RTLOPT_LLM_API_KEY", "test-key")
+    d = _designer()(
+        provider="openai_compatible",
+        model="test/model",
+        base_url="https://api.example/v1",
+    )
+    failure = FakeResponse(None)
+    failure.status_code = status
+    failure.headers = header
+    session = FakeSession([failure] * (len(waits) + 1))
+    d._api_client = _chat(session)
+    observed = []
+    monkeypatch.setattr("agents.designer.time.sleep", observed.append)
+    with pytest.raises(InferenceError, match=f"HTTP {status}"):
+        d._chat("system", "user", 256)
+    assert observed == waits
+    assert len(d._inference_events) == len(session.calls) == len(waits) + 1

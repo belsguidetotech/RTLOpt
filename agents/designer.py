@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -38,14 +39,32 @@ def extract_module_name(rtl: str) -> str:
 
 
 def clean_generated_verilog(source: str) -> str:
-    """Remove optional Markdown fences without rewriting malformed RTL."""
+    """Normalize a single Markdown wrapper; never rewrite RTL tokens.
+
+    Some hosted models emit only the closing delimiter. Accept that narrowly
+    when the preceding response ends in endmodule. Ambiguous, nested, partial
+    or prose-contaminated outputs still fail closed or fail compiler preflight.
+    Raw responses remain separate immutable evidence.
+    """
     candidate = source.strip()
-    if candidate.startswith("```"):
-        lines = candidate.splitlines()
-        if len(lines) < 3 or lines[-1].strip() != "```":
+    lines = candidate.splitlines()
+    fence = "\x60\x60\x60"
+    if candidate.startswith(fence):
+        if (
+            len(lines) < 3
+            or not re.fullmatch(
+                fence + r"(?:verilog|systemverilog|v|sv)?", lines[0].strip(), re.I
+            )
+            or lines[-1].strip() != fence
+        ):
             raise ValueError("Malformed Markdown code fence")
         candidate = "\n".join(lines[1:-1]).strip()
-    if "```" in candidate:
+    elif lines and lines[-1].strip() == fence:
+        body = "\n".join(lines[:-1]).strip()
+        if not re.search(r"\bendmodule\s*\Z", body):
+            raise ValueError("Malformed Markdown code fence")
+        candidate = body
+    if fence in candidate:
         raise ValueError("Unexpected Markdown in generated RTL")
     if not candidate:
         raise ValueError("Model returned empty Verilog")
@@ -208,16 +227,42 @@ class DesignerAgent(Agent):
         self._inference_events.append({**event, "stage": self._inference_stage})
         return text, finish
 
+    def _chat_with_http_retry(
+        self, system_prompt: str, user_prompt: str, max_tokens: int
+    ) -> tuple[str, str | None]:
+        """Retry explicit transient HTTP failures without a new RTL attempt."""
+        delays = (15, 30, 60)
+        for retry_index in range(len(delays) + 1):
+            try:
+                return self._chat_once(system_prompt, user_prompt, max_tokens)
+            except InferenceError as exc:
+                event = exc.event or {}
+                if (
+                    self.provider != "openai_compatible"
+                    or event.get("http_status") not in {429, 502, 503, 504}
+                    or retry_index == len(delays)
+                ):
+                    raise
+                requested = event.get("retry_after_seconds")
+                if requested is not None and requested > 60:
+                    # Never violate a longer server wait by truncating it.
+                    raise
+                delay = max(delays[retry_index], requested or 0)
+                self._inference_events[-1]["retry_delay_seconds"] = delay
+                self._inference_events[-1]["retry_index"] = retry_index + 1
+                time.sleep(delay)
+        raise AssertionError("Unreachable retry state")
+
     def _chat(
         self,
         system_prompt: str,
         user_prompt: str,
         max_tokens: int,
     ) -> tuple[str, str | None]:
-        """Retry only length-exhausted output under an explicit inference policy.
+        """Apply bounded HTTP retries and optional output-budget escalation.
 
-        Legacy callers without a policy keep their original exception contract.
-        Every API attempt is recorded by _chat_once, including empty responses.
+        Every HTTP attempt is recorded by _chat_once, including rejected responses.
+        Transport timeouts and permanent failures are not retried automatically.
         """
         budgets = (
             self.inference_policy.budgets_for(self._inference_stage)
@@ -227,7 +272,7 @@ class DesignerAgent(Agent):
         last_error: InferenceError | None = None
         for budget in budgets:
             try:
-                text, finish = self._chat_once(
+                text, finish = self._chat_with_http_retry(
                     system_prompt=system_prompt,
                     user_prompt=user_prompt,
                     max_tokens=budget,
