@@ -50,7 +50,9 @@ def _campaign(outcomes):
 
 
 async def _learn(proposal, disposition, reason):
-    return unscored_attempt_feedback(CandidateProposal.model_validate(proposal), disposition, reason)
+    return unscored_attempt_feedback(
+        CandidateProposal.model_validate(proposal), disposition, reason
+    )
 
 
 def test_fixed_budget_recovers_rejected_unchanged_and_duplicate():

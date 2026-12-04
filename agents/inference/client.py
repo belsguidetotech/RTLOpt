@@ -14,6 +14,7 @@ import os
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -175,7 +176,31 @@ class OpenAICompatibleChat:
         elapsed = time.monotonic() - started
         if result.status_code != 200:
             # Do not leak an untrusted response body: it may contain credentials or RTL.
-            raise InferenceError(f"Inference endpoint returned HTTP {result.status_code}")
+            retry_after = getattr(result, "headers", {}).get("Retry-After")
+            wait = None
+            if retry_after is not None:
+                try:
+                    wait = float(retry_after)
+                except (TypeError, ValueError):
+                    try:
+                        when = parsedate_to_datetime(retry_after)
+                        if when.tzinfo is not None:
+                            wait = (when - datetime.now(timezone.utc)).total_seconds()
+                    except (TypeError, ValueError, OverflowError):
+                        pass
+                if wait is not None:
+                    wait = max(0.0, wait) if math.isfinite(wait) else None
+            raise InferenceError(
+                f"Inference endpoint returned HTTP {result.status_code}",
+                code=f"HTTP_{result.status_code}",
+                event={
+                    **request_event,
+                    "latency_seconds": round(elapsed, 6),
+                    "outcome": f"HTTP_{result.status_code}",
+                    "http_status": result.status_code,
+                    "retry_after_seconds": wait,
+                },
+            )
         try:
             payload = result.json()
             if not isinstance(payload, dict):

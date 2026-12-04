@@ -129,7 +129,8 @@ class RTLOptCoordinator:
                 if entry.get("event") == "STARTED":
                     self._iterations_run += 1
                 elif entry.get("event") == "COMPLETED":
-                    self._seen_candidate_hashes.add(entry["candidate_sha256"])
+                    if entry.get("disposition") == "EVALUATED":
+                        self._seen_candidate_hashes.add(entry["candidate_sha256"])
                     if experiment_sha256 is not None:
                         self.read_outcome(entry)
                 elif entry.get("event") == "PHYSICAL_EVALUATION_ATTACHED":
@@ -730,7 +731,7 @@ class RTLOptCoordinator:
         # Mark each STARTED event with the feedback visibility contract.
         self._research_feedback_mode = mode
         outcomes: list[IterationOutcome] = []
-        feedback: str | None = initial_feedback
+        feedback: str | None = None if mode == "none" else initial_feedback
         while self._iterations_run < self.max_iterations:
             outcome = await self.run_one(
                 designer=designer, evaluator=evaluator, learner=learner, feedback=feedback
