@@ -52,9 +52,7 @@ def clean_generated_verilog(source: str) -> str:
     if candidate.startswith(fence):
         if (
             len(lines) < 3
-            or not re.fullmatch(
-                fence + r"(?:verilog|systemverilog|v|sv)?", lines[0].strip(), re.I
-            )
+            or not re.fullmatch(fence + r"(?:verilog|systemverilog|v|sv)?", lines[0].strip(), re.I)
             or lines[-1].strip() != fence
         ):
             raise ValueError("Malformed Markdown code fence")
@@ -234,7 +232,11 @@ class DesignerAgent(Agent):
         delays = (15, 30, 60)
         for retry_index in range(len(delays) + 1):
             try:
-                return self._chat_once(system_prompt, user_prompt, max_tokens)
+                return self._chat_once(
+                    system_prompt=system_prompt,
+                    user_prompt=user_prompt,
+                    max_tokens=max_tokens,
+                )
             except InferenceError as exc:
                 event = exc.event or {}
                 if (

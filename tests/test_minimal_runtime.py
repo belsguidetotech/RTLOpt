@@ -342,7 +342,9 @@ def test_feedback_visibility_fixed_budget(design, monkeypatch, mode):
     events = [json.loads(line) for line in Path(result.ledger.path).read_text().splitlines()]
     starts = [event for event in events if event["event"] == "STARTED"]
     assert starts[0]["learner_feedback_sha256"] is None
-    assert all(event["feedback_mode"] == ("local" if mode == "auto" else "none") for event in starts)
+    assert all(
+        event["feedback_mode"] == ("local" if mode == "auto" else "none") for event in starts
+    )
     assert len(calls) == 6
     if mode == "none":
         assert all(event["learner_feedback_sha256"] is None for event in starts)
