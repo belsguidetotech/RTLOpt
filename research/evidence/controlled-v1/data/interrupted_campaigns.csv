@@ -1,0 +1,3 @@
+result_path,attempts_started,stop_reason,included_in_completed_cohort,source_log
+experiments/controlled-expansion-v1/claude/crossbar/agent/crossbar-claude-agent-11/result.json,9,INFERENCE_FAILED,False,retries.txt
+experiments/controlled-expansion-v1/claude/crossbar/control/crossbar-claude-control-11/result.json,4,INFERENCE_FAILED,False,retries.txt

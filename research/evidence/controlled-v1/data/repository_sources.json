@@ -1,0 +1,67 @@
+{
+  "repository": "belsguidetotech/RTLOpt",
+  "runtime_revision": "b62b5312b894b4ed965322b48df9bc191fb31c60",
+  "files": [
+    {
+      "path": "agents/run_campaign.py",
+      "git_blob_sha": "12f4a49042d509d7b8bcbbd49b6485231932fc72",
+      "source_anchor": "145-203, 300-353",
+      "url": "https://github.com/belsguidetotech/RTLOpt/blob/b62b5312b894b4ed965322b48df9bc191fb31c60/agents/run_campaign.py"
+    },
+    {
+      "path": "agents/coordinator.py",
+      "git_blob_sha": "4b8ef538cb6379ade95ba0a3a530119e5d1389f6",
+      "source_anchor": "289-306, 511-689, 695-832",
+      "url": "https://github.com/belsguidetotech/RTLOpt/blob/b62b5312b894b4ed965322b48df9bc191fb31c60/agents/coordinator.py"
+    },
+    {
+      "path": "agents/designer.py",
+      "git_blob_sha": "cb60ba44e20aa92aa0215a5b14a89dfbb11781ed",
+      "source_anchor": "309-350, 521-586",
+      "url": "https://github.com/belsguidetotech/RTLOpt/blob/b62b5312b894b4ed965322b48df9bc191fb31c60/agents/designer.py"
+    },
+    {
+      "path": "agents/evaluator.py",
+      "git_blob_sha": "452958b08d71208392936f7beff0baa51b7373bb",
+      "source_anchor": "15-45",
+      "url": "https://github.com/belsguidetotech/RTLOpt/blob/b62b5312b894b4ed965322b48df9bc191fb31c60/agents/evaluator.py"
+    },
+    {
+      "path": "agents/learner.py",
+      "git_blob_sha": "649ed146e233432b7756711d85f431f2e2bb47fa",
+      "source_anchor": "15-40",
+      "url": "https://github.com/belsguidetotech/RTLOpt/blob/b62b5312b894b4ed965322b48df9bc191fb31c60/agents/learner.py"
+    },
+    {
+      "path": "agents/learning_engine.py",
+      "git_blob_sha": "0ebad83087576d93f691367066bbbf00d8d679af",
+      "source_anchor": "123-245",
+      "url": "https://github.com/belsguidetotech/RTLOpt/blob/b62b5312b894b4ed965322b48df9bc191fb31c60/agents/learning_engine.py"
+    },
+    {
+      "path": "agents/schemas.py",
+      "git_blob_sha": "11ec3e4cf8d83ec958b4b1c63e1fe78026335db0",
+      "source_anchor": "418-468",
+      "url": "https://github.com/belsguidetotech/RTLOpt/blob/b62b5312b894b4ed965322b48df9bc191fb31c60/agents/schemas.py"
+    },
+    {
+      "path": "agents/inference/client.py",
+      "git_blob_sha": "bd517c2c6623e5ddbc59daea526a1aed4cbf3e22",
+      "source_anchor": "48-145, 217-277",
+      "url": "https://github.com/belsguidetotech/RTLOpt/blob/b62b5312b894b4ed965322b48df9bc191fb31c60/agents/inference/client.py"
+    },
+    {
+      "path": "AGENTS.md",
+      "git_blob_sha": "b0d618d03b9f9610f68d3bcdedb8cca47856d0d6",
+      "source_anchor": "project working agreement",
+      "url": "https://github.com/belsguidetotech/RTLOpt/blob/b62b5312b894b4ed965322b48df9bc191fb31c60/AGENTS.md"
+    }
+  ],
+  "source_logs": {
+    "budget3.txt": "Pasted text(20261204-175945).txt",
+    "budget10_pilot.txt": "Pasted text(20261204-191956).txt",
+    "expansion.txt": "Pasted text(20261204-234749).txt",
+    "retries.txt": "Pasted text(20261205-000110).txt",
+    "launcher_reference.py": "rtlrecipe_next_stage_resume.py"
+  }
+}
