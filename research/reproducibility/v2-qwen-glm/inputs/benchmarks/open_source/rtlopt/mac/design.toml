@@ -1,0 +1,10 @@
+[design]
+id = "rtlopt_mac"
+source = "RTL-OPT"
+source_kind = "open_source"
+top_module = "mac"
+revision = "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20"
+[files]
+rtl = ["mac.v"]
+specification = "spec.md"
+testbenches = ["mac_tb.v"]

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "design_id": "crossbar",
+  "category": "communication",
+  "source_kind": "newly_authored_fixture",
+  "upstream_repository": null,
+  "upstream_revision": null,
+  "fixture_revision": "fixture-v1",
+  "license_note": "Newly authored for RTLRecipe; no third-party RTL incorporated. Not released under an open-source license. Review before hosted inference.",
+  "qualification": "PENDING_EDA",
+  "files_sha256": {
+    "golden.v": "99abf60ca7a94cb2c6151496fc0a46444f4a2c37fe76c4873f6bbb983e221eb7",
+    "oracle.v": "3474979dcbb2ff4f31f586099469dff6a4b8e4ed9b622c9e7b09746973bc97e2",
+    "spec.md": "767a3645d86b4af49c60d65e6450f24fcfd4b07f7862f57b60c3fbfeab7a3cd0",
+    "design.toml": "cbd037c3b427fa79a5d755d99b308bf455c5e56dee93ebcb2ce1b42acabdf9e7"
+  }
+}

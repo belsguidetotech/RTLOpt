@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "design_id": "noc_router",
+  "category": "communication",
+  "source_kind": "newly_authored_fixture",
+  "upstream_repository": null,
+  "upstream_revision": null,
+  "fixture_revision": "fixture-v1",
+  "license_note": "Newly authored for RTLRecipe; no third-party RTL incorporated. Not released under an open-source license. Review before hosted inference.",
+  "qualification": "PENDING_EDA",
+  "files_sha256": {
+    "golden.v": "ad6487b8a84f3ce78c2438785eb08a658852ebe68ac62328d032a425733b88f6",
+    "oracle.v": "98a8c6653c15d314452d7bc8b13cf4d7aebec1aa682f81f29c4744a342214a0c",
+    "spec.md": "86aa13afda8dd55ef9f21d69b7eb8584876506eb805188e2d0b48ba725b0b827",
+    "design.toml": "1be963ea68159c85eec7fb96b4f66c7ee5ba1104329d8bd65e0d85e952851aad"
+  }
+}

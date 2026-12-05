@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "design_id": "register_file",
+  "category": "storage",
+  "source_kind": "newly_authored_fixture",
+  "upstream_repository": null,
+  "upstream_revision": null,
+  "fixture_revision": "fixture-v1",
+  "license_note": "Newly authored for RTLRecipe; no third-party RTL incorporated. Not released under an open-source license. Review before hosted inference.",
+  "qualification": "PENDING_EDA",
+  "files_sha256": {
+    "golden.v": "5358b1748f9c173568846a8208520bb34386165e38a5e0f5e6506971e30b2ac8",
+    "oracle.v": "7bcb5d9502e3b0b771091b8f5e49790d367a7e997270926f6675bbd654e63b4e",
+    "spec.md": "93efd215576cc2d5c3e5b04d3c090f3ea358717b7f11f783aa8370b918b81cc0",
+    "design.toml": "6887bc75d40d1264218074e0a1f4a8e70a5515d6863dac2bcc96b5a8f0248338"
+  }
+}

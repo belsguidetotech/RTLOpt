@@ -1,0 +1,11 @@
+[design]
+id = "register_file"
+source = "RTLRecipe original research fixture"
+source_kind = "proprietary"
+top_module = "register_file"
+revision = "fixture-v1"
+
+[files]
+rtl = ["golden.v"]
+testbenches = ["oracle.v"]
+specification = "spec.md"

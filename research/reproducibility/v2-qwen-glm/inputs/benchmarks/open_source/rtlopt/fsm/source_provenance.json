@@ -1,0 +1,23 @@
+{
+  "copied_files": {
+    "benchmarks/open_source/rtlopt/fsm/design.toml": "39263dfe80b6d6e7866694bbe1eaa6b8f202146a79e1cd89a9be07fffa83f656",
+    "benchmarks/open_source/rtlopt/fsm/expert.v": "ad2ab49224011da4a38d15b6f772265d8b97ab5b9f642dbc43c2756bfb2354cb",
+    "benchmarks/open_source/rtlopt/fsm/fsm.v": "285c544c48a267772bff7dfd1fdf845ad914eafa56b96be9bf00d712bb3a584e",
+    "benchmarks/open_source/rtlopt/fsm/fsm_tb.v": "737f750c0d052e5a267b674f4f05a455b56483e11f4e31aa6ea41be1d3c82530",
+    "benchmarks/open_source/rtlopt/fsm/spec.md": "90223768ddaa639e3306ccdbaadc637af02890c05989bf06964ef4e7c15a272c",
+    "benchmarks/open_source/rtlopt/fsm/upstream_LICENSE.txt": "82e13b3ce62a09cb770a2e2efdf034c6f71a1798406a4905753c6ed256eb59a1",
+    "configs/toolchains/rtlopt_fsm_orfs.toml": "92bc84dd1db78e8e376eeea008ec60bc407cbff70796b11202dfaf20b3578186",
+    "physical/openroad/rtlopt_fsm/config.mk": "a49be9cc47bf6968d3ec343cc6640cbb04fb9bbb68ac6a7607c91896d898bc9d",
+    "physical/openroad/rtlopt_fsm/constraint.sdc": "ac9e50b7578fa9c092914ddcd7cf8e476fbcac8a30aaa3786be56c4985319bcd"
+  },
+  "dataset": "RTL-OPT",
+  "dataset_commit": "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20",
+  "eqy_pass_sha256": "0ff826b439f7561036478258ae483eb09cc801b1c99cc54485d4f9ed0f1ee85f",
+  "expert_is_positive_control": true,
+  "inventory_sha256": "b2feea4914b07e5ee247c6984edc510df7e58303608d3c06c1d1a208d2b29a12",
+  "physical_status": "NOT_EXECUTED",
+  "schema_version": "1.0",
+  "source_onboarding_sha256": "bd9f0de017116c3c8ea1fedbe0bc105192d57088311a6c39851aaa1578e1a8a0",
+  "status": "STAGED_NOT_EVALUATED",
+  "system": "RTLRecipe"
+}

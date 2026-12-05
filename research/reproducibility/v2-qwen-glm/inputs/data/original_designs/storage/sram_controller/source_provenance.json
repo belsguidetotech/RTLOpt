@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "design_id": "sram_controller",
+  "category": "storage",
+  "source_kind": "newly_authored_fixture",
+  "upstream_repository": null,
+  "upstream_revision": null,
+  "fixture_revision": "fixture-v1",
+  "license_note": "Newly authored for RTLRecipe; no third-party RTL incorporated. Not released under an open-source license. Review before hosted inference.",
+  "qualification": "PENDING_EDA",
+  "files_sha256": {
+    "golden.v": "f7f6a810f6d74eb3c9b2cf3f6e8e37fc6adb5120077d58ddc78350686c055f48",
+    "oracle.v": "7de10d5dd67f8a1207eb9a6d6f8fbcad572209a02e929b05170902cb3109fe98",
+    "spec.md": "9a89d5b70e2c075ebf8f6b6808eadc763bfaee2b186572d05709dbbf50951860",
+    "design.toml": "e5635c55b2dbc02352a2946981012cc266ad7bbcd495438645e08eeb6cc3f1df"
+  }
+}

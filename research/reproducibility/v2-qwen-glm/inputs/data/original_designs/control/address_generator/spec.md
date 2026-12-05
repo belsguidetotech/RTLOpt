@@ -1,0 +1,3 @@
+# address_generator
+
+A 2D strided address generator. On start while idle, latch base address, row and column strides, counts (4-bit rows and cols), and initialize position (0,0). Zero rows or cols makes the transaction empty: valid=0, address=base, done pulses on start. For nonempty dimensions, valid asserts and addr is base. Each rising edge with valid and advance moves row-major, adding column stride or moving to next row base; arithmetic wraps modulo 65536. On last element handshake, valid clears and done pulses for one cycle, addr holds last element. Start while busy is ignored. Idle without start holds address; done defaults to zero each cycle. Synchronous active-high reset clears state and outputs.

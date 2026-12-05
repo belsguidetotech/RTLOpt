@@ -1,0 +1,28 @@
+JobId=2360365 JobName=bash
+   UserId=bellahe(27278) GroupId=bellahe(30833) MCS_label=N/A
+   Priority=4829 Nice=0 Account=general_group QOS=interactive
+   JobState=RUNNING Reason=None Dependency=(null)
+   Requeue=1 Restarts=0 BatchFlag=0 Reboot=0 ExitCode=0:0
+   RunTime=01:08:43 TimeLimit=02:00:00 TimeMin=N/A
+   SubmitTime=2026-12-05T02:36:48 EligibleTime=2026-12-05T02:36:48
+   AccrueTime=2026-12-05T02:36:48
+   StartTime=2026-12-05T02:36:51 EndTime=2026-12-05T04:36:51 Deadline=N/A
+   PreemptEligibleTime=2026-12-05T02:41:51 PreemptTime=None
+   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-05T02:36:51 Scheduler=Main
+   Partition=general AllocNode:Sid=fe01:3064619
+   ReqNodeList=(null) ExcNodeList=r002
+   NodeList=q001
+   BatchHost=q001
+   NumNodes=1 NumCPUs=8 NumTasks=1 CPUs/Task=8 ReqB:S:C:T=0:0:*:*
+   ReqTRES=cpu=8,mem=128G,node=1,billing=24,gres/gpu=1
+   AllocTRES=cpu=8,mem=128G,node=1,billing=24,gres/gpu=1
+   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*
+   MinCPUsNode=8 MinMemoryNode=128G MinTmpDiskNode=0
+   Features=(null) DelayBoot=00:00:00
+   OverSubscribe=YES Exclusive=NO Contiguous=0 Licenses=(null) LicensesAlloc=(null) Network=(null)
+   Command=bash
+   SubmitLine=srun -p general --qos=interactive --exclude=r002 --gres=gpu:h200:1,local:200G --cpus-per-task=8 --mem=128G --time=02:00:00 --pty bash -l
+   WorkDir=/home/bellahe
+   TresPerNode=gres/gpu:h200:1,gres/local:200G
+   TresPerTask=cpu=8
+

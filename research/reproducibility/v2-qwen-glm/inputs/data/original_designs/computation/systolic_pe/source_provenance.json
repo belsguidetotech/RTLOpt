@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "design_id": "systolic_pe",
+  "category": "computation",
+  "source_kind": "newly_authored_fixture",
+  "upstream_repository": null,
+  "upstream_revision": null,
+  "fixture_revision": "fixture-v1",
+  "license_note": "Newly authored for RTLRecipe; no third-party RTL incorporated. Not released under an open-source license. Review before hosted inference.",
+  "qualification": "PENDING_EDA",
+  "files_sha256": {
+    "golden.v": "29ff3fd57d456a4c372d4aeb7d1b4f4affa8430f510a049784eeeb6304b7561f",
+    "oracle.v": "b0c1c9ffd9502da964da3dd5e520aaf820860ecc4b7753090c186b47fe758e38",
+    "spec.md": "57c9581a206babaa4e5b5d8fd2f7fa89a772906decd70bcb439afcdbe779696a",
+    "design.toml": "2578e0aac0040f4c6377563db503070b160fef7b80872955269caa3304830bd3"
+  }
+}

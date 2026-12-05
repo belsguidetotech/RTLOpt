@@ -1,0 +1,3 @@
+# noc_router
+
+Single-flit buffered one-dimensional router. Three ingress lanes, three egress lanes (0=west,1=local,2=east). Each ingress has one 8-bit flit and 2-bit destination X coordinate, flattened lane vectors. Local X=1: destination 0 routes west; 1 local; 2 or 3 east. Each output independently selects lowest numbered occupied input for its direction. out_valid/data/dst reflect selection even under backpressure, zero if no selection. An occupied input drains on selected output handshake; in_ready is 1 only when that input is empty, so no same-cycle refill. Empty ingress accepts a flit on valid/ready. Synchronous active-high reset clears all buffers. No multi-flit packets, virtual channels or fairness guarantee.
