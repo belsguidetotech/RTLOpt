@@ -16,8 +16,10 @@ Evaluator, Learner, then bounded integration, incrementally.
 - Coordinator (`agents/coordinator.py`, lifecycle in `agents/run_campaign.py`):
   validate frozen context, settings, permissions and budgets; route independent
   evaluations and bounded feedback; record ancestry, repeats, decisions and
-  best eligible/Pareto candidates. Policies must stop on budget exhaustion, no
-  improvement, repeated candidates or explicit intervention; never loop unbounded.
+  best eligible/Pareto candidates. Fixed-budget policies consume attempts until
+  exhaustion; adaptive policies may also stop for no improvement or repeats.
+  Always respect explicit intervention and fail closed on integrity violations.
+  Never loop unbounded.
   Do not let Designer/Learner change oracles, baselines or scoring mid-campaign.
 - Designer (`agents/designer.py`): diagnose a bottleneck; state a falsifiable
   hypothesis/tradeoff; write distinct synthesizable RTL only in an isolated

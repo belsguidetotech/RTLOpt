@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "design_id": "synchronous_fifo",
+  "category": "storage",
+  "source_kind": "newly_authored_fixture",
+  "upstream_repository": null,
+  "upstream_revision": null,
+  "fixture_revision": "fixture-v1",
+  "license_note": "Newly authored for this request; no third-party RTL incorporated. Not yet publicly released; source_kind is proprietary until the maintainer confirms release licensing. Hosted inference only with explicit authorization.",
+  "qualification": "PENDING_EDA",
+  "files_sha256": {
+    "design.toml": "d727c9c4f29befc07528e0c76bb4320b5c7d7d49679b267a692aee3aa53799fa",
+    "golden.v": "4ba4c7a8c8005b7d08e0b51e33d4d9a6470e1370d50591e7f9737cf208743569",
+    "oracle.v": "e98bcca6c3c4d8bdb75c6b5198a4fdc6f69125188684f33e24529879dc7f305c",
+    "spec.md": "4a679cef18e279ed8c7214b3c5e19fd5a6eb1e7ace3ee8560f55e62425a963aa"
+  }
+}

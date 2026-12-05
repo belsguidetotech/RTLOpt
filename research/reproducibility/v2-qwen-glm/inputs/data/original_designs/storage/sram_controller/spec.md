@@ -1,0 +1,3 @@
+# sram_controller
+
+Single outstanding SRAM transaction controller, not a memory macro. IDLE asserts req_ready. A rising edge with req_valid and req_ready latches address, write flag and write data and enters ACCESS. In ACCESS mem_valid stays high with stable payload until mem_ready, then captures mem_rdata for reads (zero for writes), enters RESPONSE. rsp_valid holds until rsp_ready, then returns to IDLE. Other requests are ignored while busy. Latched address/write/data and rsp_data remain visible even when invalid, so must be preserved. Synchronous active-high reset returns to IDLE and clears payloads. No combinational bypass.

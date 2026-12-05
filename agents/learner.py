@@ -4,11 +4,21 @@ from typing import Any
 
 from academy.agent import Agent, action
 
-from agents.learning_engine import LearningEngine
+from agents.learning_engine import LearningEngine, unscored_attempt_feedback
+from agents.schemas import CandidateProposal
 
 
 class LearnerAgent(Agent):
     """Produce a bounded, reproducible lesson from a completed evaluation."""
+
+    @action
+    async def learn_from_unscored_attempt(
+        self, proposal: dict[str, Any], disposition: str, reason: str | None
+    ) -> str:
+        """Analyze a rejected or redundant proposal without inventing proof or PPA."""
+        return unscored_attempt_feedback(
+            CandidateProposal.model_validate(proposal), disposition, reason
+        )
 
     @action
     async def learn_from_evaluation(

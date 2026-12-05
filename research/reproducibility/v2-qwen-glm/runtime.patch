@@ -1,0 +1,86 @@
+diff --git a/agents/run_campaign.py b/agents/run_campaign.py
+index 12f4a49..03821b7 100644
+--- a/agents/run_campaign.py
++++ b/agents/run_campaign.py
+@@ -4,6 +4,7 @@ import argparse
+ import asyncio
+ import fcntl
+ import json
++import os
+ import re
+ import shutil
+ import sys
+@@ -203,6 +204,44 @@ async def _locked_trial(
+         inference_policy_sha256=inference.sha256 if inference else None,
+         experiment_sha256=experiment.sha256,
+     )
++    from agents.reflective_learner import (
++        ReflectiveConfig, ReflectiveLearner
++    )
++
++    reflector = None
++    cfg = settings.model.get("reflective_learner")
++    if cfg:
++        if coordinator.events:
++            raise RuntimeError(
++                "Reflective resume requires receipt-aware recovery"
++            )
++        reflector = ReflectiveLearner(ReflectiveConfig(**cfg))
++
++    async def reflect(outcome, feedback, physical):
++        if physical:
++            raise ValueError("Local reflection only")
++        candidate = outcome.proposal.candidate_id
++        eid = outcome.evaluation.evaluation_id
++        path = root / candidate / "evaluations" / eid / "evaluation.json"
++        result = await asyncio.to_thread(
++            reflector.refine,
++            evaluation_path=path,
++            deterministic_feedback=feedback,
++            output_dir=root,
++            campaign_id=settings.campaign_id,
++            phase="local",
++        )
++        receipt = root / candidate / "reflections" / (
++            settings.campaign_id + "-local.json"
++        )
++        record = json.loads(receipt.read_text())
++        if record["status"] != "REFLECTION_ACCEPTED":
++            raise RuntimeError(
++                f"GLM reflection failed: {receipt}"
++            )
++        print(f"GLM REFLECTION ACCEPTED: {candidate}", flush=True)
++        return result
++
+     fixed_budget = settings.stop_policy == "fixed_budget"
+     best: tuple[str, float] | None = None
+     stale = 0
+@@ -341,6 +380,7 @@ async def _locked_trial(
+                     stop_when=stop_when,
+                     stop_after_feedback=lambda: reason == "NO_IMPROVEMENT",
+                     fixed_budget=fixed_budget,
++                    feedback_transform=reflect if reflector else None,
+                 )
+         if (
+             outcomes
+@@ -608,6 +648,20 @@ async def main() -> int:
+     )
+     source = _source_identity()
+     model = {key: asdict(val) if key == "inference_policy" else val for key, val in kwargs.items()}
++    if os.environ.get("RTLOPT_LEARNER_MODEL"):
++        if args.feedback_mode != "auto" or physical:
++            raise ValueError("Reflective local feedback required")
++        model["reflective_learner"] = {
++            "model": os.environ["RTLOPT_LEARNER_MODEL"],
++            "base_url": os.environ["RTLOPT_LEARNER_BASE_URL"],
++            "provider": None,
++            "seed": 11,
++            "max_tokens": 8192,
++            "timeout_seconds": 900,
++            "key_env": "RTLOPT_LEARNER_API_KEY",
++            "send_seed": True,
++        }
++
+     if "inference_policy" in model:
+         model["inference_policy"]["schedules"] = {
+             name: list(budgets) for name, budgets in model["inference_policy"]["schedules"].items()

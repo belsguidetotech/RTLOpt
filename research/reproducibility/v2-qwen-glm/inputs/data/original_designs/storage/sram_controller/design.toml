@@ -1,0 +1,11 @@
+[design]
+id = "sram_controller"
+source = "RTLRecipe original research fixture"
+source_kind = "proprietary"
+top_module = "sram_controller"
+revision = "fixture-v1"
+
+[files]
+rtl = ["golden.v"]
+testbenches = ["oracle.v"]
+specification = "spec.md"

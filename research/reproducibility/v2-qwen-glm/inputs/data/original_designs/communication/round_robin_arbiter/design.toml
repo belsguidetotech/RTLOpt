@@ -1,0 +1,11 @@
+[design]
+id = "round_robin_arbiter"
+source = "RTLRecipe original research fixture"
+source_kind = "proprietary"
+top_module = "round_robin_arbiter"
+revision = "fixture-v1"
+
+[files]
+rtl = ["golden.v"]
+testbenches = ["oracle.v"]
+specification = "spec.md"

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "design_id": "address_generator",
+  "category": "control",
+  "source_kind": "newly_authored_fixture",
+  "upstream_repository": null,
+  "upstream_revision": null,
+  "fixture_revision": "fixture-v1",
+  "license_note": "Newly authored for RTLRecipe; no third-party RTL incorporated. Not released under an open-source license. Review before hosted inference.",
+  "qualification": "PENDING_EDA",
+  "files_sha256": {
+    "golden.v": "6c4701dd80f5754aba62e78d067f7c3f2c071819db9d316884b8f4b69bd76816",
+    "oracle.v": "3bce7d78dd2348e6d82babef86fccf9641e9a4d438971c143d079f1469723d24",
+    "spec.md": "64f8b2514adf87970192d2bb1a4162494bc59193f26e644b2494f59c5dfa4382",
+    "design.toml": "5238fd14f7d7abe20f24a9fec32b1afcf5963359c79da3be7f989996c8edd38a"
+  }
+}

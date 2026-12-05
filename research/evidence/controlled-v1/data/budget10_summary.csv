@@ -1,0 +1,5 @@
+model,arm,campaigns,attempts,successful_campaigns,mean_best_reduction_pct,evaluated,repeated,skipped,repetition_pct
+qwen,control,12,120,3,2.099070790433597,99,6,15,5.0
+qwen,agent,12,120,3,0.6974822367756759,92,6,22,5.0
+claude,control,12,120,4,4.225030180310212,12,108,0,90.0
+claude,agent,12,120,5,7.889923773067402,108,10,2,8.333333333333334

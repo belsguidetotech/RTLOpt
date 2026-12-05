@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "design_id": "round_robin_arbiter",
+  "category": "communication",
+  "source_kind": "newly_authored_fixture",
+  "upstream_repository": null,
+  "upstream_revision": null,
+  "fixture_revision": "fixture-v1",
+  "license_note": "Newly authored for this request; no third-party RTL incorporated. Not yet publicly released; source_kind is proprietary until the maintainer confirms release licensing. Hosted inference only with explicit authorization.",
+  "qualification": "PENDING_EDA",
+  "files_sha256": {
+    "design.toml": "93108f82a95614d5b2d7d6730bdde6dc9be7cc0c2e9ac6ffab83fd2148503159",
+    "golden.v": "8a5309432c6daec532583835b77e43ddf2fd939aa6d32d745a0e364c0b8e9fee",
+    "oracle.v": "e07e0a3dca89b54cc1bc5593fb69ad536e7c1e6414912d7a7b3ee4691ad643a4",
+    "spec.md": "d3c5b26a60b9ff4a1fb5eab69ed09fe17d3bd17dc597a9b59147806b3a134e13"
+  }
+}

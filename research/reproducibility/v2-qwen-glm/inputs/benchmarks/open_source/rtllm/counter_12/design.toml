@@ -1,0 +1,11 @@
+[design]
+id = "counter_12"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_counter_12"
+
+[files]
+rtl = ["verified_counter_12.v"]
+specification = "design_description.txt"
+testbenches = ["baseline_tb.v"]
+

@@ -1,0 +1,36 @@
+[toolchain]
+name = "oss_cad_suite"
+backend = "open_source"
+platform = "linux-x86_64"
+root_env = "RTLOPT_OSS_CAD_ROOT"
+default_root = "~/opt/oss-cad-suite"
+release = "20261110"
+
+
+[tools]
+compiler = "iverilog"
+simulator = "vvp"
+formal = "eqy"
+synthesis = "yosys"
+formal_driver = "sby"
+smt_solver = "z3"
+
+[versions]
+yosys = "0.70+368"
+eqy = "v0.70-2-g3301516"
+iverilog = "14.0"
+vvp = "14.0"
+sby = "v0.70-9-g79fc9ed"
+z3 = "4.15.5"
+
+[verification]
+compilation = true
+functional_simulation = true
+formal_equivalence = true
+generic_synthesis = true
+
+[ppa]
+technology_mapping = false
+physical_ppa = false
+power = false
+energy = false

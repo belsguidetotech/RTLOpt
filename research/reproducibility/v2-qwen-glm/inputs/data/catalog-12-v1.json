@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "designs": [
+    {
+      "category": "computation",
+      "id": "alu_64bit",
+      "manifest": "benchmarks/open_source/rtlopt/alu_64bit/design.toml",
+      "testbench_top": "rtlopt_alu64_tb",
+      "success_marker": "RTLRECIPE_ALU64_PASS",
+      "status": "existing_input"
+    },
+    {
+      "category": "computation",
+      "id": "mac",
+      "manifest": "benchmarks/open_source/rtlopt/mac/design.toml",
+      "testbench_top": "rtlopt_mac_tb",
+      "success_marker": "RTLRECIPE_MAC_PASS",
+      "status": "existing_input"
+    },
+    {
+      "category": "computation",
+      "id": "systolic_pe",
+      "manifest": "data/original_designs/computation/systolic_pe/design.toml",
+      "status": "pending_eda_qualification",
+      "testbench_top": "systolic_pe_tb",
+      "success_marker": "RTLRECIPE_SYSTOLIC_PE_PASS"
+    },
+    {
+      "category": "storage",
+      "id": "register_file",
+      "manifest": "data/original_designs/storage/register_file/design.toml",
+      "status": "pending_eda_qualification",
+      "testbench_top": "register_file_tb",
+      "success_marker": "RTLRECIPE_REGISTER_FILE_PASS"
+    },
+    {
+      "category": "storage",
+      "id": "sram_controller",
+      "manifest": "data/original_designs/storage/sram_controller/design.toml",
+      "status": "pending_eda_qualification",
+      "testbench_top": "sram_controller_tb",
+      "success_marker": "RTLRECIPE_SRAM_CONTROLLER_PASS"
+    },
+    {
+      "category": "storage",
+      "id": "synchronous_fifo",
+      "manifest": "data/original_designs/storage/synchronous_fifo/design.toml",
+      "testbench_top": "synchronous_fifo_tb",
+      "success_marker": "RTLRECIPE_FIFO_PASS",
+      "status": "pending_eda_qualification"
+    },
+    {
+      "category": "communication",
+      "id": "crossbar",
+      "manifest": "data/original_designs/communication/crossbar/design.toml",
+      "status": "pending_eda_qualification",
+      "testbench_top": "crossbar_tb",
+      "success_marker": "RTLRECIPE_CROSSBAR_PASS"
+    },
+    {
+      "category": "communication",
+      "id": "noc_router",
+      "manifest": "data/original_designs/communication/noc_router/design.toml",
+      "status": "pending_eda_qualification",
+      "testbench_top": "noc_router_tb",
+      "success_marker": "RTLRECIPE_NOC_ROUTER_PASS"
+    },
+    {
+      "category": "communication",
+      "id": "round_robin_arbiter",
+      "manifest": "data/original_designs/communication/round_robin_arbiter/design.toml",
+      "testbench_top": "round_robin_arbiter_tb",
+      "success_marker": "RTLRECIPE_ARBITER_PASS",
+      "status": "pending_eda_qualification"
+    },
+    {
+      "category": "control",
+      "id": "address_generator",
+      "manifest": "data/original_designs/control/address_generator/design.toml",
+      "status": "pending_eda_qualification",
+      "testbench_top": "address_generator_tb",
+      "success_marker": "RTLRECIPE_ADDRESS_GENERATOR_PASS"
+    },
+    {
+      "category": "control",
+      "id": "counter_12",
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design.toml",
+      "testbench_top": "counter_12_tb",
+      "success_marker": "Your Design Passed",
+      "status": "existing_input"
+    },
+    {
+      "category": "control",
+      "id": "fsm",
+      "manifest": "benchmarks/open_source/rtlopt/fsm/design.toml",
+      "testbench_top": "rtlopt_fsm_tb",
+      "success_marker": "RTLRECIPE_FSM_PASS",
+      "status": "existing_input"
+    }
+  ]
+}

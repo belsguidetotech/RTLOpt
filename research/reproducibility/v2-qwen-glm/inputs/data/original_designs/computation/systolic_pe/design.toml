@@ -1,0 +1,11 @@
+[design]
+id = "systolic_pe"
+source = "RTLRecipe original research fixture"
+source_kind = "proprietary"
+top_module = "systolic_pe"
+revision = "fixture-v1"
+
+[files]
+rtl = ["golden.v"]
+testbenches = ["oracle.v"]
+specification = "spec.md"

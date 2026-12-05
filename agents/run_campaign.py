@@ -23,6 +23,7 @@ from agents.designer import DesignerAgent
 from agents.evaluation_engine import _write_json
 from agents.evaluator import EvaluatorAgent
 from agents.learner import LearnerAgent
+from agents.learning_engine import unscored_attempt_feedback
 from agents.physical_automation import (
     PhysicalAutomation,
     PhysicalAutomationConfig,
@@ -202,6 +203,7 @@ async def _locked_trial(
         inference_policy_sha256=inference.sha256 if inference else None,
         experiment_sha256=experiment.sha256,
     )
+    fixed_budget = settings.stop_policy == "fixed_budget"
     best: tuple[str, float] | None = None
     stale = 0
     reason = "BUDGET_EXHAUSTED"
@@ -223,6 +225,8 @@ async def _locked_trial(
     def stop_when(outcome: IterationOutcome) -> bool:
         nonlocal best, stale, reason
         if outcome.disposition in {"REPEATED", "SKIPPED"}:
+            if fixed_budget:
+                return False
             reason = (
                 "REPEATED"
                 if outcome.disposition == "REPEATED" or outcome.reason == "NO_CHANGE_PROPOSED"
@@ -238,7 +242,7 @@ async def _locked_trial(
                     stale = 0
                 else:
                     stale += 1
-                if stale >= settings.no_gain_patience:
+                if not fixed_budget and stale >= settings.no_gain_patience:
                     reason = "NO_IMPROVEMENT"
                     return True
         return False
@@ -274,7 +278,10 @@ async def _locked_trial(
                 job.run, adopt_run_id=adopt_run_id if candidate_id == adopt_candidate else None
             )
         except PhysicalRunFailed:
-            feedback = outcome.learning.feedback_for_designer
+            feedback = (
+                "PHYSICAL_RUN_FAILED: No valid routed PPA evidence; do not claim a gain. "
+                + outcome.learning.feedback_for_designer
+            )[:2048]
             stale += 1
         else:
             path = root / candidate_id / "evaluations" / result["evaluation_id"] / "evaluation.json"
@@ -285,7 +292,7 @@ async def _locked_trial(
                 physical_entries.append({"candidate_id": candidate_id, "selection": selection})
             stale = 0 if pareto_front(physical_entries) != frontier else stale + 1
             feedback = result["feedback_for_designer"]
-        if stale >= settings.no_gain_patience:
+        if not fixed_budget and stale >= settings.no_gain_patience:
             reason = "NO_IMPROVEMENT"
         return feedback
 
@@ -299,6 +306,13 @@ async def _locked_trial(
             stopped = stop_when(outcome)
             if outcome.learning:
                 feedback = outcome.learning.feedback_for_designer
+            elif fixed_budget and outcome.disposition in {"SKIPPED", "REPEATED"}:
+                if outcome.proposal is None:
+                    raise ValueError("Unscored attempt lacks its persisted proposal")
+                # read_outcome verified artifact hashes; reconstruct deterministic advice.
+                feedback = unscored_attempt_feedback(
+                    outcome.proposal, outcome.disposition, outcome.reason
+                )
             if physical_options is not None and _verified(outcome):
                 feedback = await physical(outcome)
                 stopped |= reason == "NO_IMPROVEMENT"
@@ -320,11 +334,13 @@ async def _locked_trial(
                     designer=await manager.launch(DesignerAgent(**designer_kwargs)),
                     evaluator=await manager.launch(EvaluatorAgent()),
                     learner=await manager.launch(LearnerAgent()),
-                    initial_feedback=feedback,
+                    initial_feedback=None if settings.feedback_mode == "none" else feedback,
+                    feedback_mode=settings.feedback_mode,
                     resume=bool(events),
                     post_evaluation=physical if physical_options is not None else None,
                     stop_when=stop_when,
                     stop_after_feedback=lambda: reason == "NO_IMPROVEMENT",
+                    fixed_budget=fixed_budget,
                 )
         if (
             outcomes
@@ -392,6 +408,18 @@ def _arguments() -> argparse.Namespace:
     run.add_argument("--campaign-id", default="trial")
     run.add_argument("--max-iterations", type=int, default=2)
     run.add_argument("--no-gain-patience", type=int, default=2)
+    run.add_argument(
+        "--stop-policy",
+        choices=("fixed_budget", "adaptive_budget"),
+        default="fixed_budget",
+        help="Consume all reserved attempts, or permit early no-gain/repeat stopping",
+    )
+    run.add_argument(
+        "--feedback-mode",
+        choices=("auto", "none"),
+        default="auto",
+        help="Use normal iterative feedback or hide it from all Designer attempts",
+    )
     run.add_argument("--seeds", nargs="+", type=int)
     run.add_argument(
         "--execute", action="store_true", help="Authorize configured model calls and EDA"
@@ -419,6 +447,12 @@ def _arguments() -> argparse.Namespace:
 
 async def main() -> int:
     args = _arguments()
+    if (
+        args.command == "run"
+        and args.feedback_mode == "none"
+        and args.stop_policy != "fixed_budget"
+    ):
+        raise ValueError("Feedback-disabled controls require a fixed attempt budget")
     manifest = args.manifest.resolve(strict=True)
     _validate_design(manifest)
     output = _disjoint_output(args.output_dir, manifest)
@@ -617,6 +651,8 @@ async def main() -> int:
             physical=physical_record,
             attempt_budget=args.max_iterations,
             no_gain_patience=args.no_gain_patience,
+            stop_policy=args.stop_policy,
+            feedback_mode=args.feedback_mode,
         )
         if args.execute:
             result = await _trial(
