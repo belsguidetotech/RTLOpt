@@ -1,0 +1,14 @@
+{
+  "base_commit": "a08e9560b51562d296197dc297adb4449e228928",
+  "candidate_id": "999a95fb383c",
+  "candidate_sha256": "6b34a6456c889b6612202e6f6aae1be8433b2dac6f2a71fed573f971d79bb24f",
+  "cohort": "v2",
+  "config_sha256": "a5554f0d84f6e6cdb82f68cdb4fe606365ca5a2d12cebbc7340ad2719357878c",
+  "design_key": "rtlopt-alu64",
+  "evaluation_sha256": "2c532d8c0d2e20d405b73c9c953272b9a93cee1e3f65f75385983e1f2c3c50e4",
+  "golden_sha256": "ebeb308e82a39e2c12b45a87466638240f0a079f1d0e3ee2bf38c55e687a09f6",
+  "manifest_sha256": "b9ab1bac2557a5f05342ca630802cb2826614b1677eb3b74cb2988c7083669fb",
+  "pins_sha256": "3f2fa402f5f68abb699d8382ac148ebbf8a0e3f8face8e19f338be8271394d44",
+  "sdc_sha256": "3c23bcc6fa4638dd58f97bbd1ed1158a688c4877c6453134cf6e1fbb38bcbc38",
+  "testbench_sha256": "0979078427383554a44b4edc4d066f437eaf2b026a9398811c19885fb603e94f"
+}
