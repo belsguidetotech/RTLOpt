@@ -154,11 +154,11 @@ def main(argv=None):
         summaries = []
         for job in plan:
             out = root / job["design"]
-            out.mkdir(exist_ok=True)
+            log_path = root / f"{job['design']}.console.log"
             rc = 1
             try:
                 print(f"===== FULL WORKFLOW {job['design']} =====", flush=True)
-                with (out / "console.log").open("a", encoding="utf-8") as log:
+                with log_path.open("a", encoding="utf-8") as log:
                     with subprocess.Popen(
                         job["command"],
                         cwd=REPO,
