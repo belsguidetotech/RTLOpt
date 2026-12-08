@@ -22,6 +22,8 @@ from agents.coordinator import IterationOutcome, RTLOptCoordinator
 from agents.designer import DesignerAgent
 from agents.evaluation_engine import _write_json
 from agents.evaluator import EvaluatorAgent
+from agents.full_reflection import FullReflectionConfig, FullReflector
+from agents.inference.client import sha256_text
 from agents.learner import LearnerAgent
 from agents.learning_engine import unscored_attempt_feedback
 from agents.physical_automation import (
@@ -204,6 +206,15 @@ async def _locked_trial(
         experiment_sha256=experiment.sha256,
     )
     fixed_budget = settings.stop_policy == "fixed_budget"
+    full_cfg = settings.model.get("full_reflection")
+    full_reflector = (
+        FullReflector(
+            FullReflectionConfig(**full_cfg), root, settings.campaign_id, settings.model["seed"]
+        )
+        if full_cfg
+        else None
+    )
+    physical_paths = {}
     best: tuple[str, float] | None = None
     stale = 0
     reason = "BUDGET_EXHAUSTED"
@@ -286,6 +297,7 @@ async def _locked_trial(
         else:
             path = root / candidate_id / "evaluations" / result["evaluation_id"] / "evaluation.json"
             evaluation = EvaluationResult.model_validate_json(path.read_bytes())
+            physical_paths[candidate_id] = path
             selection = classify_physical_evaluation(evaluation).as_dict()
             frontier = pareto_front(physical_entries)
             if not any(entry["selection"] == selection for entry in frontier):
@@ -296,11 +308,28 @@ async def _locked_trial(
             reason = "NO_IMPROVEMENT"
         return feedback
 
+    async def full_reflect(outcome, feedback, physical_mode):
+        candidate = outcome.proposal.candidate_id
+        path = physical_paths.get(candidate) if physical_mode else None
+        if path is None:
+            path = (
+                root
+                / candidate
+                / "evaluations"
+                / outcome.evaluation.evaluation_id
+                / "evaluation.json"
+            )
+        return await asyncio.to_thread(full_reflector.reflect, path, feedback)
+
     feedback = None
     stopped = False
     coordinator.record_interrupted_attempt()
     events = list(coordinator.events)
     for event in events:
+        if event["event"] == "STARTED" and full_reflector is not None:
+            digest = sha256_text(feedback) if feedback is not None else None
+            if event.get("learner_feedback_sha256") != digest:
+                raise ValueError("Replayed feedback differs from historical Designer input")
         if event["event"] == "COMPLETED":
             outcome = coordinator.read_outcome(event)
             stopped = stop_when(outcome)
@@ -316,6 +345,12 @@ async def _locked_trial(
             if physical_options is not None and _verified(outcome):
                 feedback = await physical(outcome)
                 stopped |= reason == "NO_IMPROVEMENT"
+            if (
+                full_reflector is not None
+                and outcome.disposition == "EVALUATED"
+                and outcome.learning is not None
+            ):
+                feedback = await full_reflect(outcome, feedback, _verified(outcome))
         elif (
             event["event"] == "INFERENCE_FAILED"
             and not coordinator.continue_after_inference_failure
@@ -338,6 +373,7 @@ async def _locked_trial(
                     feedback_mode=settings.feedback_mode,
                     resume=bool(events),
                     post_evaluation=physical if physical_options is not None else None,
+                    feedback_transform=full_reflect if full_reflector is not None else None,
                     stop_when=stop_when,
                     stop_after_feedback=lambda: reason == "NO_IMPROVEMENT",
                     fixed_budget=fixed_budget,
@@ -429,6 +465,7 @@ def _arguments() -> argparse.Namespace:
         action="store_true",
         help="Authorize transferring design inputs to the configured remote endpoint",
     )
+    run.add_argument("--full-reflective", action="store_true")
     run.add_argument("--physical-pins", type=Path)
     run.add_argument("--physical-github-repo")
     run.add_argument("--physical-branch")
@@ -588,6 +625,13 @@ async def main() -> int:
         )
     ):
         raise ValueError("Physical options require --physical-pins")
+    if args.full_reflective and (
+        physical is None or args.feedback_mode != "auto" or args.stop_policy != "fixed_budget"
+    ):
+        raise ValueError(
+            "Full reflection requires physical scoring, auto feedback and fixed budget"
+        )
+    full_reflection = asdict(FullReflectionConfig.from_env()) if args.full_reflective else None
     seeds = args.seeds if args.seeds is not None else [kwargs["seed"]]
     if (
         not 1 <= len(seeds) <= 100
@@ -608,6 +652,8 @@ async def main() -> int:
     )
     source = _source_identity()
     model = {key: asdict(val) if key == "inference_policy" else val for key, val in kwargs.items()}
+    if full_reflection is not None:
+        model["full_reflection"] = full_reflection
     if "inference_policy" in model:
         model["inference_policy"]["schedules"] = {
             name: list(budgets) for name, budgets in model["inference_policy"]["schedules"].items()

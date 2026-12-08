@@ -57,6 +57,8 @@ class ChatSettings:
     send_seed: bool = True
     capture_openrouter_cost: bool = False
     max_price: dict[str, float] | None = None
+    reasoning_effort: str | None = None
+    top_p: float | None = None
 
     def __post_init__(self) -> None:
         if not self.model or not self.model.strip() or any(c.isspace() for c in self.model):
@@ -86,6 +88,10 @@ class ChatSettings:
             raise ValueError("Invalid API timeout")
         if not self.key_env.isidentifier():
             raise ValueError("Invalid API key environment-variable name")
+        if self.reasoning_effort not in {None, "low", "medium", "high"}:
+            raise ValueError("Invalid enabled reasoning effort")
+        if self.top_p is not None and not 0 < self.top_p <= 1:
+            raise ValueError("Invalid top_p")
         if type(self.capture_openrouter_cost) is not bool:
             raise ValueError("capture_openrouter_cost must be a boolean")
         if self.max_price is not None and (
@@ -127,6 +133,10 @@ class OpenAICompatibleChat:
             "temperature": self.settings.temperature,
             "stream": False,
         }
+        if self.settings.reasoning_effort is not None:
+            request_body["reasoning"] = {"effort": self.settings.reasoning_effort}
+        if self.settings.top_p is not None:
+            request_body["top_p"] = self.settings.top_p
         if self.settings.send_seed:
             request_body["seed"] = self.settings.seed
         if self.settings.openrouter_provider:
