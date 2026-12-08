@@ -1,0 +1,15 @@
+{
+  "campaign_id": "alu_64bit-v2-11",
+  "candidate_id": "3eca42046d7c",
+  "evaluation_sha256": "7183e1f8725db38139f2e4bca174992ccde5bea7b760d3a32cf9ce80b8ded5d5",
+  "candidate_sha256": "fb0425d253fe1485acd911938d5191bb8fc3a6db8c67fde59ac2a297accc8ead",
+  "golden_sha256": "ebeb308e82a39e2c12b45a87466638240f0a079f1d0e3ee2bf38c55e687a09f6",
+  "manifest_sha256": "b9ab1bac2557a5f05342ca630802cb2826614b1677eb3b74cb2988c7083669fb",
+  "physical_pins_sha256": "3f2fa402f5f68abb699d8382ac148ebbf8a0e3f8face8e19f338be8271394d44",
+  "generic_cell_count": {
+    "baseline": 1606.0,
+    "candidate": 1326.0,
+    "relative_change_pct": -17.4346201743462
+  },
+  "formal_equivalence": "PROVED"
+}
