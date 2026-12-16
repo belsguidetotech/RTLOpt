@@ -64,6 +64,17 @@ class PhysicalRunFailed(PhysicalAutomationError):
         self.run = run
 
 
+class PhysicalDeliveryError(PhysicalAutomationError):
+    """A storage probe or evidence transfer failed; preserve the attempt for retry."""
+
+    def __init__(self, run: dict[str, Any]) -> None:
+        super().__init__(
+            f"Physical evidence delivery failed for {run.get('url')}; "
+            "restore artifact access, rerun the same job, then resume the campaign"
+        )
+        self.run = run
+
+
 @dataclass(frozen=True)
 class PhysicalAutomationConfig:
     repo_root: Path
@@ -501,7 +512,7 @@ class PhysicalAutomation:
                 "--repo",
                 self.c.github_repo,
                 "--json",
-                "status,conclusion,headSha,headBranch,url,workflowName",
+                "status,conclusion,headSha,headBranch,url,workflowName,jobs",
             ]
         )
         if result.get("headSha") != sha or result.get("headBranch") != self.c.branch:
@@ -515,12 +526,28 @@ class PhysicalAutomation:
             raise PhysicalAutomationError("GitHub run URL/repository mismatch")
         return result
 
+    @staticmethod
+    def _delivery_failed(run: dict[str, Any]) -> bool:
+        """Do not consume more generation budget on a failed evidence transfer."""
+        for job in run.get("jobs") or []:
+            for step in job.get("steps") or []:
+                if step.get("conclusion") != "failure":
+                    continue
+                name = step.get("name", "")
+                if name == "Probe artifact storage" or name.startswith(
+                    "Upload audit and physical reports"
+                ):
+                    return True
+        return False
+
     def _wait(self, run_id: int, sha: str) -> None:
         deadline = self._clock() + self.c.timeout_seconds
         while True:
             run = self._check_run(run_id, sha)
             if run.get("status") == "completed":
                 if run.get("conclusion") != "success":
+                    if self._delivery_failed(run):
+                        raise PhysicalDeliveryError(run)
                     raise PhysicalRunFailed(run)
                 return
             if self._clock() >= deadline:
@@ -770,13 +797,36 @@ class PhysicalAutomation:
             if STAGES.index(session["stage"]) < STAGES.index("SUCCEEDED"):
                 try:
                     self._wait(run_id, sha)
+                except PhysicalDeliveryError as exc:
+                    # Leave the session resumable; run_campaign intentionally catches
+                    # PhysicalRunFailed, but not this infrastructure error.
+                    self._save(session, "DISPATCHED", delivery_failure=exc.run)
+                    raise
                 except PhysicalRunFailed as exc:
                     self._save(session, "DISPATCHED", terminal_run=exc.run)
                     raise
                 self._save(session, "SUCCEEDED")
             if STAGES.index(session["stage"]) < STAGES.index("DOWNLOADED"):
+                artifact_root = self.artifacts_dir / str(run_id)
+                # Only authorize deletion of an identified remote artifact when
+                # we observed its identity before AND after a fresh download.
+                artifact_id = None
+                if self._cleanup_enabled() and not artifact_root.exists():
+                    artifact_id = self._try_remote_artifact_id(run_id)
                 artifact_root = self._download(run_id, sha)
-                self._save(session, "DOWNLOADED", artifact_root=str(artifact_root))
+                cleanup_record = {}
+                if artifact_id is not None:
+                    if self._try_remote_artifact_id(run_id) == artifact_id:
+                        try:
+                            cleanup_record = {
+                                "downloaded_artifact_id": artifact_id,
+                                "downloaded_artifact_files": self._inventory(artifact_root),
+                            }
+                        except (PhysicalAutomationError, OSError, ValueError) as exc:
+                            self._cleanup_warning(exc)
+                self._save(
+                    session, "DOWNLOADED", artifact_root=str(artifact_root), **cleanup_record
+                )
             else:
                 artifact_root = self.artifacts_dir / str(run_id)
                 self._check_download(artifact_root, run_id, sha)
@@ -804,7 +854,155 @@ class PhysicalAutomation:
             )
             return self._result(session, attachment)
 
+    @staticmethod
+    def _cleanup_enabled() -> bool:
+        """An explicit local opt-in; never delete historical artifacts by name alone."""
+        return os.environ.get("RTLOPT_AUTO_DELETE_ARTIFACTS") == "1"
+
+    @staticmethod
+    def _cleanup_warning(exc: Exception) -> None:
+        print(f"[RTLOpt storage] Cleanup deferred: {exc}", file=sys.stderr, flush=True)
+
+    def _remote_artifact_id(self, run_id: int) -> int | None:
+        endpoint = (
+            f"repos/{self.c.github_repo}/actions/runs/{run_id}/artifacts"
+            f"?name={GENERIC_ARTIFACT}&per_page=100"
+        )
+        response = self._json_cmd(["gh", "api", endpoint])
+        artifacts = response.get("artifacts")
+        count = response.get("total_count")
+        if not isinstance(artifacts, list) or not isinstance(count, int) or count > len(artifacts):
+            raise PhysicalAutomationError("Cannot establish complete artifact inventory")
+        matches = [item for item in artifacts if item.get("name") == GENERIC_ARTIFACT]
+        if not matches:
+            return None
+        if len(matches) != 1:
+            raise PhysicalAutomationError("Ambiguous physical artifact identity")
+        artifact = matches[0]
+        artifact_id = artifact.get("id")
+        if type(artifact_id) is not int or artifact_id <= 0:
+            raise PhysicalAutomationError("Invalid physical artifact identity")
+        return artifact_id
+
+    def _try_remote_artifact_id(self, run_id: int) -> int | None:
+        try:
+            return self._remote_artifact_id(run_id)
+        except (
+            PhysicalAutomationError,
+            OSError,
+            ValueError,
+            TypeError,
+            subprocess.TimeoutExpired,
+        ) as exc:
+            self._cleanup_warning(exc)
+            return None
+
+    @staticmethod
+    def _inventory(root: Path) -> dict[str, str]:
+        """Record every downloaded file, including non-metric verification logs."""
+        if root.is_symlink() or not root.is_dir():
+            raise PhysicalAutomationError("Missing or unsafe local artifact directory")
+        inventory = {}
+        for path in sorted(root.rglob("*")):
+            if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+                raise PhysicalAutomationError(f"Unsafe local artifact: {path}")
+            if path.is_file():
+                inventory[path.relative_to(root).as_posix()] = sha256_file(path)
+            elif not path.is_dir():
+                raise PhysicalAutomationError(f"Unexpected local artifact type: {path}")
+        if not inventory:
+            raise PhysicalAutomationError("Empty local artifact inventory")
+        return inventory
+
+    def _release_remote_artifact(self, session: dict[str, Any]) -> None:
+        """Delete exactly the downloaded artifact after immutable evidence attachment.
+
+        Cleanup is best effort: failed deletion never invalidates measured PPA.
+        The local bundle stays at its original path for resume and reporting.
+        """
+        if (
+            not self.c.allow_push
+            or not self._cleanup_enabled()
+            or session.get("stage") != "ATTACHED"
+            or session.get("artifact_cleanup") == "COMPLETE"
+        ):
+            return
+        artifact_id = session.get("downloaded_artifact_id")
+        inventory = session.get("downloaded_artifact_files")
+        if type(artifact_id) is not int or artifact_id <= 0 or not inventory:
+            self._cleanup_warning(
+                PhysicalAutomationError("No bound download identity; retaining remote copy")
+            )
+            return
+        try:
+            run_id = int(session["run_id"])
+            root = self.artifacts_dir / str(run_id)
+            self._check_download(root, run_id, session["published_sha"])
+            if self._inventory(root) != inventory:
+                raise PhysicalAutomationError("Downloaded evidence changed; retaining remote copy")
+            evaluation_path = (
+                self.candidate_root
+                / "evaluations"
+                / self._evaluation_id(run_id)
+                / "evaluation.json"
+            )
+            evaluation = self._read_evaluation(evaluation_path, run_id)
+            if sha256_file(evaluation_path) != session["evaluation_sha256"]:
+                raise PhysicalAutomationError("Evaluation hash mismatch")
+            learning_path = Path(session["learning_path"])
+            if (
+                learning_path.is_symlink()
+                or sha256_file(learning_path) != session["learning_sha256"]
+            ):
+                raise PhysicalAutomationError("Learning record hash mismatch")
+            refs = list(evaluation.evidence)
+            for stage in evaluation.stages.values():
+                refs.extend(stage.artifacts)
+            physical_refs = evaluation.stages["physical_ppa"].artifacts
+            if not physical_refs or any(
+                not Path(ref.path).resolve().is_relative_to(root.resolve()) for ref in physical_refs
+            ):
+                raise PhysicalAutomationError("Physical evaluation lacks local bundle evidence")
+            for ref in refs:
+                path = Path(ref.path)
+                if path.is_symlink() or not path.is_file() or sha256_file(path) != ref.sha256:
+                    raise PhysicalAutomationError(f"Evaluation evidence missing or changed: {path}")
+            # A rerun or replacement archive may have the same name, but not the
+            # same ID. Never delete it merely because the run number matches.
+            run = self._check_run(run_id, session["published_sha"])
+            if run.get("status") != "completed" or run.get("conclusion") != "success":
+                raise PhysicalAutomationError("Run is no longer confirmed successful")
+            observed = self._remote_artifact_id(run_id)
+            if observed is not None and observed != artifact_id:
+                raise PhysicalAutomationError("Remote artifact was replaced; retaining it")
+            if observed == artifact_id:
+                self._cmd(
+                    [
+                        "gh",
+                        "api",
+                        "--method",
+                        "DELETE",
+                        f"repos/{self.c.github_repo}/actions/artifacts/{artifact_id}",
+                    ]
+                )
+            self._save(session, "ATTACHED", artifact_cleanup="COMPLETE")
+            print(
+                f"[RTLOpt storage] Run {run_id}: remote artifact released or already absent",
+                file=sys.stderr,
+                flush=True,
+            )
+        except (
+            PhysicalAutomationError,
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            subprocess.TimeoutExpired,
+        ) as exc:
+            self._cleanup_warning(exc)
+
     def _result(self, session: dict[str, Any], attachment: dict[str, Any]) -> dict[str, Any]:
+        self._release_remote_artifact(session)
         return {
             "status": "COMPLETE",
             "candidate_id": self.candidate_id,

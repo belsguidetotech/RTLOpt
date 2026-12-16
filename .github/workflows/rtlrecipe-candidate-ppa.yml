@@ -43,8 +43,24 @@ jobs:
       - name: Checkout selected RTLRecipe revision
         uses: actions/checkout@v4
 
+      # A small one-day probe detects a blocked artifact service before any EDA.
+      # It cannot guarantee sufficient headroom for the larger final bundle.
+      - name: Prepare storage probe
+        run: printf 'RTLRecipe storage readiness\n' > "$RUNNER_TEMP/rtlrecipe-storage-probe.txt"
+
+      - name: Probe artifact storage
+        id: storage_probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtlrecipe-storage-probe-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rtlrecipe-storage-probe.txt
+          retention-days: 1
+          if-no-files-found: error
+
       - name: Install uv
         uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          enable-cache: false
 
       - name: Install locked Python and dependencies
         run: |
@@ -138,19 +154,25 @@ jobs:
             --verification physical-evidence/verification/verification.json \
             --output physical-evidence/comparison.json \
             --run-id "$GITHUB_RUN_ID" --repo-commit "$GITHUB_SHA"
-          python -m json.tool physical-evidence/comparison.json >/dev/null
+          # Make a compact summary visible even if final artifact delivery fails.
+          # It is diagnostic only; full hash-bound evidence is still required locally.
+          python -c 'import json; p=json.load(open("physical-evidence/comparison.json")); print(json.dumps({k:p[k] for k in ("status", "design_id", "run_id", "metrics", "energy")}, indent=2))'
 
       - name: Upload audit and physical reports (including failures)
-        if: always()
+        if: ${{ always() && steps.storage_probe.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: rtlrecipe-candidate-paired-ppa
+          retention-days: 7
+          compression-level: 9
           path: |
             physical-evidence/
-            OpenROAD-flow-scripts/flow/logs/sky130hd/*_baseline/
-            OpenROAD-flow-scripts/flow/logs/sky130hd/*_candidate/
-            OpenROAD-flow-scripts/flow/reports/sky130hd/*_baseline/
-            OpenROAD-flow-scripts/flow/reports/sky130hd/*_candidate/
-            OpenROAD-flow-scripts/flow/results/sky130hd/*_baseline/
-            OpenROAD-flow-scripts/flow/results/sky130hd/*_candidate/
+            OpenROAD-flow-scripts/flow/logs/sky130hd/*/base/1_synth.json
+            OpenROAD-flow-scripts/flow/logs/sky130hd/*/base/5_2_route.json
+            OpenROAD-flow-scripts/flow/logs/sky130hd/*/base/6_report.json
+            OpenROAD-flow-scripts/flow/logs/sky130hd/*/base/6_final_lec_check.log
+            OpenROAD-flow-scripts/flow/reports/sky130hd/*/base/6_finish.rpt
+            OpenROAD-flow-scripts/flow/results/sky130hd/*/base/6_final.gds
+            OpenROAD-flow-scripts/flow/results/sky130hd/*/base/6_final.v
+            OpenROAD-flow-scripts/flow/results/sky130hd/*/base/6_final.sdc
           if-no-files-found: warn
