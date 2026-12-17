@@ -140,17 +140,9 @@ jobs:
             --run-id "$GITHUB_RUN_ID" --repo-commit "$GITHUB_SHA"
           python -m json.tool physical-evidence/comparison.json >/dev/null
 
-      - name: Upload audit and physical reports (including failures)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rtlrecipe-candidate-paired-ppa
-          path: |
-            physical-evidence/
-            OpenROAD-flow-scripts/flow/logs/sky130hd/*_baseline/
-            OpenROAD-flow-scripts/flow/logs/sky130hd/*_candidate/
-            OpenROAD-flow-scripts/flow/reports/sky130hd/*_baseline/
-            OpenROAD-flow-scripts/flow/reports/sky130hd/*_candidate/
-            OpenROAD-flow-scripts/flow/results/sky130hd/*_baseline/
-            OpenROAD-flow-scripts/flow/results/sky130hd/*_candidate/
-          if-no-files-found: warn
+      - name: Publish PPA results without artifacts
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -m scripts.physical.ppa_report emit \
+            --comparison physical-evidence/comparison.json \
+            --verification physical-evidence/verification/verification.json
