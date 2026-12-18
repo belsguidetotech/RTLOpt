@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import fcntl
 import json
+import os
 import re
 import shutil
 import sys
@@ -22,6 +23,7 @@ from agents.coordinator import IterationOutcome, RTLOptCoordinator
 from agents.designer import DesignerAgent
 from agents.evaluation_engine import _write_json
 from agents.evaluator import EvaluatorAgent
+from agents.inference.client import sha256_text
 from agents.learner import LearnerAgent
 from agents.learning_engine import unscored_attempt_feedback
 from agents.physical_automation import (
@@ -29,15 +31,14 @@ from agents.physical_automation import (
     PhysicalAutomationConfig,
     PhysicalRunFailed,
 )
-from agents.physical_selection import classify_physical_evaluation, pareto_front
 from agents.provenance import REPO_ROOT, git_commit
+from agents.reflective_learner import ReflectiveConfig, ReflectiveLearner
 from agents.run_designer import load_designer_kwargs
 from agents.schemas import (
     ArtifactRef,
     BaselineReport,
     DesignContext,
     EvaluationPolicy,
-    EvaluationResult,
     ExperimentResult,
     ExperimentSettings,
 )
@@ -45,6 +46,7 @@ from agents.toolchain_preflight import TOOLS, run_preflight, save_snapshot
 from rtlbaseline.backends.base import get_tool_version
 from rtlbaseline.config import load_design
 from rtlbaseline.runner import run_baseline
+from scripts.physical.ppa_report import markdown
 from scripts.physical.verify_candidate import validate_design_contract
 
 GATES = ("compilation", "functional_simulation", "generic_synthesis")
@@ -127,21 +129,6 @@ def _verified(outcome: IterationOutcome) -> bool:
     )
 
 
-def _local_measurements(outcome: IterationOutcome, *, mapped: bool):
-    if not _verified(outcome):
-        return None
-    evaluation = outcome.evaluation
-    metric = evaluation.generic_cell_count
-    if mapped:
-        comparison = evaluation.ppa_comparison
-        metric = comparison.metrics.get("mapped_standard_cell_area_um2") if comparison else None
-    if metric is None or metric.status != "COMPARABLE":
-        return None
-    _read_ref(metric.baseline.evidence)
-    _read_ref(metric.candidate.evidence)
-    return metric.baseline.value, metric.candidate.value
-
-
 def _same_record(path: Path, expected: ExperimentSettings) -> ArtifactRef:
     if path.is_symlink():
         raise ValueError(f"Experiment may not be a symlink: {path}")
@@ -161,7 +148,7 @@ async def _trial(
     settings: ExperimentSettings,
     root: Path,
     designer_kwargs: dict,
-    physical_options: dict | None,
+    physical_options: dict,
     adopt_run_id: int | None,
 ) -> ExperimentResult:
     root.mkdir(parents=True, exist_ok=True)
@@ -176,7 +163,7 @@ async def _locked_trial(
     settings: ExperimentSettings,
     root: Path,
     designer_kwargs: dict,
-    physical_options: dict | None,
+    physical_options: dict,
     adopt_run_id: int | None,
 ) -> ExperimentResult:
     experiment = _same_record(root / "experiment.json", settings)
@@ -203,11 +190,52 @@ async def _locked_trial(
         inference_policy_sha256=inference.sha256 if inference else None,
         experiment_sha256=experiment.sha256,
     )
-    fixed_budget = settings.stop_policy == "fixed_budget"
-    best: tuple[str, float] | None = None
-    stale = 0
+    reflector = ReflectiveLearner(ReflectiveConfig(**settings.model["reflective_learner"]))
+    physical_results = {}
+    physical_failures = {}
+
+    async def reflect(outcome, feedback, physical):
+        candidate = outcome.proposal.candidate_id
+        if outcome.evaluation is None:
+            phase = "unscored"
+            transformed = await asyncio.to_thread(
+                reflector.refine_unscored,
+                proposal=outcome.proposal,
+                disposition=outcome.disposition,
+                reason=outcome.reason,
+                deterministic_feedback=feedback,
+                output_dir=root,
+                campaign_id=settings.campaign_id,
+            )
+        else:
+            phase = "physical" if physical else "local"
+            eid = outcome.evaluation.evaluation_id
+            result = physical_results.get(candidate) if physical else None
+            failure = physical_failures.get(candidate) if physical else None
+            if physical and result is None and failure is None:
+                raise RuntimeError("Physical reflection lacks measurement or failure evidence")
+            transformed = await asyncio.to_thread(
+                reflector.refine,
+                evaluation_path=root / candidate / "evaluations" / eid / "evaluation.json",
+                deterministic_feedback=feedback,
+                output_dir=root,
+                campaign_id=settings.campaign_id,
+                phase=phase,
+                physical_result_path=result["result_path"] if result else None,
+                physical_result_sha256=result["result_sha256"] if result else None,
+                physical_failure=failure,
+            )
+        receipt = root / candidate / "reflections" / f"{settings.campaign_id}-{phase}.json"
+        coordinator.record_reflection(candidate, receipt, transformed)
+        return transformed
+
+    if (
+        not physical_options
+        or settings.feedback_mode != "auto"
+        or settings.stop_policy != "fixed_budget"
+    ):
+        raise ValueError("Full campaigns require physical PPA, LLM feedback and a fixed budget")
     reason = "BUDGET_EXHAUSTED"
-    physical_entries = []
     adopt_candidate = None
     if adopt_run_id is not None:
         sessions = root.glob(f"*/physical_automation/{settings.campaign_id}-physical/session.json")
@@ -222,33 +250,7 @@ async def _locked_trial(
             )
         adopt_candidate = pending[0]
 
-    def stop_when(outcome: IterationOutcome) -> bool:
-        nonlocal best, stale, reason
-        if outcome.disposition in {"REPEATED", "SKIPPED"}:
-            if fixed_budget:
-                return False
-            reason = (
-                "REPEATED"
-                if outcome.disposition == "REPEATED" or outcome.reason == "NO_CHANGE_PROPOSED"
-                else "NO_IMPROVEMENT"
-            )
-            return True
-        if physical_options is None:
-            compared = _local_measurements(outcome, mapped=settings.liberty is not None)
-            if compared is not None:
-                golden, candidate = compared
-                if candidate < golden and (best is None or candidate < best[1]):
-                    best = (outcome.proposal.candidate_id, candidate)
-                    stale = 0
-                else:
-                    stale += 1
-                if not fixed_budget and stale >= settings.no_gain_patience:
-                    reason = "NO_IMPROVEMENT"
-                    return True
-        return False
-
     async def physical(outcome: IterationOutcome) -> str:
-        nonlocal stale, reason
         if (
             validate_design_contract(
                 REPO_ROOT,
@@ -266,7 +268,6 @@ async def _locked_trial(
                 manifest=Path(settings.design.manifest.path),
                 baseline_report=Path(settings.design.baseline_report.path),
                 output_dir=root,
-                artifact_dir=root / "physical_runs",
                 campaign_id=settings.campaign_id + "-physical",
                 testbench_top=settings.testbench_top,
                 success_marker=settings.success_marker,
@@ -277,45 +278,61 @@ async def _locked_trial(
             result = await asyncio.to_thread(
                 job.run, adopt_run_id=adopt_run_id if candidate_id == adopt_candidate else None
             )
-        except PhysicalRunFailed:
+        except PhysicalRunFailed as exc:
+            physical_failures[candidate_id] = {
+                "status": "UNAVAILABLE",
+                "conclusion": exc.run.get("conclusion"),
+                "url": exc.run.get("url"),
+            }
             feedback = (
                 "PHYSICAL_RUN_FAILED: No valid routed PPA evidence; do not claim a gain. "
                 + outcome.learning.feedback_for_designer
             )[:2048]
-            stale += 1
         else:
-            path = root / candidate_id / "evaluations" / result["evaluation_id"] / "evaluation.json"
-            evaluation = EvaluationResult.model_validate_json(path.read_bytes())
-            selection = classify_physical_evaluation(evaluation).as_dict()
-            frontier = pareto_front(physical_entries)
-            if not any(entry["selection"] == selection for entry in frontier):
-                physical_entries.append({"candidate_id": candidate_id, "selection": selection})
-            stale = 0 if pareto_front(physical_entries) != frontier else stale + 1
-            feedback = result["feedback_for_designer"]
-        if not fixed_budget and stale >= settings.no_gain_patience:
-            reason = "NO_IMPROVEMENT"
+            physical_results[candidate_id] = result
+            selection = result["physical_selection"]
+            feedback = (
+                "WORKER-VALIDATED ROUTED PPA (not independent replay): "
+                + selection["status"]
+                + "; "
+                + "; ".join(f"{k}: {v}" for k, v in selection["metric_verdicts"].items())
+                + ". "
+                + outcome.learning.feedback_for_designer
+            )[:2048]
         return feedback
 
     feedback = None
     stopped = False
     coordinator.record_interrupted_attempt()
     events = list(coordinator.events)
-    for event in events:
-        if event["event"] == "COMPLETED":
+    for index, event in enumerate(events):
+        if event["event"] == "STARTED":
+            expected = sha256_text(feedback) if feedback is not None else None
+            if event.get("learner_feedback_sha256") != expected:
+                raise ValueError("Recovered Designer feedback chain differs from LLM receipt")
+        elif event["event"] == "COMPLETED":
+            recorded = any(
+                item["event"] == "REFLECTED" and item.get("candidate_id") == event["candidate_id"]
+                for item in events
+            )
+            if not recorded and any(item["event"] == "STARTED" for item in events[index + 1 :]):
+                raise ValueError("Historical Designer attempt lacks required preceding reflection")
             outcome = coordinator.read_outcome(event)
-            stopped = stop_when(outcome)
             if outcome.learning:
                 feedback = outcome.learning.feedback_for_designer
-            elif fixed_budget and outcome.disposition in {"SKIPPED", "REPEATED"}:
+            elif outcome.disposition in {"SKIPPED", "REPEATED"}:
                 if outcome.proposal is None:
                     raise ValueError("Unscored attempt lacks its persisted proposal")
                 # read_outcome verified artifact hashes; reconstruct deterministic advice.
                 feedback = unscored_attempt_feedback(
                     outcome.proposal, outcome.disposition, outcome.reason
                 )
-            if physical_options is not None and _verified(outcome):
+            routed = _verified(outcome)
+            if routed:
                 feedback = await physical(outcome)
-                stopped |= reason == "NO_IMPROVEMENT"
+            if not feedback:
+                raise ValueError("Recovered completed attempt lacks evaluation evidence")
+            feedback = await reflect(outcome, feedback, routed)
         elif (
             event["event"] == "INFERENCE_FAILED"
             and not coordinator.continue_after_inference_failure
@@ -334,13 +351,12 @@ async def _locked_trial(
                     designer=await manager.launch(DesignerAgent(**designer_kwargs)),
                     evaluator=await manager.launch(EvaluatorAgent()),
                     learner=await manager.launch(LearnerAgent()),
-                    initial_feedback=None if settings.feedback_mode == "none" else feedback,
+                    initial_feedback=feedback,
                     feedback_mode=settings.feedback_mode,
                     resume=bool(events),
-                    post_evaluation=physical if physical_options is not None else None,
-                    stop_when=stop_when,
-                    stop_after_feedback=lambda: reason == "NO_IMPROVEMENT",
-                    fixed_budget=fixed_budget,
+                    post_evaluation=physical,
+                    fixed_budget=True,
+                    feedback_transform=reflect,
                 )
         if (
             outcomes
@@ -351,12 +367,64 @@ async def _locked_trial(
             )
         ):
             reason = "INFERENCE_FAILED"
-    if physical_options is not None:
-        selected = tuple(entry["candidate_id"] for entry in pareto_front(physical_entries))
-        objective = "ROUTED_PARETO"
+    # Validate the full feedback chain independently of the live callback.
+    expected_feedback = None
+    pending = None
+    completed = 0
+    reflected = 0
+    for event in coordinator.events:
+        if event["event"] == "STARTED":
+            if pending is not None or event.get("learner_feedback_sha256") != expected_feedback:
+                raise ValueError("Designer started without required LLM feedback")
+        elif event["event"] == "COMPLETED":
+            if pending is not None:
+                raise ValueError("Completed attempt lacks preceding LLM reflection")
+            pending = event["candidate_id"]
+            completed += 1
+        elif event["event"] == "REFLECTED":
+            if pending != event.get("candidate_id"):
+                raise ValueError("Reflection does not follow its completed attempt")
+            expected_feedback = event["feedback_sha256"]
+            pending = None
+            reflected += 1
+    if pending is not None:
+        raise ValueError("Final attempt lacks required LLM reflection")
+    complete = reflected == completed == coordinator.attempts_started == settings.attempt_budget
+    # Results-only evidence does not satisfy independent promotion policy.
+    selected = ()
+    objective = "ROUTED_PARETO"
+    lines = [
+        "# Campaign PPA report",
+        "",
+        f"Campaign status: {'COMPLETE' if complete else 'INCOMPLETE'}",
+        f"Accepted LLM reflections: {reflected}/{settings.attempt_budget}",
+        f"Physically measured candidates: {len(physical_results)}",
+        "Worker-validated results only; no independent promotion.",
+        "",
+    ]
+    for candidate, item in physical_results.items():
+        lines.extend(
+            [
+                f"## Candidate {candidate}",
+                f"Optimization verdict: {item['physical_selection']['status']}",
+                markdown(json.loads(Path(item["result_path"]).read_text())),
+                "",
+            ]
+        )
+    for candidate, failure in physical_failures.items():
+        lines.extend([f"## Candidate {candidate}", f"PPA unavailable: {failure}", ""])
+    if not physical_results and not physical_failures:
+        lines.append("No candidate met all physical admission gates.")
+    report_path = root / "ppa_report.md"
+    report_text = "\n".join(lines) + "\n"
+    if report_path.is_symlink():
+        raise ValueError("Campaign report symlink refused")
+    if report_path.exists():
+        if report_path.read_text(encoding="utf-8") != report_text:
+            raise ValueError("Existing report differs from recovered evidence")
     else:
-        selected = (best[0],) if best else ()
-        objective = "MAPPED_CELL_AREA" if settings.liberty else "GENERIC_CELL_COUNT"
+        with report_path.open("x", encoding="utf-8") as stream:
+            stream.write(report_text)
     if events and events[-1]["event"] == "DECISION":
         if tuple(events[-1]["candidates"]) != selected:
             raise ValueError("Recovered decision differs from persisted evidence")
@@ -447,6 +515,10 @@ def _arguments() -> argparse.Namespace:
 
 async def main() -> int:
     args = _arguments()
+    if args.command == "run" and args.physical_pins is None:
+        raise ValueError(
+            "Full campaigns require --physical-pins; use prepare for baseline-only checks"
+        )
     if (
         args.command == "run"
         and args.feedback_mode == "none"
@@ -478,6 +550,52 @@ async def main() -> int:
             save_snapshot(snapshot, output / "toolchain.json")
         print(path)
         return 0 if report["overall_status"].endswith("PHYSICAL_PPA_PENDING") else 1
+
+    kwargs = load_designer_kwargs()
+    endpoint = kwargs.get("base_url")
+    if args.execute and (
+        not endpoint
+        or (
+            urlsplit(endpoint).hostname not in {"localhost", "127.0.0.1", "::1"}
+            and not args.allow_remote_model
+        )
+    ):
+        raise ValueError(
+            "Use a configured OpenAI-compatible endpoint and authorize remote inference explicitly"
+        )
+    learner = {
+        "model": os.environ["RTLOPT_LEARNER_MODEL"],
+        "base_url": os.environ["RTLOPT_LEARNER_BASE_URL"],
+        "provider": os.environ.get("RTLOPT_LEARNER_OPENROUTER_PROVIDER"),
+        "max_tokens": int(os.environ["RTLOPT_LEARNER_MAX_TOKENS"]),
+        "timeout_seconds": float(os.environ["RTLOPT_LEARNER_TIMEOUT"]),
+        "key_env": "RTLOPT_LEARNER_API_KEY",
+        "send_seed": os.environ["RTLOPT_LEARNER_SEND_SEED"] == "1",
+        "temperature": float(os.environ["RTLOPT_LEARNER_TEMPERATURE"]),
+    }
+    if os.environ["RTLOPT_LEARNER_SEND_SEED"] not in {"0", "1"}:
+        raise ValueError("RTLOPT_LEARNER_SEND_SEED must be 0 or 1")
+    if args.feedback_mode != "auto" or args.stop_policy != "fixed_budget":
+        raise ValueError("Required LLM learning uses auto feedback and a fixed attempt budget")
+    if args.execute and (
+        not os.environ.get(learner["key_env"])
+        or not os.environ.get(kwargs.get("api_key_env", "RTLOPT_LLM_API_KEY"))
+    ):
+        raise ValueError("Both LLM API credentials must be configured")
+    if args.execute and (
+        urlsplit(learner["base_url"]).hostname not in {"localhost", "127.0.0.1", "::1"}
+        and not args.allow_remote_model
+    ):
+        raise ValueError("Explicit authorization required for remote Learner inference")
+
+    ReflectiveConfig(
+        **learner,
+        seed=int(
+            os.environ.get(
+                "RTLOPT_LEARNER_SEED", str(args.seeds[0] if args.seeds else kwargs["seed"])
+            )
+        ),
+    )
 
     if args.auto_baseline:
         if not args.execute or snapshot is None or args.toolchain_config is None:
@@ -546,18 +664,6 @@ async def main() -> int:
         or baseline.technology_mapping.get("liberty", {}).get("sha256") != liberty.sha256
     ):
         raise ValueError("Mapped selection needs a baseline measured with the same Liberty file")
-    kwargs = load_designer_kwargs()
-    endpoint = kwargs.get("base_url")
-    if args.execute and (
-        not endpoint
-        or (
-            urlsplit(endpoint).hostname not in {"localhost", "127.0.0.1", "::1"}
-            and not args.allow_remote_model
-        )
-    ):
-        raise ValueError(
-            "Use a configured OpenAI-compatible endpoint and authorize remote inference explicitly"
-        )
     physical = None
     if args.physical_pins is not None:
         if not (
@@ -646,7 +752,15 @@ async def main() -> int:
             testbench_top=args.testbench_top,
             success_marker=args.success_marker,
             liberty=liberty,
-            model={**model, "seed": seed},
+            model={
+                **model,
+                "seed": seed,
+                "reflective_learner": asdict(
+                    ReflectiveConfig(
+                        **learner, seed=int(os.environ.get("RTLOPT_LEARNER_SEED", str(seed)))
+                    )
+                ),
+            },
             toolchain=snapshot,
             physical=physical_record,
             attempt_budget=args.max_iterations,

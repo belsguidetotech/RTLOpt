@@ -193,6 +193,8 @@ class RTLOptCoordinator:
                         )
                     self._physical_attachments[evaluation_id] = entry
                     self._physical_entries.append(entry)
+                elif entry.get("event") == "REFLECTED" and experiment_sha256 is not None:
+                    self._check_reflection_event(entry)
                 elif (
                     entry.get("event") in {"DECISION", "INTERRUPTED"}
                     and experiment_sha256 is not None
@@ -282,6 +284,45 @@ class RTLOptCoordinator:
                     "reason": "Previously started attempt consumed its slot without a completed receipt",
                 }
             )
+
+    def _check_reflection_event(self, entry: dict[str, Any]) -> None:
+        candidate_id = entry.get("candidate_id")
+        if not isinstance(candidate_id, str) or not re.fullmatch(r"[0-9a-f]{12}", candidate_id):
+            raise CoordinatorError("Invalid reflection candidate identity")
+        ref = ArtifactRef.model_validate(entry["reflection"])
+        path = Path(ref.path)
+        if (
+            path.is_symlink()
+            or path.parent.is_symlink()
+            or path.resolve().parent != self.output_dir / candidate_id / "reflections"
+            or not path.is_file()
+            or artifact_ref(path) != ref
+        ):
+            raise CoordinatorError("Reflection receipt evidence changed")
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+        if receipt.get("status") != "REFLECTION_ACCEPTED" or receipt.get(
+            "feedback_sha256"
+        ) != entry.get("feedback_sha256"):
+            raise CoordinatorError("Reflection feedback hash differs from receipt")
+
+    def record_reflection(self, candidate_id: str, path: Path, feedback: str) -> None:
+        entry = {
+            "event": "REFLECTED",
+            "candidate_id": candidate_id,
+            "reflection": artifact_ref(path).model_dump(mode="json"),
+            "feedback_sha256": hashlib.sha256(feedback.encode("utf-8")).hexdigest(),
+        }
+        self._check_reflection_event(entry)
+        existing = [
+            item
+            for item in self.events
+            if item["event"] == "REFLECTED" and item.get("candidate_id") == candidate_id
+        ]
+        if existing:
+            if len(existing) != 1 or any(existing[0].get(k) != v for k, v in entry.items()):
+                raise CoordinatorError("Saved reflection differs from ledger")
+            return
+        self._append_event(entry)
 
     def record_decision(self, *, reason: str, candidates: tuple[str, ...]) -> None:
         self._append_event({"event": "DECISION", "reason": reason, "candidates": candidates})
@@ -759,6 +800,10 @@ class RTLOptCoordinator:
                     )
                     if feedback != expected:
                         raise CoordinatorError("Unscored feedback differs from proposal evidence")
+                    if feedback_transform is not None:
+                        feedback = await feedback_transform(outcome, feedback, False)
+                        if not isinstance(feedback, str) or not 0 < len(feedback) <= 2048:
+                            raise CoordinatorError("Invalid unscored LLM feedback")
                 # The attempt is already reserved and recorded; do not execute EDA.
                 continue
             if outcome.disposition == "REPEATED" and getattr(self, "novelty_guard", False):

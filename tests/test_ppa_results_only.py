@@ -89,12 +89,13 @@ def test_emit(tmp_path, monkeypatch, capsys):
     emitted = report.parse_log(capsys.readouterr().out)
     assert emitted["status"] == "PASS"
     assert emitted["pins_sha256"] == "e" * 64
-    assert (tmp_path / "summary.md").is_file()
+    assert not (tmp_path / "summary.md").exists()
 
 
-def test_missing_comparison(tmp_path, monkeypatch):
+def test_missing_comparison(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("GITHUB_RUN_ID", "123")
     monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "summary.md"))
     report.emit(tmp_path / "missing.json", tmp_path / "missing-verification.json")
-    assert "UNAVAILABLE" in (tmp_path / "summary.md").read_text()
+    assert report.parse_log(capsys.readouterr().out)["status"] == "UNAVAILABLE"
+    assert not (tmp_path / "summary.md").exists()

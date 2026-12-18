@@ -1,4 +1,4 @@
-"""Offline Git worktree + mocked GitHub CI/replay automation tests.
+"""Offline Git worktree + mocked GitHub results-only automation tests.
 
 These tests never connect to GitHub, launch EDA, or modify the user's checkout.
 They use a temporary bare git remote and an exact fake gh command adapter.
@@ -17,6 +17,7 @@ from agents.physical_automation import (
     PhysicalAutomationError,
 )
 from agents.schemas import CandidateProposal
+from scripts.physical.ppa_report import GATES, MARKER, PROFILES
 
 
 def git(root: Path, *args: str) -> str:
@@ -71,6 +72,7 @@ def environment(tmp_path: Path):
     pins.parent.mkdir(parents=True)
     pins.write_text(
         '[source]\ncommit = "abc"\n'
+        '[container]\nimage = "test/image"\n'
         '[design]\nid = "counter_12"\ntop_module = "verified_counter_12"\n'
         'rtl = "benchmarks/counter_12/golden.v"\n'
         f'rtl_sha256 = "{sha256_file(manifest_dir / "golden.v")}"\n'
@@ -97,6 +99,7 @@ def environment(tmp_path: Path):
         "scripts/physical/normalize_mapped_netlist.py",
         "scripts/physical/verify_candidate.py",
         "scripts/physical/orfs_job.py",
+        "scripts/physical/ppa_report.py",
         "rtlbaseline/backends/orfs_pair.py",
         "rtlbaseline/backends/openroad.py",
         "rtlbaseline/backends/physical_profiles.py",
@@ -170,7 +173,6 @@ def environment(tmp_path: Path):
         baseline_report=baseline,
         pins=pins,
         output_dir=attempt.parent,
-        artifact_dir=root / "reports" / "physical_runs",
         github_repo="test/repo",
         branch="test/counter12-physical",
         campaign_id="test-physical",
@@ -191,6 +193,7 @@ class FakeCLI:
         self.outcome = outcome
         self.id = 987654
         self.gh_dispatch_count = 0
+        self.result_overrides = {}
 
     def __call__(self, args, *, cwd, capture_output, text, check, timeout):
         self.calls.append(args)
@@ -208,93 +211,77 @@ class FakeCLI:
             return subprocess.CompletedProcess(
                 args, 0, f"https://github.com/test/repo/actions/runs/{self.id}\n", ""
             )
-        if args[1:3] == ["run", "view"]:
-            sha = subprocess.run(
-                [
-                    "git",
-                    "--git-dir",
-                    str(self.bare),
-                    "rev-parse",
-                    "refs/heads/test/counter12-physical",
-                ],
-                capture_output=True,
-                text=True,
-                check=True,
-            ).stdout.strip()
-            payload = {
-                "headSha": "f" * 40 if self.bad_sha else sha,
-                "headBranch": "test/counter12-physical",
-                "status": "completed",
-                "workflowName": "RTLRecipe Candidate PPA (OSS CAD + OpenROAD)",
-                "conclusion": self.outcome,
-                "url": f"https://github.com/test/repo/actions/runs/{self.id}",
-            }
+        if args[1:3] in (["run", "view"], ["api", f"repos/test/repo/actions/runs/{self.id}"]):
+            commit = git(self.bare, "rev-parse", "refs/heads/test/counter12-physical")
+            head = "f" * 40 if self.bad_sha else commit
+            if args[1] == "api":
+                payload = {
+                    "head_sha": head,
+                    "head_branch": "test/counter12-physical",
+                    "status": "completed",
+                    "conclusion": self.outcome,
+                    "path": ".github/workflows/rtlrecipe-candidate-ppa.yml",
+                    "event": "workflow_dispatch",
+                    "run_attempt": 1,
+                }
+            elif "--log" in args:
+                assert args[args.index("--attempt") + 1] == "1"
+                root = Path(cwd)
+                candidate_id = "16f130e450ef"
+                manifest = root / "benchmarks/counter_12/design.toml"
+                pins = root / "configs/toolchains/openroad_orfs.toml"
+                result = {
+                    "schema_version": "rtlrecipe.ppa_result.v1",
+                    "status": "PASS",
+                    "verification_status": "PASS",
+                    "gates": dict.fromkeys(GATES, "PASS"),
+                    "evidence_level": "worker_validated_results_only",
+                    "energy": {"status": "NOT_MEASURED"},
+                    "physical_profile": "single_clock",
+                    "settings_sha256": "a" * 64,
+                    "verification_sha256": "b" * 64,
+                    "manifest_sha256": "c" * 64,
+                    "run_id": str(self.id),
+                    "run_attempt": 1,
+                    "repo_commit": commit,
+                    "candidate_path": f"physical/candidates/counter_12_{candidate_id}.v",
+                    "candidate_rtl_sha256": sha256_file(
+                        root / "experiments/counter_12" / candidate_id / "candidate.v"
+                    ),
+                    "golden_rtl_sha256": sha256_file(manifest.parent / "golden.v"),
+                    "design_id": "counter_12",
+                    "design_manifest_sha256": sha256_file(manifest),
+                    "pins_sha256": sha256_file(pins),
+                    "orfs_commit": "abc",
+                    "container_image": "test/image",
+                    "testbench_top": "tb",
+                    "success_marker": "PASS",
+                    "metrics": {
+                        name: {
+                            "status": "COMPARABLE",
+                            "endpoint": "post_route",
+                            "unit": "fixture",
+                            "settings_sha256": "a" * 64,
+                            "baseline": 10.0,
+                            "candidate": 10.0,
+                            "absolute_change": 0.0,
+                            "relative_change_pct": 0.0,
+                        }
+                        for name in PROFILES["single_clock"]
+                    },
+                }
+                result.update(self.result_overrides)
+                return subprocess.CompletedProcess(args, 0, MARKER + json.dumps(result), "")
+            else:
+                payload = {
+                    "headSha": head,
+                    "headBranch": "test/counter12-physical",
+                    "status": "completed",
+                    "workflowName": "RTLRecipe Candidate PPA (OSS CAD + OpenROAD)",
+                    "conclusion": self.outcome,
+                    "url": f"https://github.com/test/repo/actions/runs/{self.id}",
+                }
             return subprocess.CompletedProcess(args, 0, json.dumps(payload), "")
-        if args[1:3] == ["run", "download"]:
-            dest = Path(args[args.index("-D") + 1])
-            evidence = dest / "physical-evidence"
-            (evidence / "verification").mkdir(parents=True)
-            # _check_download checks only identity/manifest here; the real replay
-            # tests separately verify every physical SHA and OpenROAD output.
-            candidate_id = "16f130e450ef"
-            root = Path(cwd)
-            sha = sha256_file(root / "experiments/counter_12" / candidate_id / "candidate.v")
-            golden = sha256_file(root / "benchmarks/counter_12/golden.v")
-            path = f"physical/candidates/counter_12_{candidate_id}.v"
-            pins = "configs/toolchains/openroad_orfs.toml"
-            inp = {
-                "candidate_rtl_sha256": sha,
-                "candidate_path": path,
-                "design_id": "counter_12",
-                "pins_file": pins,
-                "input_hashes": {"pins": sha256_file(root / pins)},
-                "design_nicknames": {
-                    label: f"counter_12_{label}" for label in ("baseline", "candidate")
-                },
-            }
-            verify = {
-                "candidate_sha256": sha,
-                "candidate_path": path,
-                "manifest_sha256": sha256_file(root / "benchmarks/counter_12/design.toml"),
-                "pins_sha256": sha256_file(root / pins),
-            }
-            ip, vp = evidence / "inputs.json", evidence / "verification/verification.json"
-            ip.write_text(json.dumps(inp))
-            vp.write_text(json.dumps(verify))
-            commit = subprocess.run(
-                [
-                    "git",
-                    "--git-dir",
-                    str(self.bare),
-                    "rev-parse",
-                    "refs/heads/test/counter12-physical",
-                ],
-                capture_output=True,
-                text=True,
-                check=True,
-            ).stdout.strip()
-            comparison = {
-                "status": "PASS",
-                "design_id": "counter_12",
-                "run_id": str(self.id),
-                "repo_commit": commit,
-                "candidate_rtl_sha256": sha,
-                "golden_rtl_sha256": golden,
-                "candidate_path": path,
-                "manifest_sha256": sha256_file(ip),
-                "verification_sha256": sha256_file(vp),
-            }
-            (evidence / "comparison.json").write_text(json.dumps(comparison))
-            for label in ("baseline", "candidate"):
-                report = (
-                    dest
-                    / "OpenROAD-flow-scripts/flow/logs/sky130hd"
-                    / f"counter_12_{label}"
-                    / "base/6_report.json"
-                )
-                report.parent.mkdir(parents=True)
-                report.write_text("{}")
-            return subprocess.CompletedProcess(args, 0, "", "")
         raise AssertionError(f"Unexpected gh invocation: {args}")
 
 
@@ -331,29 +318,6 @@ def build(environment, monkeypatch, *, bad_sha=False, outcome="success", fake=No
     cli = fake if fake is not None else FakeCLI(bare, bad_sha=bad_sha, outcome=outcome)
     job = PhysicalAutomation(config, runner=cli, verifier=fake_verifier)
 
-    def replay(self, run_id, root):
-        path = self.candidate_root / "evaluations" / self._evaluation_id(run_id) / "evaluation.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("IMMUTABLE EVAL")
-        return path
-
-    def attach(self, path):
-        learning = self.candidate_root / "learning" / path.parent.name / "learning.json"
-        learning.parent.mkdir(parents=True, exist_ok=True)
-        if not learning.exists():
-            learning.write_text("IMMUTABLE LEARNING")
-        return {
-            "evaluation_id": path.parent.name,
-            "evaluation_status": "ELIGIBLE",
-            "physical_selection": "NO_GAIN",
-            "learner_next_action": "REVIEW_TRADEOFF",
-            "learning_path": str(learning),
-            "feedback_for_designer": "Verified routed PPA: no gain",
-        }
-
-    monkeypatch.setattr(PhysicalAutomation, "_replay", replay)
-    monkeypatch.setattr(PhysicalAutomation, "_attach", attach)
-    monkeypatch.setattr(PhysicalAutomation, "_read_evaluation", lambda self, p, i: None)
     return job, cli
 
 
@@ -363,7 +327,12 @@ def test_publishes_only_candidate_on_isolated_remote_and_resumes(environment, mo
     job, cli = build(environment, monkeypatch)
     result = job.run()
     assert result["status"] == "COMPLETE"
-    assert result["physical_selection"] == "NO_GAIN"
+    assert result["physical_selection"]["status"] == "NO_GAIN"
+    assert result["physical_selection"]["promotion_eligible"] is False
+    assert json.loads(Path(result["result_path"]).read_text())["evidence_level"] == (
+        "worker_validated_results_only"
+    )
+    assert not any(args[:3] == ["gh", "run", "download"] for args in cli.calls)
     assert cli.gh_dispatch_count == 1
     with job._exclusive():
         pass
@@ -386,7 +355,7 @@ def test_publishes_only_candidate_on_isolated_remote_and_resumes(environment, mo
     assert cli.gh_dispatch_count == 1
 
 
-def test_declines_wrong_gh_run_sha_without_download_or_attachment(environment, monkeypatch):
+def test_declines_wrong_gh_run_sha_without_result_collection(environment, monkeypatch):
     job, cli = build(environment, monkeypatch, bad_sha=True)
     with pytest.raises(PhysicalAutomationError, match="provenance"):
         job.run()
@@ -414,7 +383,7 @@ def test_reuse_existing_run_skips_dispatch(environment, monkeypatch):
     result = job.run(reuse_run_id=cli.id)
     assert result["run_id"] == cli.id
     assert cli.gh_dispatch_count == 0
-    assert job._read_session()["stage"] == "ATTACHED"
+    assert job._read_session()["stage"] == "RESULTS_COLLECTED"
 
 
 def test_refuses_invalid_branch_and_mutated_designer_candidate(environment):
@@ -478,12 +447,12 @@ def test_remote_workflow_pin_drift_prevents_publication(environment, monkeypatch
     assert git(job.repo, "status", "--porcelain")
 
 
-def test_attached_learner_change_fails_without_new_dispatch(environment, monkeypatch):
+def test_collected_result_change_fails_without_new_dispatch(environment, monkeypatch):
     job, cli = build(environment, monkeypatch)
     job._publish()
     first = job.run(reuse_run_id=cli.id)
-    Path(first["learning_path"]).write_text("TAMPERED")
-    with pytest.raises(PhysicalAutomationError, match="Learner record hash changed"):
+    Path(first["result_path"]).write_text("TAMPERED")
+    with pytest.raises(PhysicalAutomationError, match="Saved PPA result changed"):
         job.run()
     assert cli.gh_dispatch_count == 0
 
@@ -565,3 +534,22 @@ def test_auto_create_refuses_branch_outside_physical_namespace(environment):
     config, _ = environment
     with pytest.raises(PhysicalAutomationError, match="physical/ branches"):
         PhysicalAutomation(replace(config, create_branch=True))
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"candidate_rtl_sha256": "f" * 64},
+        {"run_attempt": 2},
+        {"gates": {}},
+        {"evidence_level": "independent_replay"},
+    ],
+)
+def test_invalid_worker_result_never_collected(environment, monkeypatch, overrides):
+    job, cli = build(environment, monkeypatch)
+    cli.result_overrides = overrides
+    with pytest.raises(ValueError):
+        job.run()
+    assert job._read_session()["stage"] == "SUCCEEDED"
+    assert not (job.folder / "ppa_results.json").exists()
+    assert cli.gh_dispatch_count == 1

@@ -5,8 +5,8 @@ frozen baseline and re-verified locally before publication. Publication uses an
 isolated temporary Git worktree: the user's checkout and dirty files are never
 staged or committed. Only an explicitly named test/automation branch is pushed.
 
-GitHub run provenance is checked independently from the downloaded comparison.
-The existing physical ingester independently validates the original files during Evaluator replay. The append-only Coordinator/Learner ledger owns promotion.
+GitHub run provenance is checked against the structured worker result.
+Results-only evidence is not independent replay and cannot authorize promotion.
 """
 
 import fcntl
@@ -27,14 +27,12 @@ from typing import Any, Callable
 
 from agents.candidate_handoff import build_evaluation_request
 from agents.context import load_design_context, sha256_file
-from agents.coordinator import RTLOptCoordinator
-from agents.evaluation_engine import EvaluationEngine
-from agents.physical_feedback import load_attached_feedback
-from agents.schemas import EvaluationPolicy, EvaluationResult
+from agents.physical_selection import classify_worker_result
+from agents.schemas import EvaluationPolicy
+from scripts.physical.ppa_report import parse_log, validate
 from scripts.physical.verify_candidate import GATES, validate_design_contract, verify_candidate
 
 GENERIC_WORKFLOW = "rtlrecipe-candidate-ppa.yml"
-GENERIC_ARTIFACT = "rtlrecipe-candidate-paired-ppa"
 GENERIC_WORKFLOW_TITLE = "RTLRecipe Candidate PPA (OSS CAD + OpenROAD)"
 RUN_LINK = re.compile(r"https://github\.com/[^\s/]+/[^\s/]+/actions/runs/(\d+)")
 REPO_NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -46,9 +44,7 @@ STAGES = (
     "DISPATCH_INTENT",
     "DISPATCHED",
     "SUCCEEDED",
-    "DOWNLOADED",
-    "REPLAYED",
-    "ATTACHED",
+    "RESULTS_COLLECTED",
 )
 
 
@@ -72,7 +68,6 @@ class PhysicalAutomationConfig:
     baseline_report: Path
     pins: Path
     output_dir: Path
-    artifact_dir: Path
     github_repo: str
     branch: str
     campaign_id: str
@@ -86,7 +81,7 @@ class PhysicalAutomationConfig:
 
 
 class PhysicalAutomation:
-    """One candidate, one pinned GitHub run, one immutable Evaluator replay."""
+    """One candidate, one pinned GitHub run, one immutable worker result."""
 
     def __init__(
         self,
@@ -128,7 +123,6 @@ class PhysicalAutomation:
         self.pins = config.pins.resolve(strict=True)
         self.proposal = config.proposal.resolve(strict=True)
         self.output_dir = config.output_dir.resolve()
-        self.artifacts_dir = config.artifact_dir.resolve()
         self.liberty = config.liberty.resolve(strict=True) if config.liberty else None
         self.context = load_design_context(self.manifest, self.baseline)
         if self.context.source_kind != "open_source":
@@ -161,6 +155,7 @@ class PhysicalAutomation:
         self.lock_path = self.folder / "session.lock"
         code_relpaths = (
             "agents/physical_automation.py",
+            "scripts/physical/ppa_report.py",
             "agents/run_campaign.py",
             "agents/physical_selection.py",
             "agents/coordinator.py",
@@ -368,6 +363,7 @@ class PhysicalAutomation:
             "scripts/physical/normalize_mapped_netlist.py",
             "scripts/physical/verify_candidate.py",
             "scripts/physical/orfs_job.py",
+            "scripts/physical/ppa_report.py",
             "rtlbaseline/backends/orfs_pair.py",
             "rtlbaseline/backends/openroad.py",
             "rtlbaseline/backends/physical_profiles.py",
@@ -532,167 +528,96 @@ class PhysicalAutomation:
             )
             self._sleep(min(self.c.poll_seconds, max(0, deadline - self._clock())))
 
-    def _check_download(self, root: Path, run_id: int, sha: str) -> None:
-        evidence = root / "physical-evidence"
-        comparison_path = evidence / "comparison.json"
-        inputs_path = evidence / "inputs.json"
-        verification_path = evidence / "verification" / "verification.json"
-        for path in (comparison_path, inputs_path, verification_path):
-            if path.is_symlink() or not path.is_file():
-                raise PhysicalAutomationError(f"Missing physical download: {path}")
-        comparison = json.loads(comparison_path.read_text(encoding="utf-8"))
-        manifest = json.loads(inputs_path.read_text(encoding="utf-8"))
-        verification = json.loads(verification_path.read_text(encoding="utf-8"))
+    def _collect(self, run_id: int, sha: str, session: dict[str, Any]) -> dict[str, Any]:
+        endpoint = f"repos/{self.c.github_repo}/actions/runs/{run_id}"
+        run = self._json_cmd(["gh", "api", endpoint])
         if (
-            comparison.get("status") != "PASS"
-            or str(comparison.get("run_id")) != str(run_id)
-            or comparison.get("repo_commit") != sha
-            or comparison.get("candidate_rtl_sha256") != self.candidate_hash
-            or comparison.get("golden_rtl_sha256") != self.golden_hash
-            or comparison.get("candidate_path") != self.published_path
-            or manifest.get("candidate_rtl_sha256") != self.candidate_hash
-            or manifest.get("candidate_path") != self.published_path
-            or verification.get("candidate_sha256") != self.candidate_hash
-            or verification.get("candidate_path") != self.published_path
-            or comparison.get("manifest_sha256") != sha256_file(inputs_path)
-            or comparison.get("verification_sha256") != sha256_file(verification_path)
+            run.get("head_sha") != sha
+            or run.get("head_branch") != self.c.branch
+            or run.get("path") != f".github/workflows/{GENERIC_WORKFLOW}"
+            or run.get("event") != "workflow_dispatch"
+            or run.get("status") != "completed"
+            or run.get("conclusion") != "success"
         ):
-            raise PhysicalAutomationError("Downloaded PPA identity, run SHA, or hashes mismatched")
-        flow = root / "OpenROAD-flow-scripts" / "flow"
-        if (
-            manifest.get("design_id") != self.context.design_id
-            or manifest.get("pins_file") != str(self.pins.relative_to(self.repo))
-            or manifest.get("input_hashes", {}).get("pins") != sha256_file(self.pins)
-            or verification.get("manifest_sha256") != sha256_file(self.manifest)
-            or verification.get("pins_sha256") != sha256_file(self.pins)
-            or comparison.get("design_id") != self.context.design_id
-        ):
-            raise PhysicalAutomationError("Generic physical artifact design/pins identity mismatch")
-        for label in ("baseline", "candidate"):
-            nickname = manifest.get("design_nicknames", {}).get(label)
-            if not isinstance(nickname, str) or not re.fullmatch(r"[A-Za-z0-9_]+", nickname):
-                raise PhysicalAutomationError("Missing or invalid physical design nickname")
-            path = flow / "logs" / "sky130hd" / nickname / "base" / "6_report.json"
-            if not path.is_file():
-                raise PhysicalAutomationError(f"Incomplete OpenROAD artifact: {path}")
-
-    def _download(self, run_id: int, sha: str) -> Path:
-        output = self.artifacts_dir / str(run_id)
-        if output.exists():
-            self._check_download(output, run_id, sha)
-            return output
-        self.artifacts_dir.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix=".ppa-download-", dir=self.artifacts_dir) as temp:
-            incoming = Path(temp) / "downloaded"
-            incoming.mkdir()
-            self._cmd(
+            raise PhysicalAutomationError("Physical run identity or status mismatch")
+        attempt = run["run_attempt"]
+        pins = tomllib.loads(self.pins.read_text())
+        expected = {
+            "run_id": str(run_id),
+            "run_attempt": attempt,
+            "repo_commit": sha,
+            "candidate_path": self.published_path,
+            "candidate_rtl_sha256": self.candidate_hash,
+            "golden_rtl_sha256": self.golden_hash,
+            "design_id": self.context.design_id,
+            "design_manifest_sha256": sha256_file(self.manifest),
+            "pins_sha256": sha256_file(self.pins),
+            "physical_profile": pins["physical"].get("profile", "single_clock"),
+            "orfs_commit": pins["source"]["commit"],
+            "container_image": pins["container"]["image"],
+            "testbench_top": self.c.testbench_top,
+            "success_marker": self.c.success_marker,
+        }
+        path = self.folder / "ppa_results.json"
+        if path.is_symlink():
+            raise PhysicalAutomationError("PPA result symlink refused")
+        if session["stage"] == "RESULTS_COLLECTED":
+            if sha256_file(path) != session.get("result_sha256"):
+                raise PhysicalAutomationError("Saved PPA result changed")
+            result = validate(json.loads(path.read_text()), expected)
+        else:
+            log = self._cmd(
                 [
                     "gh",
                     "run",
-                    "download",
+                    "view",
                     str(run_id),
                     "--repo",
                     self.c.github_repo,
-                    "-n",
-                    GENERIC_ARTIFACT,
-                    "-D",
-                    str(incoming),
+                    "--attempt",
+                    str(attempt),
+                    "--log",
                 ]
             )
-            self._check_download(incoming, run_id, sha)
-            incoming.rename(output)
-        return output
-
-    def _read_evaluation(self, path: Path, run_id: int) -> EvaluationResult:
-        if path.is_symlink() or not path.is_file():
-            raise PhysicalAutomationError("Missing immutable evaluation report")
-        result = EvaluationResult.model_validate_json(path.read_text(encoding="utf-8"))
-        if (
-            result.evaluation_id != self._evaluation_id(run_id)
-            or result.campaign_id != self.c.campaign_id
-            or result.candidate_id != self.candidate_id
-            or result.request.candidate.rtl_files[0].sha256 != self.candidate_hash
-            or result.request.design_context != self.context
-            or result.request.candidate.proposal is None
-            or result.request.candidate.proposal.sha256 != sha256_file(self.proposal)
-            or result.formal_equivalence.status != "PROVED"
-            or result.overall_status != "ELIGIBLE"
-            or result.stages.get("physical_ppa") is None
-            or result.stages["physical_ppa"].status != "PASS"
-        ):
-            raise PhysicalAutomationError(
-                "Replayed evaluation is not a matching eligible physical result"
-            )
-        return result
-
-    def _evaluation_id(self, run_id: int) -> str:
-        return f"ppa-{run_id}-{self.candidate_id}-auto-01"
-
-    def _replay(self, run_id: int, root: Path) -> Path:
-        evaluation_id = self._evaluation_id(run_id)
-        path = self.candidate_root / "evaluations" / evaluation_id / "evaluation.json"
-        if not path.is_file():
-            enabled = EvaluationPolicy().enabled_stages
-            if self.liberty:
-                enabled += ("technology_mapping",)
-            policy = EvaluationPolicy(
-                enabled_stages=enabled + ("physical_ppa",),
-                required_gates=EvaluationPolicy().required_gates
-                + ("generic_synthesis", "physical_ppa"),
-                require_physical_ppa_for_eligibility=True,
-            )
-            request, attempt = build_evaluation_request(
-                self.proposal,
-                context=self.context,
-                policy=policy,
-                campaign_id=self.c.campaign_id,
-                evaluation_id=evaluation_id,
-            )
-            EvaluationEngine().evaluate(
-                request,
-                candidate_root=attempt,
-                testbench_top=self.c.testbench_top,
-                success_marker=self.c.success_marker,
-                liberty=self.liberty,
-                physical_pins=self.pins,
-                physical_comparison=root / "physical-evidence" / "comparison.json",
-                physical_artifact_root=root,
-            )
-        self._read_evaluation(path, run_id)
-        return path
-
-    def _attach(self, path: Path) -> dict[str, Any]:
-        evaluation = EvaluationResult.model_validate_json(path.read_bytes())
-        coordinator = RTLOptCoordinator(
-            campaign_id=self.c.campaign_id,
-            context=self.context,
-            policy=evaluation.request.policy,
-            output_dir=self.output_dir,
-            testbench_top=self.c.testbench_top,
-            success_marker=self.c.success_marker,
-            liberty=str(self.liberty) if self.liberty else None,
-            max_iterations=100,
-        )
-        attached = coordinator.attach_completed_evaluation(path)
-        if attached.disposition not in {"NO_GAIN", "TRADEOFF", "IMPROVEMENT"}:
-            raise PhysicalAutomationError("Coordinator refused physical evaluation")
-        learning_path = (
-            self.candidate_root / "learning" / evaluation.evaluation_id / "learning.json"
-        )
-        verified_feedback = load_attached_feedback(
-            learning_path, context=self.context, output_dir=self.output_dir
-        )
-        if attached.learning.feedback_for_designer != verified_feedback:
-            raise PhysicalAutomationError(
-                "Coordinator feedback differs from hash-bound Learner record"
+            result = validate(parse_log(log), expected)
+            current = self._json_cmd(["gh", "api", endpoint])
+            if current != run and any(
+                current.get(k) != run.get(k)
+                for k in (
+                    "run_attempt",
+                    "head_sha",
+                    "head_branch",
+                    "status",
+                    "conclusion",
+                    "path",
+                    "event",
+                )
+            ):
+                raise PhysicalAutomationError("Run changed during result collection")
+            if path.exists():
+                if json.loads(path.read_text()) != result:
+                    raise PhysicalAutomationError("Existing PPA result differs from worker log")
+            else:
+                with path.open("x", encoding="utf-8") as stream:
+                    json.dump(result, stream, indent=2, allow_nan=False)
+                    stream.write("\n")
+            self._save(
+                session,
+                "RESULTS_COLLECTED",
+                result_sha256=sha256_file(path),
+                run_attempt=attempt,
+                physical_selection=classify_worker_result(result),
             )
         return {
-            "evaluation_id": evaluation.evaluation_id,
-            "evaluation_status": evaluation.overall_status,
-            "physical_selection": attached.disposition,
-            "learning_path": str(learning_path),
-            "learner_next_action": attached.learning.next_action,
-            "feedback_for_designer": verified_feedback,
+            "status": "COMPLETE",
+            "candidate_id": self.candidate_id,
+            "run_id": run_id,
+            "run_attempt": attempt,
+            "published_sha": sha,
+            "result_path": str(path),
+            "result_sha256": sha256_file(path),
+            "physical_selection": classify_worker_result(result),
+            "session_path": str(self.session_path),
         }
 
     def run(
@@ -707,33 +632,6 @@ class PhysicalAutomation:
             session = self._read_session()
             if session.get("terminal_run") is not None:
                 raise PhysicalRunFailed(session["terminal_run"])
-            if session["stage"] == "ATTACHED":
-                run_id = int(session["run_id"])
-                existing_run = self._check_run(run_id, session["published_sha"])
-                if (
-                    existing_run.get("status") != "completed"
-                    or existing_run.get("conclusion") != "success"
-                ):
-                    raise PhysicalAutomationError("Attached run is no longer confirmed successful")
-                self._check_download(
-                    self.artifacts_dir / str(run_id), run_id, session["published_sha"]
-                )
-                evaluation_path = (
-                    self.candidate_root
-                    / "evaluations"
-                    / self._evaluation_id(run_id)
-                    / "evaluation.json"
-                )
-                self._read_evaluation(evaluation_path, run_id)
-                if sha256_file(evaluation_path) != session.get("evaluation_sha256"):
-                    raise PhysicalAutomationError("Attached evaluation hash changed")
-                learning_path = Path(session.get("learning_path", ""))
-                if not learning_path.is_file() or sha256_file(learning_path) != session.get(
-                    "learning_sha256"
-                ):
-                    raise PhysicalAutomationError("Attached Learner record hash changed")
-                attachment = self._attach(evaluation_path)
-                return self._result(session, attachment)
             self._verify_local(session)
             if STAGES.index(session["stage"]) < STAGES.index("PUBLISHED"):
                 published_sha = self._publish(reuse_only=reuse_run_id is not None)
@@ -774,48 +672,4 @@ class PhysicalAutomation:
                     self._save(session, "DISPATCHED", terminal_run=exc.run)
                     raise
                 self._save(session, "SUCCEEDED")
-            if STAGES.index(session["stage"]) < STAGES.index("DOWNLOADED"):
-                artifact_root = self._download(run_id, sha)
-                self._save(session, "DOWNLOADED", artifact_root=str(artifact_root))
-            else:
-                artifact_root = self.artifacts_dir / str(run_id)
-                self._check_download(artifact_root, run_id, sha)
-            if STAGES.index(session["stage"]) < STAGES.index("REPLAYED"):
-                evaluation_path = self._replay(run_id, artifact_root)
-                self._save(session, "REPLAYED", evaluation_sha256=sha256_file(evaluation_path))
-            else:
-                evaluation_path = (
-                    self.candidate_root
-                    / "evaluations"
-                    / self._evaluation_id(run_id)
-                    / "evaluation.json"
-                )
-                self._read_evaluation(evaluation_path, run_id)
-                if sha256_file(evaluation_path) != session.get("evaluation_sha256"):
-                    raise PhysicalAutomationError(
-                        "Existing evaluation differs from saved immutable hash"
-                    )
-            attachment = self._attach(evaluation_path)
-            self._save(
-                session,
-                "ATTACHED",
-                learning_path=attachment["learning_path"],
-                learning_sha256=sha256_file(Path(attachment["learning_path"])),
-            )
-            return self._result(session, attachment)
-
-    def _result(self, session: dict[str, Any], attachment: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "status": "COMPLETE",
-            "candidate_id": self.candidate_id,
-            "candidate_sha256": self.candidate_hash,
-            "published_sha": session["published_sha"],
-            "run_id": session["run_id"],
-            "run_url": f"https://github.com/{self.c.github_repo}/actions/runs/{session['run_id']}",
-            "evaluation_id": self._evaluation_id(int(session["run_id"])),
-            "physical_selection": attachment["physical_selection"],
-            "learner_next_action": attachment["learner_next_action"],
-            "learning_path": attachment["learning_path"],
-            "feedback_for_designer": attachment["feedback_for_designer"],
-            "session_path": str(self.session_path),
-        }
+            return self._collect(run_id, sha, session)

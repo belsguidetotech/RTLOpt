@@ -143,3 +143,36 @@ def pareto_front(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
             for other in improved
         )
     ]
+
+
+def classify_worker_result(result: dict[str, Any]) -> dict[str, Any]:
+    """Classify worker-validated metrics without claiming independent eligibility."""
+    from scripts.physical.ppa_report import validate
+
+    validate(result, {})
+    metrics = result["metrics"]
+    directions = directions_for_keys(set(metrics))
+    if directions is None:
+        raise ValueError("Unrecognized physical metric profile")
+    labels, improvements = {}, {}
+    for name, direction in directions.items():
+        metric = metrics[name]
+        base, cand = metric["baseline"], metric["candidate"]
+        delta = direction * (cand - base)
+        tol = max(1e-12, 1e-9 * max(abs(base), abs(cand)))
+        labels[name] = "IMPROVED" if delta > tol else "REGRESSED" if delta < -tol else "UNCHANGED"
+        improvements[name] = 100 * delta / abs(base) if base else None
+    status = (
+        "TRADEOFF"
+        if "REGRESSED" in labels.values()
+        else "IMPROVEMENT"
+        if "IMPROVED" in labels.values()
+        else "NO_GAIN"
+    )
+    return {
+        "status": status,
+        "metric_verdicts": labels,
+        "improvement_pct": improvements,
+        "evidence_level": result["evidence_level"],
+        "promotion_eligible": False,
+    }

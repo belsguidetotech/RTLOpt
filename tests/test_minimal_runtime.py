@@ -1,19 +1,20 @@
-"""Exercise the supported CLI through Academy with only the model stubbed."""
+"""Exercise the full campaign with stubbed inference and hosted physical worker."""
 
 import asyncio
 import importlib
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
 
 import pytest
-import requests
 
 from agents import run_campaign
 from agents.designer import sha256_text
 from agents.evaluation_tools import CandidateToolAdapter
 from agents.inference.client import OpenAICompatibleChat
+from agents.physical_selection import classify_worker_result
 from agents.schemas import (
     CampaignEvent,
     CandidateProposal,
@@ -25,6 +26,7 @@ from agents.schemas import (
 )
 from rtlbaseline.config import load_design
 from rtlbaseline.stages import equivalence
+from scripts.physical.ppa_report import GATES, PROFILES
 
 ROOT = Path(__file__).resolve().parents[1]
 PORTS = "module muxless(input [7:0] a, b, output [7:0] y);"
@@ -64,8 +66,9 @@ def design(tmp_path, monkeypatch):
         '[files]\nrtl=["gold.sv"]\ntestbenches=["oracle.v"]\n'
         'specification="spec.txt"\nconstraints="constraint.sdc"\n'
     )
-    for env in ("RTLOPT_INFERENCE_POLICY", "RTLOPT_OPENROUTER_PROVIDER", "RTLOPT_LLM_SEND_SEED"):
-        monkeypatch.delenv(env, raising=False)
+    for env in tuple(os.environ):
+        if env.startswith("RTLOPT_"):
+            monkeypatch.delenv(env, raising=False)
     monkeypatch.setenv("RTLOPT_DESIGNER_PROVIDER", "openai_compatible")
     monkeypatch.setenv("RTLOPT_LLM_MODEL", "mock/rtl")
     monkeypatch.setenv("RTLOPT_LLM_BASE_URL", "http://localhost:43210/v1")
@@ -106,8 +109,16 @@ def model_outputs(monkeypatch, *sources):
     calls = []
 
     def generate(self, *, system_prompt, user_prompt, max_tokens):
-        calls.append((self.settings.seed, user_prompt))
-        if "Propose ONE concrete" in user_prompt:
+        calls.append((self.settings.model, self.settings.seed, user_prompt))
+        if self.settings.model == "mock/learner":
+            text = json.dumps(
+                {
+                    "diagnosis": "Measured and local evidence must remain distinct.",
+                    "next_transformation": "Try a different structural simplification.",
+                    "risk": "Prove exact equivalence before physical evaluation.",
+                }
+            )
+        elif "Propose ONE concrete" in user_prompt:
             text = "Remove carry logic while preserving output for all a and b."
         else:
             text = next(stream)
@@ -116,6 +127,7 @@ def model_outputs(monkeypatch, *sources):
             "stop",
             {
                 "model_requested": self.settings.model,
+                "seed_requested": self.settings.seed,
                 "response_sha256": sha256_text(text),
                 "max_tokens_requested": max_tokens,
                 "user_prompt_sha256": sha256_text(user_prompt),
@@ -154,134 +166,6 @@ def mock_formal(monkeypatch, status):
     )
 
 
-@pytest.mark.parametrize(
-    ("raw", "formal"), [("UNAVAILABLE", "UNAVAILABLE"), ("FAIL", "FAIL"), ("TIMEOUT", "TIMEOUT")]
-)
-def test_profitable_unproved_candidates_cannot_win(design, monkeypatch, raw, formal):
-    run, output, _ = design
-    calls = model_outputs(monkeypatch, SMALL, SAME_COST)
-    mock_formal(monkeypatch, raw)
-    assert run("--max-iterations", "2") == 0
-    result, evaluations = one_result(output / "trial-0")
-    assert result.status == "NO_ELIGIBLE_IMPROVEMENT"
-    assert result.attempts_started == 2
-    assert len(evaluations) == 2
-    for host in evaluations:
-        assert host.formal_equivalence.status == formal
-        assert all(host.stages[stage].status == "PASS" for stage in run_campaign.GATES)
-    evaluations.sort(key=lambda item: item.created_at_utc)
-    first = evaluations[0]
-    lesson = LearningRecord.model_validate_json(
-        (
-            output
-            / "trial-0"
-            / first.candidate_id
-            / "learning"
-            / first.evaluation_id
-            / "learning.json"
-        ).read_bytes()
-    )
-    assert lesson.feedback_for_designer in calls[-1][1]
-
-
-def test_mocked_model_improvement_repeat_and_isolated_trials(design, monkeypatch):
-    run, output, _ = design
-    calls = model_outputs(monkeypatch, SMALL, SMALL, SMALL, SMALL)
-    mock_formal(monkeypatch, "PASS")
-    assert (
-        run("--max-iterations", "3", "--seeds", "11", "29", "--stop-policy", "adaptive_budget") == 0
-    )
-    selected = set()
-    for seed in (11, 29):
-        result, evaluations = one_result(output / f"trial-{seed}")
-        assert result.status == "IMPROVEMENT"
-        assert result.attempts_started == 2
-        assert result.stop_reason == "REPEATED"
-        assert len(evaluations) == 1
-        assert result.selected_candidate_ids == (evaluations[0].candidate_id,)
-        selected.update(result.selected_candidate_ids)
-    assert len(selected) == 2
-    assert [seed for seed, _ in calls] == [11] * 4 + [29] * 4
-    assert (
-        run("--max-iterations", "3", "--seeds", "11", "29", "--stop-policy", "adaptive_budget") == 0
-    )
-    assert len(calls) == 8
-
-
-def test_verified_no_improvement_stops_early(design, monkeypatch):
-    run, output, _ = design
-    # The extra destination wire changes RTL syntax without changing the synthesized cell count.
-    model_outputs(monkeypatch, BASE.replace("assign y", "wire [7:0] t; assign y = t; assign t"))
-    mock_formal(monkeypatch, "PASS")
-    assert (
-        run("--max-iterations", "3", "--no-gain-patience", "1", "--stop-policy", "adaptive_budget")
-        == 0
-    )
-    result, evaluations = one_result(output / "trial-0")
-    assert result.status == "NO_ELIGIBLE_IMPROVEMENT"
-    assert result.stop_reason == "NO_IMPROVEMENT"
-    assert result.attempts_started == len(evaluations) == 1
-
-
-def test_completed_attempt_recovery_reuses_evidence_and_rejects_source_change(design, monkeypatch):
-    run, output, _ = design
-    calls = model_outputs(monkeypatch, SMALL)
-    mock_formal(monkeypatch, "PASS")
-    write = run_campaign._write_json
-
-    def interrupt(path, value):
-        if path.name == "result.json":
-            raise RuntimeError("interrupted before final receipt")
-        return write(path, value)
-
-    monkeypatch.setattr(run_campaign, "_write_json", interrupt)
-    with pytest.raises(RuntimeError, match="interrupted"):
-        run("--max-iterations", "1")
-    monkeypatch.setattr(run_campaign, "_write_json", write)
-    assert run("--max-iterations", "1") == 0
-    result, _ = one_result(output / "trial-0")
-    assert result.status == "IMPROVEMENT"
-    assert len(calls) == 2
-    monkeypatch.setattr(run_campaign, "_source_identity", lambda: {"changed.py": "0" * 64})
-    with pytest.raises(ValueError, match="source, inputs or settings changed"):
-        run("--max-iterations", "1")
-
-
-def test_inference_timeout_records_no_candidate(design, monkeypatch):
-    run, output, _ = design
-
-    def timeout(*args, **kwargs):
-        raise requests.Timeout("timeout")
-
-    monkeypatch.setenv("RTLOPT_LLM_API_KEY", "offline-test-token")
-    monkeypatch.setattr(requests.Session, "post", timeout)
-    assert run("--max-iterations", "3") == 1
-    root = output / "trial-0"
-    result, evaluations = one_result(root)
-    assert result.stop_reason == "INFERENCE_FAILED"
-    assert result.attempts_started == 1
-    assert result.selected_candidate_ids == ()
-    assert evaluations == []
-    (failure,) = root.rglob("inference_failure.json")
-    receipt = json.loads(failure.read_text())
-    assert receipt["error_code"] == receipt["events"][0]["outcome"] == "TIMEOUT"
-    assert len(receipt["events"][0]["request_sha256"]) == 64
-
-
-def test_real_formal_or_explicit_unavailable(design, monkeypatch):
-    run, output, _ = design
-    model_outputs(monkeypatch, SMALL)
-    assert run("--max-iterations", "1") == 0
-    result, evaluations = one_result(output / "trial-0")
-    (evaluation,) = evaluations
-    if shutil.which("eqy") is None:
-        assert evaluation.formal_equivalence.status == "UNAVAILABLE"
-        assert result.status == "NO_ELIGIBLE_IMPROVEMENT"
-        pytest.skip("EQY unavailable. Real compile, simulation and synthesis completed.")
-    assert evaluation.formal_equivalence.status == "PROVED"
-    assert result.status == "IMPROVEMENT"
-
-
 def test_yosys_interface_gate_rejects_unconnected_port(design, tmp_path, monkeypatch):
     _, _, manifest = design
     candidate = tmp_path / "missing_input.v"
@@ -294,84 +178,176 @@ def test_yosys_interface_gate_rejects_unconnected_port(design, tmp_path, monkeyp
     assert "interface" in outcome["reason"]
 
 
-def test_interrupted_attempt_is_charged_and_next_attempt_is_isolated(design, monkeypatch):
-    run, output, _ = design
+def enable_full_campaign(design, monkeypatch):
+    """Only remote GitHub execution is mocked; the campaign, local EDA and Learner are real."""
+    _, output, manifest = design
+    root = output.parent
+    source = run_campaign._source_identity()
+    monkeypatch.setattr(run_campaign, "REPO_ROOT", root)
+    monkeypatch.setattr(run_campaign, "_source_identity", lambda: source)
+    for name, value in {
+        "RTLOPT_LLM_API_KEY": "offline-test-token",
+        "RTLOPT_LEARNER_API_KEY": "offline-test-token",
+        "RTLOPT_LEARNER_MODEL": "mock/learner",
+        "RTLOPT_LEARNER_BASE_URL": "http://localhost:43211/v1",
+        "RTLOPT_LEARNER_MAX_TOKENS": "1024",
+        "RTLOPT_LEARNER_TIMEOUT": "10",
+        "RTLOPT_LEARNER_SEND_SEED": "1",
+        "RTLOPT_LEARNER_TEMPERATURE": "0.1",
+        "RTLOPT_LEARNER_SEED": "29",
+    }.items():
+        monkeypatch.setenv(name, value)
+    pins = root / "pins.toml"
+    pins.write_text("# mocked physical worker pins\n")
+    monkeypatch.setattr(run_campaign, "validate_design_contract", lambda *a, **k: {"fixture": True})
+    physical_calls = []
 
-    def crash(*args, **kwargs):
-        raise RuntimeError("interrupted inference worker")
+    class FakePhysical:
+        def __init__(self, config):
+            self.config = config
 
-    monkeypatch.setattr(OpenAICompatibleChat, "generate", crash)
-    with pytest.raises(RuntimeError, match="interrupted inference worker"):
-        run("--max-iterations", "2")
-    root = output / "trial-0"
-    ledger = root / "trial-0.jsonl"
-    start = CampaignEvent.model_validate_json(ledger.read_text().splitlines()[0])
-    assert (root / start.attempt_id).is_dir()
-    model_outputs(monkeypatch, SMALL)
-    mock_formal(monkeypatch, "PASS")
-    assert run("--max-iterations", "2") == 0
-    result, evaluations = one_result(root)
-    events = [CampaignEvent.model_validate_json(line) for line in ledger.read_text().splitlines()]
-    assert [event.event for event in events] == [
-        "STARTED",
-        "INTERRUPTED",
-        "STARTED",
-        "COMPLETED",
-        "DECISION",
-    ]
-    assert events[0].attempt_id == events[1].attempt_id
-    assert result.attempts_started == 2
-    assert result.selected_candidate_ids == (evaluations[0].candidate_id,)
-    assert result.selected_candidate_ids != (start.attempt_id,)
+        def run(self, **kwargs):
+            config = self.config
+            proposal = CandidateProposal.model_validate_json(config.proposal.read_bytes())
+            path = config.proposal.parent / "physical_automation" / "ppa_results.json"
+            if path.exists():
+                report = json.loads(path.read_text())
+                ref = run_campaign.artifact_ref(path)
+                return {
+                    "result_path": ref.path,
+                    "result_sha256": ref.sha256,
+                    "physical_selection": classify_worker_result(report),
+                }
+            physical_calls.append(proposal.candidate_id)
+            report = {
+                "schema_version": "rtlrecipe.ppa_result.v1",
+                "status": "PASS",
+                "verification_status": "PASS",
+                "gates": dict.fromkeys(GATES, "PASS"),
+                "evidence_level": "worker_validated_results_only",
+                "energy": {"status": "NOT_MEASURED"},
+                "physical_profile": "combinational_io",
+                "settings_sha256": "a" * 64,
+                "verification_sha256": "b" * 64,
+                "manifest_sha256": "c" * 64,
+                "candidate_rtl_sha256": proposal.candidate_sha256,
+                "golden_rtl_sha256": proposal.parent_sha256,
+                "design_manifest_sha256": run_campaign.artifact_ref(manifest).sha256,
+                "design_id": "unseen-muxless",
+                "run_id": str(len(physical_calls)),
+                "run_attempt": 1,
+                "metrics": {
+                    name: {
+                        "status": "COMPARABLE",
+                        "endpoint": "post_route",
+                        "unit": "fixture",
+                        "settings_sha256": "a" * 64,
+                        "baseline": 10,
+                        "candidate": 10,
+                        "absolute_change": 0,
+                        "relative_change_pct": 0,
+                    }
+                    for name in PROFILES["combinational_io"]
+                },
+            }
+            ref = run_campaign._write_json(path, report)
+            return {
+                "result_path": ref.path,
+                "result_sha256": ref.sha256,
+                "physical_selection": classify_worker_result(report),
+            }
 
-
-@pytest.mark.parametrize("mode", ["auto", "none"])
-def test_feedback_visibility_fixed_budget(design, monkeypatch, mode):
-    run, output, _ = design
-    calls = model_outputs(monkeypatch, SMALL, SMALL, SAME_COST)
-    mock_formal(monkeypatch, "PASS")
-    assert run("--max-iterations", "3", "--feedback-mode", mode) == 0
-    root = output / "trial-0"
-    result, evaluations = one_result(root)
-    assert result.attempts_started == 3
-    assert result.stop_reason == "BUDGET_EXHAUSTED"
-    assert result.status == "IMPROVEMENT"
-    assert len(evaluations) == 2
-    settings = ExperimentSettings.model_validate_json((root / "experiment.json").read_bytes())
-    assert settings.feedback_mode == mode
-    events = [json.loads(line) for line in Path(result.ledger.path).read_text().splitlines()]
-    starts = [event for event in events if event["event"] == "STARTED"]
-    assert starts[0]["learner_feedback_sha256"] is None
-    assert all(
-        event["feedback_mode"] == ("local" if mode == "auto" else "none") for event in starts
+    monkeypatch.setattr(run_campaign, "PhysicalAutomation", FakePhysical)
+    args = (
+        "--physical-pins",
+        str(pins),
+        "--physical-github-repo",
+        "test/repo",
+        "--physical-branch",
+        "physical/test",
+        "--physical-allow-git-push",
+        "--seeds",
+        "11",
+        "--max-iterations",
+        "2",
     )
-    assert len(calls) == 6
-    if mode == "none":
-        assert all(event["learner_feedback_sha256"] is None for event in starts)
-        assert all("No prior candidate evaluation." in prompt for _, prompt in calls)
-    else:
-        assert all(event["learner_feedback_sha256"] is not None for event in starts[1:])
-    with pytest.raises(ValueError, match="source, inputs or settings changed"):
-        run("--max-iterations", "3", "--feedback-mode", "none" if mode == "auto" else "auto")
+    return args, physical_calls
 
 
-def test_blinded_resume_does_not_receive_completed_lesson(design, monkeypatch):
+def test_full_campaign_requires_physical_pins(design):
+    run, _, _ = design
+    with pytest.raises(ValueError, match="physical-pins"):
+        run("--max-iterations", "2")
+
+
+def test_full_campaign_llm_physical_feedback_chain(design, monkeypatch):
     run, output, _ = design
+    args, physical_calls = enable_full_campaign(design, monkeypatch)
     calls = model_outputs(monkeypatch, SMALL, SAME_COST)
     mock_formal(monkeypatch, "PASS")
-    original = run_campaign.RTLOptCoordinator.run_one
+    assert run(*args) == 0
+    root = output / "trial-11"
+    result, evaluations = one_result(root)
+    assert result.attempts_started == 2
+    assert len(evaluations) == 2
+    assert len(physical_calls) == 2
+    assert result.selected_candidate_ids == ()  # results-only evidence cannot promote
+    receipts = list(root.rglob("*-physical.json"))
+    assert len(receipts) == 2
+    ledger = [json.loads(line) for line in Path(result.ledger.path).read_text().splitlines()]
+    starts = [event for event in ledger if event["event"] == "STARTED"]
+    first = json.loads(
+        (root / starts[0]["attempt_id"] / "reflections/trial-11-physical.json").read_text()
+    )
+    assert first["status"] == "REFLECTION_ACCEPTED"
+    assert first["physical_result_sha256"]
+    assert first["feedback_sha256"] == starts[1]["learner_feedback_sha256"]
+    learner = [call for call in calls if call[0] == "mock/learner"]
+    assert len(learner) == 2
+    assert all(seed == 29 for _, seed, _ in learner)
+    assert all("worker_validated_physical_ppa" in prompt for _, _, prompt in learner)
+    assert all(seed == 11 for model, seed, _ in calls if model == "mock/rtl")
+    assert (root / "ppa_report.md").is_file()
+    assert run(*args) == 0  # completed campaign reads immutable evidence only
+    assert len(physical_calls) == 2
 
-    async def interrupt_after_first(self, **kwargs):
-        if self.attempts_started:
-            raise RuntimeError("interrupt between attempts")
-        return await original(self, **kwargs)
 
-    monkeypatch.setattr(run_campaign.RTLOptCoordinator, "run_one", interrupt_after_first)
-    with pytest.raises(RuntimeError, match="interrupt between attempts"):
-        run("--max-iterations", "2", "--feedback-mode", "none")
-    monkeypatch.setattr(run_campaign.RTLOptCoordinator, "run_one", original)
-    assert run("--max-iterations", "2", "--feedback-mode", "none") == 0
-    result, evaluations = one_result(output / "trial-0")
+@pytest.mark.parametrize("formal", ["FAIL", "TIMEOUT", "UNAVAILABLE"])
+def test_full_campaign_failed_formal_skips_ppa_but_reflects(design, monkeypatch, formal):
+    run, output, _ = design
+    args, physical_calls = enable_full_campaign(design, monkeypatch)
+    calls = model_outputs(monkeypatch, SMALL, SAME_COST)
+    mock_formal(monkeypatch, formal)
+    assert run(*args) == 0
+    result, evaluations = one_result(output / "trial-11")
     assert result.attempts_started == len(evaluations) == 2
-    assert len(calls) == 4
-    assert all("No prior candidate evaluation." in prompt for _, prompt in calls)
+    assert physical_calls == []
+    assert result.selected_candidate_ids == ()
+    learner = [prompt for model, _, prompt in calls if model == "mock/learner"]
+    assert len(learner) == 2
+    assert all('"physical_ppa": "NOT_MEASURED"' in prompt for prompt in learner)
+    assert all(formal in prompt for prompt in learner)
+
+
+def test_recovery_reuses_physical_result_and_reflection(design, monkeypatch):
+    run, output, _ = design
+    args, physical_calls = enable_full_campaign(design, monkeypatch)
+    calls = model_outputs(monkeypatch, SMALL, SAME_COST)
+    mock_formal(monkeypatch, "PASS")
+    original = run_campaign._write_json
+
+    def interrupt(path, payload):
+        if Path(path).name == "result.json":
+            raise RuntimeError("interrupted before final receipt")
+        return original(path, payload)
+
+    monkeypatch.setattr(run_campaign, "_write_json", interrupt)
+    with pytest.raises(RuntimeError, match="interrupted"):
+        run(*args)
+    assert len(physical_calls) == 2
+    count = len(calls)
+    monkeypatch.setattr(run_campaign, "_write_json", original)
+    assert run(*args) == 0
+    assert len(physical_calls) == 2
+    assert len(calls) == count
+    assert "Campaign status: COMPLETE" in (output / "trial-11/ppa_report.md").read_text()

@@ -136,9 +136,7 @@ def emit(comparison, verification):
                 result,
                 {"run_id": os.environ["GITHUB_RUN_ID"], "repo_commit": os.environ["GITHUB_SHA"]},
             )
-        print(MARKER + json.dumps(result, separators=(",", ":"), allow_nan=False))
-    with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
-        stream.write(markdown(result))
+    print(MARKER + json.dumps(result, separators=(",", ":"), allow_nan=False))
 
 
 def parse_log(log):

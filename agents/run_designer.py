@@ -62,7 +62,7 @@ def load_designer_kwargs() -> dict:
         "model": model,
         "max_model_len": settings["max_model_len"],
         "gpu_memory_utilization": settings["gpu_memory_utilization"],
-        "temperature": generation["temperature"],
+        "temperature": float(os.environ.get("RTLOPT_LLM_TEMPERATURE", generation["temperature"])),
         "max_tokens": global_max_tokens,
         "hypothesis_max_tokens": _token_budget(
             "RTLOPT_LLM_HYPOTHESIS_MAX_TOKENS", global_max_tokens

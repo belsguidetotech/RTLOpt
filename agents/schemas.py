@@ -503,6 +503,7 @@ class CampaignEvent(BaseModel):
         "INTERRUPTED",
         "INFERENCE_FAILED",
         "PHYSICAL_EVALUATION_ATTACHED",
+        "REFLECTED",
         "DECISION",
     ]
     campaign_id: EvaluationID
