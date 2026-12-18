@@ -1,0 +1,11 @@
+[design]
+id = "elastic_exec16"
+source = "RTLRecipe original research fixture"
+source_kind = "proprietary"
+top_module = "elastic_exec16"
+revision = "fixture-v1"
+
+[files]
+rtl = ["golden.v"]
+testbenches = ["oracle.v"]
+specification = "spec.md"

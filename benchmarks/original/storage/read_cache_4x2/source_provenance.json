@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "D18",
+  "design_id": "read_cache_4x2",
+  "category": "storage",
+  "hierarchy_level": "L3",
+  "source_kind": "newly_authored_fixture",
+  "fixture_revision": "fixture-v1",
+  "authoring": "AI-assisted original development fixture; maintainer review pending",
+  "split": "development",
+  "release_review": "PENDING",
+  "qualification": "PENDING_EDA",
+  "files_sha256": {
+    "golden.v": "d8208169e25acd1c9949bade3ac3089064d2b6eec413df054ec27f26cf31e036",
+    "oracle.v": "5dc50c345c66487f5c56047dbfb00b4704529e397d4ee2fee2378e099c07e4fb",
+    "spec.md": "798b43cc0b5333a712aa5ca4cc09da437a06a721484b5f30e272f4d3f7fb6408",
+    "design.toml": "5a043bdfe96935c1bcc5ec8402576729d854852fbfbc1c7f02b8bd3a62468bb5"
+  }
+}

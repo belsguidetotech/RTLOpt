@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "D15",
+  "design_id": "elastic_exec16",
+  "category": "computation",
+  "hierarchy_level": "L3",
+  "source_kind": "newly_authored_fixture",
+  "fixture_revision": "fixture-v1",
+  "authoring": "AI-assisted original development fixture; maintainer review pending",
+  "split": "development",
+  "release_review": "PENDING",
+  "qualification": "PENDING_EDA",
+  "files_sha256": {
+    "golden.v": "eb8253ce9f8cac79c42751980ac8925700e853cdd99c57badb3de0c18b233f87",
+    "oracle.v": "a30ea0b348bbb3a4c21179b3e96fb11a15376bb4045a5f3f5ae65908b06ecbfa",
+    "spec.md": "52a3278118854f0e55ca320e53c9f1a736f03350a9e443f22aaad88d41c65a66",
+    "design.toml": "9acf406a47700f96a0e3601a5a0ef995f9b6b19e375e45a71be5d58a5ea37073"
+  }
+}

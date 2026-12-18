@@ -1,0 +1,10 @@
+[design]
+id = "rtlopt_register"
+source = "RTL-OPT"
+source_kind = "open_source"
+top_module = "register"
+revision = "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20"
+[files]
+rtl = ["register.v"]
+specification = "spec.md"
+testbenches = ["oracle.v"]

@@ -1,0 +1,10 @@
+[design]
+id = "rtlopt_mux_large_ref"
+source = "RTL-OPT"
+source_kind = "open_source"
+top_module = "mux_large_ref"
+revision = "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20"
+[files]
+rtl = ["mux_large_ref.v"]
+specification = "spec.md"
+testbenches = ["oracle.v"]

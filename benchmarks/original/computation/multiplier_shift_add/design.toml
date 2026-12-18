@@ -1,0 +1,11 @@
+[design]
+id = "multiplier_shift_add"
+source = "RTLRecipe original research fixture"
+source_kind = "proprietary"
+top_module = "multiplier_shift_add"
+revision = "fixture-v1"
+
+[files]
+rtl = ["golden.v"]
+testbenches = ["oracle.v"]
+specification = "spec.md"

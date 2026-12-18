@@ -1,0 +1,25 @@
+{
+  "design_id": "EXT-OT-FLOP",
+  "slot": "STO-L1",
+  "upstream_repository": "https://github.com/lowRISC/opentitan.git",
+  "upstream_revision": "bb9081bffe51b80175f9fdcba65550a7176120b4",
+  "license": "Apache-2.0",
+  "golden_rtl_modified": false,
+  "upstream_files": {
+    "prim_flop.sv": {
+      "path": "hw/ip/prim_generic/rtl/prim_flop.sv",
+      "sha256": "fb37474bc9fd82e648f7fda5f935d83f0f9269fe9193e82a8d47e458151460a8"
+    },
+    "LICENSE": {
+      "path": "LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    }
+  },
+  "local_evaluation_materials": {
+    "oracle.sv": "928ec4f413ecd29184b5b4dd6351071496fb87585eb88bda24ed07848f924bde",
+    "spec.md": "ef326222b3cbb76c51940b822b5aa45ea834d1ecd096cbca3eec0388aea381d3",
+    "design.toml": "09f3483160ae0182c82767dd24b460187d46f7c4ac9b79ea3c68b54fde8c5f05"
+  },
+  "oracle_review": "PENDING_INDEPENDENT_REVIEW",
+  "admission_status": "PENDING_QUALIFICATION"
+}

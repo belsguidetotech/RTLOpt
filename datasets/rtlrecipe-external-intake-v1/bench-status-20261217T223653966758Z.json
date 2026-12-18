@@ -1,0 +1,1076 @@
+{
+  "schema_version": "rtlrecipe.bench.status.v1",
+  "status": "PROVISIONAL_NOT_RELEASE_ADMISSION",
+  "counts": {
+    "compilation": 14,
+    "functional": 14,
+    "synthesis": 14
+  },
+  "logical_baselines": 14,
+  "primary": [
+    {
+      "slot": "COM-L1",
+      "design": "EXT-RTLOPT-adder_select",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+      "catalog_entry": {
+        "id": "EXT-RTLOPT-adder_select",
+        "slot": "COM-L1",
+        "role": "primary",
+        "backend": "rtlbaseline",
+        "manifest": {
+          "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/adder_select/design.toml",
+          "sha256": "307d540da0bfbeb99fd0e6f3614b6b2ffbe688b45b360d123a37190d4b68401a"
+        },
+        "inputs": [
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/adder_select/design.toml",
+            "sha256": "307d540da0bfbeb99fd0e6f3614b6b2ffbe688b45b360d123a37190d4b68401a"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/adder_select/adder_select.v",
+            "sha256": "d23a66177b24fa62ad29a0a120c5cae83ff97bec61fb3ab73f17ada8883e54e0"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/adder_select/oracle.v",
+            "sha256": "5a3c407bf3f37c75d6123499ed9180326932c66d16cda6c6cbf21475a2ec4798"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/adder_select/spec.md",
+            "sha256": "e4e60238f97355d77278811593d6fd8ed2f4f69a7201e3929f18d81a2d0d473c"
+          }
+        ],
+        "testbench_top": "adder_select_tb",
+        "success_marker": "RTLRECIPE_ADDER_SELECT_PASS",
+        "source_evidence": {
+          "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/adder_select/source_provenance.json",
+          "sha256": "93cc34ee95db0cf06e42112a0ce21171617b5f55e3e47423d7193c8f49c6d5c7"
+        },
+        "logical_baseline": {
+          "receipt": {
+            "path": "RTLOpt-dataset-expansion/experiments/external-qualification/batch01-20261217T210503Z/EXT-RTLOPT-adder_select/non_ref/baseline_report.json",
+            "sha256": "f5d0f57133804aea4b3344f5290022f6be6739affa3317acc80e8851d3a4027b"
+          },
+          "generic_cells": 381
+        },
+        "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+        "physical_track": "NOT_ESTABLISHED_BY_THIS_CATALOG",
+        "reference": {
+          "manifest": {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/adder_select/reference/design.toml",
+            "sha256": "d6d96dab3373789141dbc91ce8e782523b57fe5b9722ac709e9ad74465ec788e"
+          },
+          "inputs": [
+            {
+              "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/adder_select/reference/design.toml",
+              "sha256": "d6d96dab3373789141dbc91ce8e782523b57fe5b9722ac709e9ad74465ec788e"
+            },
+            {
+              "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/adder_select/reference/adder_select_ref.v",
+              "sha256": "d4946a1ac77bfaed378e2bb030b142210e8166f3f5809a183d4b490c4ea43e66"
+            },
+            {
+              "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/adder_select/reference/oracle.v",
+              "sha256": "956f248cf03e5d68fd7f275c73ea18630cf8bbb90646efa387673f973e02e1a8"
+            },
+            {
+              "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/adder_select/reference/spec.md",
+              "sha256": "e4e60238f97355d77278811593d6fd8ed2f4f69a7201e3929f18d81a2d0d473c"
+            }
+          ],
+          "source_evidence": {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/adder_select/reference/source_provenance.json",
+            "sha256": "357d121e4749f096909a6b39fa2329c9c8d3d5cdfc1c4c36119014a08fc4cf6e"
+          },
+          "logical_baseline": {
+            "receipt": {
+              "path": "RTLOpt-dataset-expansion/experiments/external-qualification/batch01-20261217T210503Z/EXT-RTLOPT-adder_select/reference/baseline_report.json",
+              "sha256": "d4b262dc1e0e324eea7eed0cbe5318152259569353f59336da07b05da5690738"
+            },
+            "generic_cells": 240
+          }
+        }
+      }
+    },
+    {
+      "slot": "COM-L2",
+      "design": "D01",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+      "catalog_entry": {
+        "id": "D01",
+        "slot": "COM-L2",
+        "role": "primary",
+        "backend": "rtlbaseline",
+        "manifest": {
+          "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/alu_64bit/design.toml",
+          "sha256": "b9ab1bac2557a5f05342ca630802cb2826614b1677eb3b74cb2988c7083669fb"
+        },
+        "inputs": [
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/alu_64bit/design.toml",
+            "sha256": "b9ab1bac2557a5f05342ca630802cb2826614b1677eb3b74cb2988c7083669fb"
+          },
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/alu_64bit/alu_64bit.v",
+            "sha256": "ebeb308e82a39e2c12b45a87466638240f0a079f1d0e3ee2bf38c55e687a09f6"
+          },
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/alu_64bit/alu_64bit_tb.v",
+            "sha256": "0979078427383554a44b4edc4d066f437eaf2b026a9398811c19885fb603e94f"
+          },
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/alu_64bit/spec.md",
+            "sha256": "c97a2c69126e52865b3f94cf37b81e106bfeb960727b1b21d53f5e854448cc4a"
+          }
+        ],
+        "testbench_top": "rtlopt_alu64_tb",
+        "success_marker": "RTLRECIPE_ALU64_PASS",
+        "source_evidence": {
+          "catalog": {
+            "path": "RTLOpt-dataset/datasets/rtlrecipe-external-v1/catalog.json",
+            "sha256": "30c70c9c8b06b59ece0718fb4c6c0bc2f11facf4c1347e81760440f14c51af0f"
+          },
+          "repo": "RTL-OPT",
+          "revision": "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20",
+          "path": "benchmark/alu_64bit/alu_64bit.v"
+        },
+        "logical_baseline": {
+          "receipt": {
+            "path": "RTLOpt-dataset/experiments/dataset-qualification/20261217T194157Z/D01/baseline_report.json",
+            "sha256": "1cd302e8d8d88c6b1746acd30d80a313bf93dd758c91bfd0f6278e20527d50a8"
+          },
+          "generic_cells": 1606
+        },
+        "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+        "physical_track": "NOT_ESTABLISHED_BY_THIS_CATALOG"
+      }
+    },
+    {
+      "slot": "COM-L3",
+      "design": "Ibex execution block",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_INDEPENDENT_REVIEW",
+      "receipt": "experiments/benchmark-qualification/ibex-20261217T221913Z/COM-L3/receipt.json",
+      "receipt_sha256": "0f6635c81d6fd96353d594eaf420b5cab7b31cc39cb59473f8ff5947ab82c7a9",
+      "task": "experiments/benchmark-qualification/ibex-20261217T221913Z/COM-L3/task.json",
+      "task_sha256": "6c9d5c64c45f27cc976fb3458eb6a72b615bd400439eb417b01343e3816fd50d",
+      "attempts": [
+        {
+          "slot": "COM-L3",
+          "compilation": "NOT_ESTABLISHED",
+          "functional": "NOT_ESTABLISHED",
+          "synthesis": "NOT_RUN",
+          "status": "NOT_QUALIFIED",
+          "receipt": "experiments/benchmark-qualification/ibex-20261217T221542Z/COM-L3/receipt.json",
+          "receipt_sha256": "0b06dde3947171eeaca586a8d6f1222e9f8e134929fff0a90e0bf0bc971e94ba",
+          "task": "experiments/benchmark-qualification/ibex-20261217T221542Z/COM-L3/task.json",
+          "task_sha256": "700c16782fc917c8a7d2c7bec11f21fab9b081eced7c1f020c18d4358de18c05",
+          "admission": "PENDING_INDEPENDENT_REVIEW"
+        },
+        {
+          "slot": "COM-L3",
+          "compilation": "PASS",
+          "functional": "PASS",
+          "synthesis": "PASS",
+          "status": "LOGICAL_BASELINE_PASS",
+          "receipt": "experiments/benchmark-qualification/ibex-20261217T221913Z/COM-L3/receipt.json",
+          "receipt_sha256": "0f6635c81d6fd96353d594eaf420b5cab7b31cc39cb59473f8ff5947ab82c7a9",
+          "task": "experiments/benchmark-qualification/ibex-20261217T221913Z/COM-L3/task.json",
+          "task_sha256": "6c9d5c64c45f27cc976fb3458eb6a72b615bd400439eb417b01343e3816fd50d",
+          "admission": "PENDING_INDEPENDENT_REVIEW"
+        }
+      ]
+    },
+    {
+      "slot": "COM-L4",
+      "design": "Gemmini",
+      "compilation": "NOT_ESTABLISHED",
+      "functional": "NOT_ESTABLISHED",
+      "synthesis": "NOT_RUN",
+      "status": "SOURCE_ACQUIRED_QUALIFICATION_PENDING",
+      "admission": "PENDING"
+    },
+    {
+      "slot": "COM-L5",
+      "design": "Chipyard accelerator SoC",
+      "compilation": "NOT_ESTABLISHED",
+      "functional": "NOT_ESTABLISHED",
+      "synthesis": "NOT_RUN",
+      "status": "SOURCE_ACQUIRED_QUALIFICATION_PENDING",
+      "admission": "PENDING"
+    },
+    {
+      "slot": "STO-L1",
+      "design": "EXT-OT-FLOP",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+      "catalog_entry": {
+        "id": "EXT-OT-FLOP",
+        "slot": "STO-L1",
+        "role": "primary",
+        "backend": "rtlbaseline",
+        "manifest": {
+          "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/prim_flop/design.toml",
+          "sha256": "09f3483160ae0182c82767dd24b460187d46f7c4ac9b79ea3c68b54fde8c5f05"
+        },
+        "inputs": [
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/prim_flop/design.toml",
+            "sha256": "09f3483160ae0182c82767dd24b460187d46f7c4ac9b79ea3c68b54fde8c5f05"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/prim_flop/prim_flop.sv",
+            "sha256": "fb37474bc9fd82e648f7fda5f935d83f0f9269fe9193e82a8d47e458151460a8"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/prim_flop/oracle.sv",
+            "sha256": "928ec4f413ecd29184b5b4dd6351071496fb87585eb88bda24ed07848f924bde"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/prim_flop/spec.md",
+            "sha256": "ef326222b3cbb76c51940b822b5aa45ea834d1ecd096cbca3eec0388aea381d3"
+          }
+        ],
+        "testbench_top": "prim_flop_tb",
+        "success_marker": "RTLRECIPE_OPENTITAN_FLOP_PASS",
+        "source_evidence": {
+          "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/prim_flop/source_provenance.json",
+          "sha256": "434128cab209706f5c5088019560fb7a01decfee7a3609e2c71e1d4e6a5e2a1d"
+        },
+        "logical_baseline": {
+          "receipt": {
+            "path": "RTLOpt-dataset-expansion/experiments/external-qualification/EXT-OT-FLOP-v1/baseline_report.json",
+            "sha256": "e036489d9dc68e87e93d34ce7657bd1e9cd1efa4ee2c4409246bada09c88baef"
+          },
+          "generic_cells": 1
+        },
+        "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+        "physical_track": "NOT_ESTABLISHED_BY_THIS_CATALOG",
+        "additional_inputs": [
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/prim_flop/prim_flop.sv",
+            "sha256": "fb37474bc9fd82e648f7fda5f935d83f0f9269fe9193e82a8d47e458151460a8"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/prim_flop/LICENSE",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ]
+      }
+    },
+    {
+      "slot": "STO-L2",
+      "design": "EXT-RTLOPT-register",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+      "catalog_entry": {
+        "id": "EXT-RTLOPT-register",
+        "slot": "STO-L2",
+        "role": "primary",
+        "backend": "rtlbaseline",
+        "manifest": {
+          "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/register/design.toml",
+          "sha256": "ca9f9f094869cb0d8b6173d402b196522c88f3fa96fed2dee3add157c93505e2"
+        },
+        "inputs": [
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/register/design.toml",
+            "sha256": "ca9f9f094869cb0d8b6173d402b196522c88f3fa96fed2dee3add157c93505e2"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/register/register.v",
+            "sha256": "346024f16951831951c29b9070636de8e3ee3991a68eeceee9bcf04217d2358e"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/register/oracle.v",
+            "sha256": "8d117af47e2c1c7ceb897384a90178a901f87eaab0bee6528917edae0904ff23"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/register/spec.md",
+            "sha256": "4fa47532f7327e72bdd718bfc341014afefdfe72e6957c7301cdce5b3dfea103"
+          }
+        ],
+        "testbench_top": "register_tb",
+        "success_marker": "RTLRECIPE_REGISTER_PASS",
+        "source_evidence": {
+          "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/register/source_provenance.json",
+          "sha256": "f01404a17f8c0ea3e180bbddeb0486c981d0d6c38104b57cb2153f08148aa69e"
+        },
+        "logical_baseline": {
+          "receipt": {
+            "path": "RTLOpt-dataset-expansion/experiments/external-qualification/batch01-20261217T210503Z/EXT-RTLOPT-register/non_ref/baseline_report.json",
+            "sha256": "3afd8658146e8b9589c72fd2fa4301cc2a2168c28c38133e11b888bdc7f2b364"
+          },
+          "generic_cells": 5418
+        },
+        "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+        "physical_track": "NOT_ESTABLISHED_BY_THIS_CATALOG",
+        "reference": {
+          "manifest": {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/register/reference/design.toml",
+            "sha256": "c19e955c65e6f88e2474cf915371af0b727901b74f2d7e9126727d221e050721"
+          },
+          "inputs": [
+            {
+              "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/register/reference/design.toml",
+              "sha256": "c19e955c65e6f88e2474cf915371af0b727901b74f2d7e9126727d221e050721"
+            },
+            {
+              "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/register/reference/register_ref.v",
+              "sha256": "82a9e92699e9a18345fd49551a76825107d92607d3099562761a7128db42e384"
+            },
+            {
+              "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/register/reference/oracle.v",
+              "sha256": "cb7c15fbdf54355486813f05daf8f6616cc984519e96bf4a1644bc99239b5b72"
+            },
+            {
+              "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/register/reference/spec.md",
+              "sha256": "4fa47532f7327e72bdd718bfc341014afefdfe72e6957c7301cdce5b3dfea103"
+            }
+          ],
+          "source_evidence": {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/register/reference/source_provenance.json",
+            "sha256": "112e8ad5dc6c36e2e7c52e721ca2263e7778f5f3cd8eaf6835bfc8dceadea2a4"
+          },
+          "logical_baseline": {
+            "receipt": {
+              "path": "RTLOpt-dataset-expansion/experiments/external-qualification/batch01-20261217T210503Z/EXT-RTLOPT-register/reference/baseline_report.json",
+              "sha256": "9e6168cce78bf4809679b452eb54f072826d1ec6052312ace7253b3d1f70aff8"
+            },
+            "generic_cells": 5417
+          }
+        }
+      }
+    },
+    {
+      "slot": "STO-L3",
+      "design": "Ibex instruction cache",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_INDEPENDENT_REVIEW",
+      "receipt": "experiments/benchmark-qualification/ibex-20261217T221913Z/STO-L3/receipt.json",
+      "receipt_sha256": "7ce5ffb555da37c67fbc2acd28fc1c265b880fc1d24ccda854ff6c158fbc69d5",
+      "task": "experiments/benchmark-qualification/ibex-20261217T221913Z/STO-L3/task.json",
+      "task_sha256": "3a1aed49e90e9d5ebb95a749209af2a7ec3dc1859d095f3f30e6a220201a9427",
+      "attempts": [
+        {
+          "slot": "STO-L3",
+          "compilation": "NOT_ESTABLISHED",
+          "functional": "NOT_ESTABLISHED",
+          "synthesis": "NOT_RUN",
+          "status": "NOT_QUALIFIED",
+          "receipt": "experiments/benchmark-qualification/ibex-20261217T221542Z/STO-L3/receipt.json",
+          "receipt_sha256": "61129ef86b95d2dfa87dd8ae6a3bd90c53460bc1af81e96330b7f3049eddd023",
+          "task": "experiments/benchmark-qualification/ibex-20261217T221542Z/STO-L3/task.json",
+          "task_sha256": "4c239935df86626ee5bf350e7821e937417ee918a296dd1b1a44d3d0bc5f8861",
+          "admission": "PENDING_INDEPENDENT_REVIEW"
+        },
+        {
+          "slot": "STO-L3",
+          "compilation": "PASS",
+          "functional": "PASS",
+          "synthesis": "PASS",
+          "status": "LOGICAL_BASELINE_PASS",
+          "receipt": "experiments/benchmark-qualification/ibex-20261217T221913Z/STO-L3/receipt.json",
+          "receipt_sha256": "7ce5ffb555da37c67fbc2acd28fc1c265b880fc1d24ccda854ff6c158fbc69d5",
+          "task": "experiments/benchmark-qualification/ibex-20261217T221913Z/STO-L3/task.json",
+          "task_sha256": "3a1aed49e90e9d5ebb95a749209af2a7ec3dc1859d095f3f30e6a220201a9427",
+          "admission": "PENDING_INDEPENDENT_REVIEW"
+        }
+      ]
+    },
+    {
+      "slot": "STO-L4",
+      "design": "DDR4 controller",
+      "compilation": "NOT_ESTABLISHED",
+      "functional": "NOT_ESTABLISHED",
+      "synthesis": "NOT_RUN",
+      "status": "SOURCE_ACQUIRED_QUALIFICATION_PENDING",
+      "admission": "PENDING"
+    },
+    {
+      "slot": "STO-L5",
+      "design": "LiteDRAM",
+      "compilation": "NOT_ESTABLISHED",
+      "functional": "NOT_ESTABLISHED",
+      "synthesis": "NOT_RUN",
+      "status": "NOT_QUALIFIED",
+      "admission": "PENDING_INDEPENDENT_REVIEW",
+      "receipt": "experiments/benchmark-qualification/next-20261217T223221087889Z/STO-L5/receipt.json",
+      "receipt_sha256": "905cffd3ed93b1fb95413311442bf267f0a16f81cfd229bd33488470d0b02015",
+      "task": "experiments/benchmark-qualification/next-20261217T223221087889Z/STO-L5/task.json",
+      "task_sha256": "4aada0c1a32a087f90ad21186c981ecf84b13fd04a8b2c54fb112af583aa2325",
+      "attempts": [
+        {
+          "slot": "STO-L5",
+          "compilation": "NOT_ESTABLISHED",
+          "functional": "NOT_ESTABLISHED",
+          "synthesis": "NOT_RUN",
+          "status": "NOT_QUALIFIED",
+          "receipt": "experiments/benchmark-qualification/next-20261217T223221087889Z/STO-L5/receipt.json",
+          "receipt_sha256": "905cffd3ed93b1fb95413311442bf267f0a16f81cfd229bd33488470d0b02015",
+          "task": "experiments/benchmark-qualification/next-20261217T223221087889Z/STO-L5/task.json",
+          "task_sha256": "4aada0c1a32a087f90ad21186c981ecf84b13fd04a8b2c54fb112af583aa2325",
+          "admission": "PENDING_INDEPENDENT_REVIEW"
+        }
+      ]
+    },
+    {
+      "slot": "NET-L1",
+      "design": "EXT-RTLOPT-mux_large",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+      "catalog_entry": {
+        "id": "EXT-RTLOPT-mux_large",
+        "slot": "NET-L1",
+        "role": "primary",
+        "backend": "rtlbaseline",
+        "manifest": {
+          "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/mux_large/design.toml",
+          "sha256": "9a74cbeb6a1c405240f4517a95cad067c9de9f1b21654111bc875a2b06809a1c"
+        },
+        "inputs": [
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/mux_large/design.toml",
+            "sha256": "9a74cbeb6a1c405240f4517a95cad067c9de9f1b21654111bc875a2b06809a1c"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/mux_large/mux_large.v",
+            "sha256": "4559cc484e66258f2a4d477231e3159ef80117eb2acff1bb1855074f38835611"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/mux_large/oracle.v",
+            "sha256": "e423a8405198f8691d10d9c91bcfc8c2941a26887eda0f03ea7441011e94de2f"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/mux_large/spec.md",
+            "sha256": "5c3b5d26e906a05919a8ff4de89326ca37d206de83b9d9bf3a96e8876a315430"
+          }
+        ],
+        "testbench_top": "mux_large_tb",
+        "success_marker": "RTLRECIPE_MUX_LARGE_PASS",
+        "source_evidence": {
+          "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/mux_large/source_provenance.json",
+          "sha256": "1cf02d72733291cbaf8173d702ad382927e85f23b314123cd0563b28b35e3443"
+        },
+        "logical_baseline": {
+          "receipt": {
+            "path": "RTLOpt-dataset-expansion/experiments/external-qualification/batch01-20261217T210503Z/EXT-RTLOPT-mux_large/non_ref/baseline_report.json",
+            "sha256": "37281f9a40b6a9a26611f44050e9ecc14d6953a8815057b4d01dc42b858a4058"
+          },
+          "generic_cells": 172
+        },
+        "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+        "physical_track": "NOT_ESTABLISHED_BY_THIS_CATALOG",
+        "reference": {
+          "manifest": {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/mux_large/reference/design.toml",
+            "sha256": "184d7a7720f71cf64001b44807878bc8e28dfe4120133e71691a360de4192b43"
+          },
+          "inputs": [
+            {
+              "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/mux_large/reference/design.toml",
+              "sha256": "184d7a7720f71cf64001b44807878bc8e28dfe4120133e71691a360de4192b43"
+            },
+            {
+              "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/mux_large/reference/mux_large_ref.v",
+              "sha256": "60bd9b4476a7198eda5d8e6adc99966e29d1dfb047b7ec895965d91fe35b3b15"
+            },
+            {
+              "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/mux_large/reference/oracle.v",
+              "sha256": "70152d22e6231a6cb6339690dd77c007e3cc416a8819fd1e293e43bb95d6ddfe"
+            },
+            {
+              "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/mux_large/reference/spec.md",
+              "sha256": "5c3b5d26e906a05919a8ff4de89326ca37d206de83b9d9bf3a96e8876a315430"
+            }
+          ],
+          "source_evidence": {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/rtlopt/mux_large/reference/source_provenance.json",
+            "sha256": "5a1cd9d922821a45f214b76aed37cec1f9816a2c07661d45968973e05c297455"
+          },
+          "logical_baseline": {
+            "receipt": {
+              "path": "RTLOpt-dataset-expansion/experiments/external-qualification/batch01-20261217T210503Z/EXT-RTLOPT-mux_large/reference/baseline_report.json",
+              "sha256": "3e9bb9780b1f52758dbb46447619efabe5a2ff513ba7152a2cc48a3549ec0868"
+            },
+            "generic_cells": 210
+          }
+        }
+      }
+    },
+    {
+      "slot": "NET-L2",
+      "design": "EXT-PULP-STREAM-ARBITER-4X8",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+      "catalog_entry": {
+        "id": "EXT-PULP-STREAM-ARBITER-4X8",
+        "slot": "NET-L2",
+        "role": "primary",
+        "backend": "verilator_slang",
+        "source_evidence": {
+          "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/source_provenance.json",
+          "sha256": "ca8b54ced2945a3f1a80b41e2c6d7711078a4d0ba8063a955cd721fcb9ad9682"
+        },
+        "inputs": [
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/src/assert_rpt_pkg.sv",
+            "sha256": "15a985355a15641edaa78e2df1093a18d2720f77098bfbbd6ca2583fa68939ea"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/src/cc_pkg.sv",
+            "sha256": "00029dc8bc33709c31db0ab22c9f7d07a6df0883f27dc8cd57d4c1d596b26132"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/src/cc_lzc.sv",
+            "sha256": "d6b0b26b3a6352a0b74da45a27d07fe492490f5196875f465171996b7559dca3"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/src/cc_rr_arb_tree.sv",
+            "sha256": "cea96e049d8f7d564f381750607eeaa47371cb2fc6624e178e45f3e175ed6c79"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/src/cc_stream_arbiter.sv",
+            "sha256": "4e339cba4c8322a8697953cf8a2c4058b3fbd6461149b345b7e899f35bfa2802"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/include/common_cells/assertions.svh",
+            "sha256": "e9606c554d2562f2d282455a676503dd14655da51774c7069ee59773061b4a31"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/include/common_cells/deprecated/registers.svh",
+            "sha256": "be67e5fa153d49da2c35cba286fedc94bbdde8d873bd2c6d3a58f3b78b4d1754"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/include/common_cells/registers.svh",
+            "sha256": "cd2133df2638447e7d55e4b3b16e4e856cb21d53bea03b35985f31abfecaa868"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/LICENSE",
+            "sha256": "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/Bender.yml",
+            "sha256": "93bded582e5ed7098de44f048fe47ff6e622df77aba2c02056f6d33edffa2353"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/Bender.lock",
+            "sha256": "a61c6bdd09e8d65be477abae1509a104cd60365a30f9a77213113fc339e8b628"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/wrapper.sv",
+            "sha256": "b4965e8957aa56698e9640081d71c706ae59348232149bcafda1b993a6908760"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/stream_arbiter_4x8/oracle.sv",
+            "sha256": "752d54d7c03ca360121b3a1a2ba3258080267c6a7abd2f0fd2eaa30e1fe16477"
+          }
+        ],
+        "logical_baseline": {
+          "receipt": {
+            "path": "RTLOpt-dataset-expansion/experiments/external-qualification/EXT-PULP-ARBITER-CLANG-20261217T213523Z/summary.json",
+            "sha256": "14f82cec42f6259bd6d607fcb3b1ef796973048f424a21bb32bfa8c8fed5771a"
+          },
+          "synthesis_receipt": {
+            "path": "RTLOpt-dataset-expansion/experiments/external-qualification/EXT-PULP-ARBITER-20261217T212600Z/summary.json",
+            "sha256": "bc892dfa9855f78a422db52925ba4e1dbdb7f353da060d195fb170686c5cf97b"
+          }
+        },
+        "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+        "physical_track": "NOT_QUALIFIED"
+      }
+    },
+    {
+      "slot": "NET-L3",
+      "design": "PULP AXI crossbar",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_INDEPENDENT_REVIEW",
+      "receipt": "experiments/benchmark-qualification/next-20261217T223117147374Z/NET-L3/receipt.json",
+      "receipt_sha256": "cb2f073e9f69c7c08b630b9837ff9d730e3f289ef48d9bfbed86aacde9b178c4",
+      "task": "experiments/benchmark-qualification/next-20261217T223117147374Z/NET-L3/task.json",
+      "task_sha256": "f46a62462be8cc8f23a6a9134fcd25f4eab527180619e12e5b5803863536d4ba",
+      "attempts": [
+        {
+          "slot": "NET-L3",
+          "compilation": "PASS",
+          "functional": "PASS",
+          "synthesis": "PASS",
+          "status": "LOGICAL_BASELINE_PASS",
+          "receipt": "experiments/benchmark-qualification/next-20261217T223117147374Z/NET-L3/receipt.json",
+          "receipt_sha256": "cb2f073e9f69c7c08b630b9837ff9d730e3f289ef48d9bfbed86aacde9b178c4",
+          "task": "experiments/benchmark-qualification/next-20261217T223117147374Z/NET-L3/task.json",
+          "task_sha256": "f46a62462be8cc8f23a6a9134fcd25f4eab527180619e12e5b5803863536d4ba",
+          "admission": "PENDING_INDEPENDENT_REVIEW"
+        }
+      ]
+    },
+    {
+      "slot": "NET-L4",
+      "design": "Corundum",
+      "compilation": "NOT_ESTABLISHED",
+      "functional": "NOT_ESTABLISHED",
+      "synthesis": "NOT_RUN",
+      "status": "NOT_QUALIFIED",
+      "admission": "PENDING_INDEPENDENT_REVIEW",
+      "receipt": "experiments/benchmark-qualification/next-20261217T223621893225Z/NET-L4/receipt.json",
+      "receipt_sha256": "3edb98856540b9e773bbc9ede32c9c139a42773c2d41324737f963cdbbabacb8",
+      "task": "experiments/benchmark-qualification/next-20261217T223621893225Z/NET-L4/task.json",
+      "task_sha256": "538c88bb432d537c019b012115a22be3d0c62d3cac342e28c290f24c4f375e30",
+      "attempts": [
+        {
+          "slot": "NET-L4",
+          "compilation": "NOT_RUN",
+          "functional": "NOT_RUN",
+          "synthesis": "NOT_RUN",
+          "status": "ERROR",
+          "receipt": "experiments/benchmark-qualification/next-20261217T223221087889Z/NET-L4/receipt.json",
+          "error": "dependency installation failed"
+        },
+        {
+          "slot": "NET-L4",
+          "compilation": "NOT_ESTABLISHED",
+          "functional": "NOT_ESTABLISHED",
+          "synthesis": "NOT_RUN",
+          "status": "NOT_QUALIFIED",
+          "receipt": "experiments/benchmark-qualification/next-20261217T223621893225Z/NET-L4/receipt.json",
+          "receipt_sha256": "3edb98856540b9e773bbc9ede32c9c139a42773c2d41324737f963cdbbabacb8",
+          "task": "experiments/benchmark-qualification/next-20261217T223621893225Z/NET-L4/task.json",
+          "task_sha256": "538c88bb432d537c019b012115a22be3d0c62d3cac342e28c290f24c4f375e30",
+          "admission": "PENDING_INDEPENDENT_REVIEW"
+        }
+      ]
+    },
+    {
+      "slot": "NET-L5",
+      "design": "Enso",
+      "compilation": "NOT_ESTABLISHED",
+      "functional": "NOT_ESTABLISHED",
+      "synthesis": "NOT_RUN",
+      "status": "SOURCE_ACQUIRED_QUALIFICATION_PENDING",
+      "admission": "PENDING"
+    },
+    {
+      "slot": "CTL-L1",
+      "design": "D11",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+      "catalog_entry": {
+        "id": "D11",
+        "slot": "CTL-L1",
+        "role": "primary",
+        "backend": "rtlbaseline",
+        "manifest": {
+          "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtllm/counter_12/design.toml",
+          "sha256": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a"
+        },
+        "inputs": [
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtllm/counter_12/design.toml",
+            "sha256": "de2bbc28c8c361b4f25b35d1109d89922a6549d1ea9af06149a37d56abcda12a"
+          },
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtllm/counter_12/verified_counter_12.v",
+            "sha256": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04"
+          },
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtllm/counter_12/baseline_tb.v",
+            "sha256": "e12dbe07e7c2f1e82d81a1c33d6195cc1fec8ba27b7440821b98f85b7b205224"
+          },
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtllm/counter_12/design_description.txt",
+            "sha256": "7619e91759a69d54556766ecf5d370345a9445d279108aa38700258a9cbdfc0e"
+          }
+        ],
+        "testbench_top": "counter_12_tb",
+        "success_marker": "Your Design Passed",
+        "source_evidence": {
+          "catalog": {
+            "path": "RTLOpt-dataset/datasets/rtlrecipe-external-v1/catalog.json",
+            "sha256": "30c70c9c8b06b59ece0718fb4c6c0bc2f11facf4c1347e81760440f14c51af0f"
+          },
+          "repo": "RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "path": "Control/Counter/counter_12/verified_counter_12.v"
+        },
+        "logical_baseline": {
+          "receipt": {
+            "path": "RTLOpt-dataset/experiments/dataset-qualification/20261217T194157Z/D11/baseline_report.json",
+            "sha256": "e43bd826a7f7ed9d0b2e1696a74af89a4f86a9484dd02b2979336520b9113220"
+          },
+          "generic_cells": 13
+        },
+        "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+        "physical_track": "NOT_ESTABLISHED_BY_THIS_CATALOG"
+      }
+    },
+    {
+      "slot": "CTL-L2",
+      "design": "D12",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+      "catalog_entry": {
+        "id": "D12",
+        "slot": "CTL-L2",
+        "role": "primary",
+        "backend": "rtlbaseline",
+        "manifest": {
+          "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/fsm/design.toml",
+          "sha256": "39263dfe80b6d6e7866694bbe1eaa6b8f202146a79e1cd89a9be07fffa83f656"
+        },
+        "inputs": [
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/fsm/design.toml",
+            "sha256": "39263dfe80b6d6e7866694bbe1eaa6b8f202146a79e1cd89a9be07fffa83f656"
+          },
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/fsm/fsm.v",
+            "sha256": "285c544c48a267772bff7dfd1fdf845ad914eafa56b96be9bf00d712bb3a584e"
+          },
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/fsm/fsm_tb.v",
+            "sha256": "737f750c0d052e5a267b674f4f05a455b56483e11f4e31aa6ea41be1d3c82530"
+          },
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/fsm/spec.md",
+            "sha256": "90223768ddaa639e3306ccdbaadc637af02890c05989bf06964ef4e7c15a272c"
+          }
+        ],
+        "testbench_top": "rtlopt_fsm_tb",
+        "success_marker": "RTLRECIPE_FSM_PASS",
+        "source_evidence": {
+          "catalog": {
+            "path": "RTLOpt-dataset/datasets/rtlrecipe-external-v1/catalog.json",
+            "sha256": "30c70c9c8b06b59ece0718fb4c6c0bc2f11facf4c1347e81760440f14c51af0f"
+          },
+          "repo": "RTL-OPT",
+          "revision": "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20",
+          "path": "benchmark/fsm/fsm.v"
+        },
+        "logical_baseline": {
+          "receipt": {
+            "path": "RTLOpt-dataset/experiments/dataset-qualification/20261217T194157Z/D12/baseline_report.json",
+            "sha256": "ffb78232379863947bccb73792ee8799a7d89297041ab9dc10f9dfbf969f7d2d"
+          },
+          "generic_cells": 95
+        },
+        "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+        "physical_track": "NOT_ESTABLISHED_BY_THIS_CATALOG"
+      }
+    },
+    {
+      "slot": "CTL-L3",
+      "design": "Ibex pipeline controller",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_INDEPENDENT_REVIEW",
+      "receipt": "experiments/benchmark-qualification/ibex-20261217T221913Z/CTL-L3/receipt.json",
+      "receipt_sha256": "f515666cf01562eea03ac0b66aa5e88b626ad85f076cc03f1ec9b488bafd42fb",
+      "task": "experiments/benchmark-qualification/ibex-20261217T221913Z/CTL-L3/task.json",
+      "task_sha256": "7dd21426298ac283b3b1f3035f489f3f14cb10047a83fff28ad3cbd3ebd2e4c5",
+      "attempts": [
+        {
+          "slot": "CTL-L3",
+          "compilation": "NOT_ESTABLISHED",
+          "functional": "NOT_ESTABLISHED",
+          "synthesis": "NOT_RUN",
+          "status": "NOT_QUALIFIED",
+          "receipt": "experiments/benchmark-qualification/ibex-20261217T221542Z/CTL-L3/receipt.json",
+          "receipt_sha256": "252f82ac98a1a685ed3f4420aabd93cbed1cf8e6b36574896987c60ec19813fb",
+          "task": "experiments/benchmark-qualification/ibex-20261217T221542Z/CTL-L3/task.json",
+          "task_sha256": "e52b59a48e800b369526d7e14e6a108d701becea74ccd2f4842a87065a9d51e9",
+          "admission": "PENDING_INDEPENDENT_REVIEW"
+        },
+        {
+          "slot": "CTL-L3",
+          "compilation": "PASS",
+          "functional": "PASS",
+          "synthesis": "PASS",
+          "status": "LOGICAL_BASELINE_PASS",
+          "receipt": "experiments/benchmark-qualification/ibex-20261217T221913Z/CTL-L3/receipt.json",
+          "receipt_sha256": "f515666cf01562eea03ac0b66aa5e88b626ad85f076cc03f1ec9b488bafd42fb",
+          "task": "experiments/benchmark-qualification/ibex-20261217T221913Z/CTL-L3/task.json",
+          "task_sha256": "7dd21426298ac283b3b1f3035f489f3f14cb10047a83fff28ad3cbd3ebd2e4c5",
+          "admission": "PENDING_INDEPENDENT_REVIEW"
+        }
+      ]
+    },
+    {
+      "slot": "CTL-L4",
+      "design": "CV32E40P",
+      "compilation": "NOT_ESTABLISHED",
+      "functional": "NOT_ESTABLISHED",
+      "synthesis": "NOT_RUN",
+      "status": "SOURCE_ACQUIRED_QUALIFICATION_PENDING",
+      "admission": "PENDING"
+    },
+    {
+      "slot": "CTL-L5",
+      "design": "PULPino",
+      "compilation": "NOT_ESTABLISHED",
+      "functional": "NOT_ESTABLISHED",
+      "synthesis": "NOT_RUN",
+      "status": "SOURCE_ACQUIRED_QUALIFICATION_PENDING",
+      "admission": "PENDING"
+    },
+    {
+      "slot": "SUP-L1",
+      "design": "EXT-OT-SECDED39-32",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+      "catalog_entry": {
+        "id": "EXT-OT-SECDED39-32",
+        "slot": "SUP-L1",
+        "role": "primary",
+        "backend": "rtlbaseline",
+        "manifest": {
+          "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/secded_39_32/design.toml",
+          "sha256": "9c765e639e78059646aa5b6cbb50fe06d485e4ef3a9528b0b1c81e532b43f889"
+        },
+        "inputs": [
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/secded_39_32/design.toml",
+            "sha256": "9c765e639e78059646aa5b6cbb50fe06d485e4ef3a9528b0b1c81e532b43f889"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/secded_39_32/prim_secded_39_32_enc.sv",
+            "sha256": "ae07883656c1f274511bc1ac66136b669bdd6de888c049832e6ba1b7c8771ef7"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/secded_39_32/oracle.sv",
+            "sha256": "abad11ef1443521f3b87a193a489a9318cc88dd224c47e0f6827dbd32655cb24"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/secded_39_32/spec.md",
+            "sha256": "222ad15a2adb3a3342f8c7a37ddfcecf881eb92ff1ce0df6a4eb4f08b075a563"
+          }
+        ],
+        "testbench_top": "secded_39_32_tb",
+        "success_marker": "RTLRECIPE_OPENTITAN_SECDED_PASS",
+        "source_evidence": {
+          "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/secded_39_32/source_provenance.json",
+          "sha256": "5bbcae01a52414b3ef85e8d092d3ff87f9e5520abde88254d2a71df6005464d6"
+        },
+        "logical_baseline": {
+          "receipt": {
+            "path": "RTLOpt-dataset-expansion/experiments/external-qualification/EXT-OT-SECDED39-32-v1/baseline_report.json",
+            "sha256": "746698423a7516e9ee41ece0b8f0c986a443503bd7a09bb90ebb2ae2b07e4824"
+          },
+          "generic_cells": 78
+        },
+        "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+        "physical_track": "NOT_ESTABLISHED_BY_THIS_CATALOG",
+        "additional_inputs": [
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/secded_39_32/prim_secded_39_32_enc.sv",
+            "sha256": "ae07883656c1f274511bc1ac66136b669bdd6de888c049832e6ba1b7c8771ef7"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/secded_39_32/prim_secded_39_32_dec.sv",
+            "sha256": "7c52a0e3e707d826c16bbeb0c3518944957b5df46f95e83d80f941387ac9172b"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/opentitan/secded_39_32/LICENSE",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ]
+      }
+    },
+    {
+      "slot": "SUP-L2",
+      "design": "EXT-PULP-CDC32",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+      "catalog_entry": {
+        "id": "EXT-PULP-CDC32",
+        "slot": "SUP-L2",
+        "role": "primary",
+        "backend": "verilator_slang_multiclock",
+        "source_evidence": {
+          "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/cdc_2phase_32/source_provenance.json",
+          "sha256": "056c74d16a902ceca3bcb00647f63166c8a052c03a20cb021fa83b7c8a428ace"
+        },
+        "inputs": [
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/cdc_2phase_32/src/cc_cdc_2phase.sv",
+            "sha256": "fa6ad79abf71c03b4e49580761dde3c2c39ff93cc70c901babc8450d6ac007ff"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/cdc_2phase_32/test/cc_cdc_2phase_synth.sv",
+            "sha256": "c68dd4ce1056a16aedb9dd670f81682f54dc7e344e8135563e231e5c814900e1"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/cdc_2phase_32/LICENSE",
+            "sha256": "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/cdc_2phase_32/Bender.lock",
+            "sha256": "a61c6bdd09e8d65be477abae1509a104cd60365a30f9a77213113fc339e8b628"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/cdc_2phase_32/include/common_cells/assertions.svh",
+            "sha256": "e9606c554d2562f2d282455a676503dd14655da51774c7069ee59773061b4a31"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/cdc_2phase_32/include/common_cells/deprecated/registers.svh",
+            "sha256": "be67e5fa153d49da2c35cba286fedc94bbdde8d873bd2c6d3a58f3b78b4d1754"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/cdc_2phase_32/include/common_cells/registers.svh",
+            "sha256": "cd2133df2638447e7d55e4b3b16e4e856cb21d53bea03b35985f31abfecaa868"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/cdc_2phase_32/dependencies/tc_sync.sv",
+            "sha256": "4e5155a2a8b3794ce9a9dc8220669b4ac28fa9155f29e1eb9cb198bf1a6aa416"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/cdc_2phase_32/dependencies/LICENSE",
+            "sha256": "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7"
+          },
+          {
+            "path": "RTLOpt-dataset-expansion/benchmarks/open_source/common_cells/cdc_2phase_32/oracle.sv",
+            "sha256": "f4c93b5614764211bdf4f62af9cd65f9dfd99188601cb8447bbcdff5856da61e"
+          }
+        ],
+        "logical_baseline": {
+          "receipt": {
+            "path": "RTLOpt-dataset-expansion/experiments/external-qualification/EXT-PULP-CDC32-20261217T213822Z/summary.json",
+            "sha256": "0bb286b911f5b2a3d69ac9bffc37df3cc78785d2c6e7e13ab429802231edd179"
+          }
+        },
+        "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+        "physical_track": "NOT_QUALIFIED"
+      }
+    },
+    {
+      "slot": "SUP-L3",
+      "design": "OpenTitan reset manager",
+      "compilation": "NOT_ESTABLISHED",
+      "functional": "NOT_ESTABLISHED",
+      "synthesis": "NOT_RUN",
+      "status": "SOURCE_ACQUIRED_QUALIFICATION_PENDING",
+      "admission": "PENDING"
+    },
+    {
+      "slot": "SUP-L4",
+      "design": "Caliptra",
+      "compilation": "NOT_ESTABLISHED",
+      "functional": "NOT_ESTABLISHED",
+      "synthesis": "NOT_RUN",
+      "status": "SOURCE_ACQUIRED_QUALIFICATION_PENDING",
+      "admission": "PENDING"
+    },
+    {
+      "slot": "SUP-L5",
+      "design": "OpenTitan Earl Grey",
+      "compilation": "NOT_ESTABLISHED",
+      "functional": "NOT_ESTABLISHED",
+      "synthesis": "NOT_RUN",
+      "status": "SOURCE_ACQUIRED_QUALIFICATION_PENDING",
+      "admission": "PENDING"
+    }
+  ],
+  "supplemental": [
+    {
+      "slot": "COM-L2",
+      "design": "D02",
+      "compilation": "PASS",
+      "functional": "PASS",
+      "synthesis": "PASS",
+      "status": "LOGICAL_BASELINE_PASS",
+      "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+      "catalog_entry": {
+        "id": "D02",
+        "slot": "COM-L2",
+        "role": "supplemental",
+        "backend": "rtlbaseline",
+        "manifest": {
+          "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/mac/design.toml",
+          "sha256": "24bd27f4ec9f0313fc9d9859fa7cfe9888ffcf0a693a21a7455cca94243c9dd7"
+        },
+        "inputs": [
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/mac/design.toml",
+            "sha256": "24bd27f4ec9f0313fc9d9859fa7cfe9888ffcf0a693a21a7455cca94243c9dd7"
+          },
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/mac/mac.v",
+            "sha256": "ceb3269d9a39da722bc97d46c2d5c2cdcc3f2ac3f17cba6e9e96605bebf75c6e"
+          },
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/mac/mac_tb.v",
+            "sha256": "1a5331de5b29669d5cf3f2768b91f05dd816e811c56c0c7c2edf009b6d1565dd"
+          },
+          {
+            "path": "RTLOpt-dataset/research/reproducibility/v2-qwen-glm/inputs/benchmarks/open_source/rtlopt/mac/spec.md",
+            "sha256": "845f438172ba687ad1fdfd007c55422eba08f66b2c4196442d3b92beae42560c"
+          }
+        ],
+        "testbench_top": "rtlopt_mac_tb",
+        "success_marker": "RTLRECIPE_MAC_PASS",
+        "source_evidence": {
+          "catalog": {
+            "path": "RTLOpt-dataset/datasets/rtlrecipe-external-v1/catalog.json",
+            "sha256": "30c70c9c8b06b59ece0718fb4c6c0bc2f11facf4c1347e81760440f14c51af0f"
+          },
+          "repo": "RTL-OPT",
+          "revision": "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20",
+          "path": "benchmark/mac/mac.v"
+        },
+        "logical_baseline": {
+          "receipt": {
+            "path": "RTLOpt-dataset/experiments/dataset-qualification/20261217T194157Z/D02/baseline_report.json",
+            "sha256": "e5d7ee04d3f0806aa424752eeb4e2dba855e4a7c7425a50d5e4367cf7fec1d8a"
+          },
+          "generic_cells": 532
+        },
+        "admission": "PENDING_Q0_Q2_Q5_REVIEW",
+        "physical_track": "NOT_ESTABLISHED_BY_THIS_CATALOG"
+      }
+    }
+  ],
+  "receipt_errors": [],
+  "l1_l2_catalog_sha256": "331431c94880dcde1ecd3e3d8e6afe5bdc6be07e9baa94251aca4a06f3268c53",
+  "release_admitted": 0
+}

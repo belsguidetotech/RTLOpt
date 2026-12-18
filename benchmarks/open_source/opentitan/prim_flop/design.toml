@@ -1,0 +1,11 @@
+[design]
+id = "opentitan_prim_flop"
+source = "OpenTitan"
+source_kind = "open_source"
+top_module = "prim_flop"
+revision = "bb9081bffe51b80175f9fdcba65550a7176120b4"
+
+[files]
+rtl = ["prim_flop.sv"]
+testbenches = ["oracle.sv"]
+specification = "spec.md"

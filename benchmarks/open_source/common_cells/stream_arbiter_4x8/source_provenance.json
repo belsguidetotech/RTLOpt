@@ -1,0 +1,33 @@
+{
+  "design_id": "EXT-PULP-STREAM-ARBITER-4X8",
+  "slot": "NET-L2",
+  "revision": "7bc4cf929b4140a340bc485cd39cb821e8fac9ed",
+  "repository": "https://github.com/pulp-platform/common_cells.git",
+  "license_review": "PENDING_SHL_0_51_REVIEW",
+  "source_files": {
+    "src/assert_rpt_pkg.sv": "15a985355a15641edaa78e2df1093a18d2720f77098bfbbd6ca2583fa68939ea",
+    "src/cc_pkg.sv": "00029dc8bc33709c31db0ab22c9f7d07a6df0883f27dc8cd57d4c1d596b26132",
+    "src/cc_lzc.sv": "d6b0b26b3a6352a0b74da45a27d07fe492490f5196875f465171996b7559dca3",
+    "src/cc_rr_arb_tree.sv": "cea96e049d8f7d564f381750607eeaa47371cb2fc6624e178e45f3e175ed6c79",
+    "src/cc_stream_arbiter.sv": "4e339cba4c8322a8697953cf8a2c4058b3fbd6461149b345b7e899f35bfa2802",
+    "include/common_cells/assertions.svh": "e9606c554d2562f2d282455a676503dd14655da51774c7069ee59773061b4a31",
+    "include/common_cells/deprecated/registers.svh": "be67e5fa153d49da2c35cba286fedc94bbdde8d873bd2c6d3a58f3b78b4d1754",
+    "include/common_cells/registers.svh": "cd2133df2638447e7d55e4b3b16e4e856cb21d53bea03b35985f31abfecaa868",
+    "LICENSE": "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7",
+    "Bender.yml": "93bded582e5ed7098de44f048fe47ff6e622df77aba2c02056f6d33edffa2353",
+    "Bender.lock": "a61c6bdd09e8d65be477abae1509a104cd60365a30f9a77213113fc339e8b628"
+  },
+  "local_materials": {
+    "wrapper.sv": "b4965e8957aa56698e9640081d71c706ae59348232149bcafda1b993a6908760",
+    "oracle.sv": "752d54d7c03ca360121b3a1a2ba3258080267c6a7abd2f0fd2eaa30e1fe16477"
+  },
+  "configuration": {
+    "NumInp": 4,
+    "DataWidth": 8,
+    "ArbMode": "ARB_RR"
+  },
+  "target": "src/cc_stream_arbiter.sv",
+  "top": "stream_arbiter_4x8",
+  "oracle_review": "PENDING_INDEPENDENT_REVIEW",
+  "admission_status": "PENDING"
+}

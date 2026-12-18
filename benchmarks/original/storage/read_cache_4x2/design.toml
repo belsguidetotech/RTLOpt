@@ -1,0 +1,11 @@
+[design]
+id = "read_cache_4x2"
+source = "RTLRecipe original research fixture"
+source_kind = "proprietary"
+top_module = "read_cache_4x2"
+revision = "fixture-v1"
+
+[files]
+rtl = ["golden.v"]
+testbenches = ["oracle.v"]
+specification = "spec.md"

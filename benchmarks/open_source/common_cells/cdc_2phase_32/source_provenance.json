@@ -1,0 +1,66 @@
+{
+  "design_id": "EXT-PULP-CDC32",
+  "slot": "SUP-L2",
+  "top_module": "cc_cdc_2phase_synth",
+  "payload_width": 32,
+  "sync_stages": 2,
+  "upstream_files": {
+    "src/cc_cdc_2phase.sv": {
+      "repository": "https://github.com/pulp-platform/common_cells.git",
+      "revision": "7bc4cf929b4140a340bc485cd39cb821e8fac9ed",
+      "upstream_path": "src/cc_cdc_2phase.sv",
+      "sha256": "fa6ad79abf71c03b4e49580761dde3c2c39ff93cc70c901babc8450d6ac007ff"
+    },
+    "test/cc_cdc_2phase_synth.sv": {
+      "repository": "https://github.com/pulp-platform/common_cells.git",
+      "revision": "7bc4cf929b4140a340bc485cd39cb821e8fac9ed",
+      "upstream_path": "test/cc_cdc_2phase_synth.sv",
+      "sha256": "c68dd4ce1056a16aedb9dd670f81682f54dc7e344e8135563e231e5c814900e1"
+    },
+    "LICENSE": {
+      "repository": "https://github.com/pulp-platform/common_cells.git",
+      "revision": "7bc4cf929b4140a340bc485cd39cb821e8fac9ed",
+      "upstream_path": "LICENSE",
+      "sha256": "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7"
+    },
+    "Bender.lock": {
+      "repository": "https://github.com/pulp-platform/common_cells.git",
+      "revision": "7bc4cf929b4140a340bc485cd39cb821e8fac9ed",
+      "upstream_path": "Bender.lock",
+      "sha256": "a61c6bdd09e8d65be477abae1509a104cd60365a30f9a77213113fc339e8b628"
+    },
+    "include/common_cells/assertions.svh": {
+      "repository": "https://github.com/pulp-platform/common_cells.git",
+      "revision": "7bc4cf929b4140a340bc485cd39cb821e8fac9ed",
+      "upstream_path": "include/common_cells/assertions.svh",
+      "sha256": "e9606c554d2562f2d282455a676503dd14655da51774c7069ee59773061b4a31"
+    },
+    "include/common_cells/deprecated/registers.svh": {
+      "repository": "https://github.com/pulp-platform/common_cells.git",
+      "revision": "7bc4cf929b4140a340bc485cd39cb821e8fac9ed",
+      "upstream_path": "include/common_cells/deprecated/registers.svh",
+      "sha256": "be67e5fa153d49da2c35cba286fedc94bbdde8d873bd2c6d3a58f3b78b4d1754"
+    },
+    "include/common_cells/registers.svh": {
+      "repository": "https://github.com/pulp-platform/common_cells.git",
+      "revision": "7bc4cf929b4140a340bc485cd39cb821e8fac9ed",
+      "upstream_path": "include/common_cells/registers.svh",
+      "sha256": "cd2133df2638447e7d55e4b3b16e4e856cb21d53bea03b35985f31abfecaa868"
+    },
+    "dependencies/tc_sync.sv": {
+      "repository": "https://github.com/pulp-platform/tech_cells_generic.git",
+      "revision": "3a3de73632a06826b1bd9c65a0a2e92b32016845",
+      "upstream_path": "src/rtl/tc_sync.sv",
+      "sha256": "4e5155a2a8b3794ce9a9dc8220669b4ac28fa9155f29e1eb9cb198bf1a6aa416"
+    },
+    "dependencies/LICENSE": {
+      "repository": "https://github.com/pulp-platform/tech_cells_generic.git",
+      "revision": "3a3de73632a06826b1bd9c65a0a2e92b32016845",
+      "upstream_path": "LICENSE",
+      "sha256": "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7"
+    }
+  },
+  "golden_rtl_modified": false,
+  "admission": "PENDING",
+  "physical_track": "NOT_QUALIFIED"
+}

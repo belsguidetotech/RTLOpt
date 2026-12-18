@@ -1,0 +1,45 @@
+{
+  "designs": [
+    {
+      "id": "EXT-RTLOPT-adder_select",
+      "slot": "COM-L1",
+      "manifest": "benchmarks/open_source/rtlopt/adder_select/design.toml",
+      "reference_manifest": "benchmarks/open_source/rtlopt/adder_select/reference/design.toml",
+      "rtl_sha256": "d23a66177b24fa62ad29a0a120c5cae83ff97bec61fb3ab73f17ada8883e54e0",
+      "reference_sha256": "d4946a1ac77bfaed378e2bb030b142210e8166f3f5809a183d4b490c4ea43e66",
+      "source_revision": "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20",
+      "testbench_top": "adder_select_tb",
+      "success_marker": "RTLRECIPE_ADDER_SELECT_PASS",
+      "status": "SOURCE_VERIFIED_Q0_REVIEW_PENDING",
+      "admitted": false
+    },
+    {
+      "id": "EXT-RTLOPT-register",
+      "slot": "STO-L2",
+      "manifest": "benchmarks/open_source/rtlopt/register/design.toml",
+      "reference_manifest": "benchmarks/open_source/rtlopt/register/reference/design.toml",
+      "rtl_sha256": "346024f16951831951c29b9070636de8e3ee3991a68eeceee9bcf04217d2358e",
+      "reference_sha256": "82a9e92699e9a18345fd49551a76825107d92607d3099562761a7128db42e384",
+      "source_revision": "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20",
+      "testbench_top": "register_tb",
+      "success_marker": "RTLRECIPE_REGISTER_PASS",
+      "status": "SOURCE_VERIFIED_Q0_REVIEW_PENDING",
+      "admitted": false
+    },
+    {
+      "id": "EXT-RTLOPT-mux_large",
+      "slot": "NET-L1",
+      "manifest": "benchmarks/open_source/rtlopt/mux_large/design.toml",
+      "reference_manifest": "benchmarks/open_source/rtlopt/mux_large/reference/design.toml",
+      "rtl_sha256": "4559cc484e66258f2a4d477231e3159ef80117eb2acff1bb1855074f38835611",
+      "reference_sha256": "60bd9b4476a7198eda5d8e6adc99966e29d1dfb047b7ec895965d91fe35b3b15",
+      "source_revision": "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20",
+      "testbench_top": "mux_large_tb",
+      "success_marker": "RTLRECIPE_MUX_LARGE_PASS",
+      "status": "SOURCE_VERIFIED_Q0_REVIEW_PENDING",
+      "admitted": false
+    }
+  ],
+  "qualification": "PENDING",
+  "source": "https://github.com/hkust-zhiyao/RTL-OPT.git"
+}

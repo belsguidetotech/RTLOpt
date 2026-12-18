@@ -1,0 +1,30 @@
+{
+  "design_id": "EXT-OT-SECDED39-32",
+  "slot": "SUP-L1",
+  "upstream_repository": "https://github.com/lowRISC/opentitan.git",
+  "upstream_revision": "bb9081bffe51b80175f9fdcba65550a7176120b4",
+  "source_kind": "open_source",
+  "license": "Apache-2.0",
+  "upstream_files": {
+    "prim_secded_39_32_enc.sv": {
+      "path": "hw/ip/prim/rtl/prim_secded_39_32_enc.sv",
+      "sha256": "ae07883656c1f274511bc1ac66136b669bdd6de888c049832e6ba1b7c8771ef7"
+    },
+    "prim_secded_39_32_dec.sv": {
+      "path": "hw/ip/prim/rtl/prim_secded_39_32_dec.sv",
+      "sha256": "7c52a0e3e707d826c16bbeb0c3518944957b5df46f95e83d80f941387ac9172b"
+    },
+    "LICENSE": {
+      "path": "LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    }
+  },
+  "local_evaluation_materials": {
+    "oracle.sv": "abad11ef1443521f3b87a193a489a9318cc88dd224c47e0f6827dbd32655cb24",
+    "spec.md": "222ad15a2adb3a3342f8c7a37ddfcecf881eb92ff1ce0df6a4eb4f08b075a563",
+    "design.toml": "9c765e639e78059646aa5b6cbb50fe06d485e4ef3a9528b0b1c81e532b43f889"
+  },
+  "golden_rtl_modified": false,
+  "oracle_review": "PENDING_INDEPENDENT_REVIEW",
+  "admission_status": "PENDING_QUALIFICATION"
+}

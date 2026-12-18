@@ -1,0 +1,11 @@
+{
+  "origin": "https://github.com/hkust-zhiyao/RTL-OPT.git",
+  "revision": "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20",
+  "upstream_path": "benchmark/mux_large/mux_large.v",
+  "rtl_sha256": "4559cc484e66258f2a4d477231e3159ef80117eb2acff1bb1855074f38835611",
+  "license_sha256": "82e13b3ce62a09cb770a2e2efdf034c6f71a1798406a4905753c6ed256eb59a1",
+  "testbench_origin": "AI-assisted local test; independently review before admission",
+  "specification_origin": "Local derived contract; review pending",
+  "role": "upstream_non_ref",
+  "admitted": false
+}
