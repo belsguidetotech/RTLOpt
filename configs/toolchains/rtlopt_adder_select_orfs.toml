@@ -1,0 +1,22 @@
+schema_version = "1.0"
+[source]
+repository = "https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts.git"
+commit = "64939f3717ad7c694199ba04cb98924b98022868"
+[container]
+image = "openroad/orfs@sha256:6810dbf0e03dddbc89ed8c0a1e13cad09ce4c98d40c4ac0ab99fdc04b0676347"
+[design]
+id = "rtlopt_adder_select"
+top_module = "adder_select"
+rtl = "benchmarks/open_source/rtlopt/adder_select/adder_select.v"
+rtl_sha256 = "d23a66177b24fa62ad29a0a120c5cae83ff97bec61fb3ab73f17ada8883e54e0"
+config = "physical/openroad/rtlopt_adder_select/config.mk"
+constraints = "physical/openroad/rtlopt_adder_select/constraint.sdc"
+[physical]
+profile = "combinational_io"
+platform = "sky130hd"
+flow_variant = "base"
+clock_period_ns = 40.0
+[technology]
+corner = "tt_025C_1v80"
+liberty_relative_path = "flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
+liberty_sha256 = "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9"

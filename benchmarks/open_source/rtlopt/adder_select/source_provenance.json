@@ -1,0 +1,11 @@
+{
+  "origin": "https://github.com/hkust-zhiyao/RTL-OPT.git",
+  "revision": "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20",
+  "upstream_path": "benchmark/adder_select/adder_select.v",
+  "rtl_sha256": "d23a66177b24fa62ad29a0a120c5cae83ff97bec61fb3ab73f17ada8883e54e0",
+  "license_sha256": "82e13b3ce62a09cb770a2e2efdf034c6f71a1798406a4905753c6ed256eb59a1",
+  "testbench_origin": "AI-assisted local test; independently review before admission",
+  "specification_origin": "Local derived contract; review pending",
+  "role": "upstream_non_ref",
+  "admitted": false
+}

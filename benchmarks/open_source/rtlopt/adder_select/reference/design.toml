@@ -1,0 +1,10 @@
+[design]
+id = "rtlopt_adder_select_ref"
+source = "RTL-OPT"
+source_kind = "open_source"
+top_module = "adder_select_ref"
+revision = "25e4bbe052f02fde7f34eb8c3e37a7656e7dce20"
+[files]
+rtl = ["adder_select_ref.v"]
+specification = "spec.md"
+testbenches = ["oracle.v"]
