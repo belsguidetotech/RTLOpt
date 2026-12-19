@@ -1,0 +1,28 @@
+schema_version = "1.0"
+[source]
+repository = "https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts.git"
+commit = "64939f3717ad7c694199ba04cb98924b98022868"
+[container]
+image = "openroad/orfs@sha256:6810dbf0e03dddbc89ed8c0a1e13cad09ce4c98d40c4ac0ab99fdc04b0676347"
+[design]
+id = "cdc_2phase_32"
+top_module = "cc_cdc_2phase_synth"
+rtl = "benchmarks/open_source/common_cells/cdc_2phase_32/src/cc_cdc_2phase.sv"
+rtl_sha256 = "fa6ad79abf71c03b4e49580761dde3c2c39ff93cc70c901babc8450d6ac007ff"
+config = "physical/openroad/cdc_2phase_32/config.mk"
+constraints = "physical/openroad/cdc_2phase_32/constraint.sdc"
+bundle_manifest = "benchmarks/open_source/common_cells/cdc_2phase_32/design.toml"
+[physical]
+profile = "multi_clock"
+platform = "sky130hd"
+flow_variant = "base"
+# Legacy scalar is the minimum period; never used for a global Fmax estimate.
+clock_period_ns = 30.0
+clocks_ns = {src_clk_i = 30.0, dst_clk_i = 70.0}
+clock_relationship = "asynchronous"
+cdc_max_delay_ns = 30.0
+qualification_policy = "cdc32_identity_qualification_v1"
+[technology]
+corner = "tt_025C_1v80"
+liberty_relative_path = "flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
+liberty_sha256 = "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9"
