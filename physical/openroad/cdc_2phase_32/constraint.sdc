@@ -1,0 +1,23 @@
+# F09 qualification only; experimental periods and I/O budgets, not rated frequencies.
+create_clock -name src_clk_i -period 30.0 [get_ports src_clk_i]
+set_clock_uncertainty 0.1 [get_clocks src_clk_i]
+create_clock -name dst_clk_i -period 70.0 [get_ports dst_clk_i]
+set_clock_uncertainty 0.1 [get_clocks dst_clk_i]
+set_input_delay -clock src_clk_i -max 1.0 [get_ports {src_data_i* src_valid_i}]
+set_input_delay -clock src_clk_i -min 0.0 [get_ports {src_data_i* src_valid_i}]
+set_output_delay -clock src_clk_i -max 1.0 [get_ports {src_ready_o}]
+set_output_delay -clock src_clk_i -min 0.0 [get_ports {src_ready_o}]
+set_input_transition 0.1 [get_ports {src_data_i* src_valid_i}]
+set_load 0.01 [get_ports {src_ready_o}]
+set_input_delay -clock dst_clk_i -max 1.0 [get_ports {dst_ready_i}]
+set_input_delay -clock dst_clk_i -min 0.0 [get_ports {dst_ready_i}]
+set_output_delay -clock dst_clk_i -max 1.0 [get_ports {dst_data_o* dst_valid_o}]
+set_output_delay -clock dst_clk_i -min 0.0 [get_ports {dst_data_o* dst_valid_o}]
+set_input_transition 0.1 [get_ports {dst_ready_i}]
+set_load 0.01 [get_ports {dst_data_o* dst_valid_o}]
+set_max_delay -ignore_clock_latency -from [get_clocks src_clk_i] -to [get_clocks dst_clk_i] 30.0
+set_false_path -hold -from [get_clocks src_clk_i] -to [get_clocks dst_clk_i]
+set_max_delay -ignore_clock_latency -from [get_clocks dst_clk_i] -to [get_clocks src_clk_i] 30.0
+set_false_path -hold -from [get_clocks dst_clk_i] -to [get_clocks src_clk_i]
+set_false_path -from [get_ports src_rst_ni]
+set_false_path -from [get_ports dst_rst_ni]

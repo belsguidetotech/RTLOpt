@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from rtlbaseline.backends.base import sha256_file
+from rtlbaseline.backends.cdc_physical import MULTI_CLOCK, parse_timing, validate_final_sdc
 from rtlbaseline.backends.physical_profiles import (
     COMBINATIONAL_IO,
     SINGLE_CLOCK,
@@ -63,7 +64,7 @@ def parse_openroad_artifact(
     Its setup WNS is the actual *constrained virtual I/O* slack, not an intrinsic
     operating frequency; power is an estimate using ORFS default activity.
     """
-    if physical_profile not in (SINGLE_CLOCK, COMBINATIONAL_IO):
+    if physical_profile not in (SINGLE_CLOCK, COMBINATIONAL_IO, MULTI_CLOCK):
         raise ValueError(f"Unsupported physical profile: {physical_profile}")
     root = Path(artifact_dir).resolve(strict=True)
     relative = Path(platform) / design_nickname / flow_variant
@@ -106,6 +107,14 @@ def parse_openroad_artifact(
     if clock_match is None:
         raise ValueError("No clock period in final SDC")
     clock_period_ns = float(clock_match.group(1))
+    cdc = None
+    if physical_profile == MULTI_CLOCK:
+        periods = validate_final_sdc(sdc_text)
+        clock_period_ns = min(periods.values())  # legacy scalar is the minimum, not Fmax
+        cdc_path = reports / "rtlrecipe_cdc_sta.tsv"
+        evidence["cdc_sta"] = _evidence(cdc_path)
+        evidence["final_spef"] = _evidence(results / "6_final.spef")
+        cdc = parse_timing(cdc_path)
 
     timing_text = timing_path.read_text(encoding="utf-8", errors="replace")
     delay_match = re.search(
@@ -128,7 +137,7 @@ def parse_openroad_artifact(
             raise ValueError("Sequential design has invalid Fmax")
     else:
         fmax_hz = None
-        hold_wns_ns = None
+        hold_wns_ns = _number(final, "finish__timing__hold__ws") if cdc else None
     setup_violations = _count(final, "finish__timing__drv__setup_violation_count")
     hold_violations = _count(final, "finish__timing__drv__hold_violation_count")
     drc_violations = _count(routing, "detailedroute__route__drc_errors")
@@ -146,6 +155,7 @@ def parse_openroad_artifact(
         and antenna_pins == 0
         and flow_errors == 0
         and lec_passed
+        and (cdc is None or cdc["status"] == "PASS")
     )
 
     return {
@@ -156,6 +166,7 @@ def parse_openroad_artifact(
             "flow_variant": flow_variant,
             "design_name": top_module,
             "clock_period_ns": clock_period_ns,
+            **({"cdc_qualification": cdc, **cdc["metrics"]} if cdc else {}),
             "synthesis_cell_area_um2": synthesis_area,
             "synthesis_cell_count": _count(synthesis, "synth__design__instance__count__stdcell"),
             "placed_cell_area_um2": final_area,

@@ -11,6 +11,17 @@ import re
 from pathlib import Path
 from typing import Any
 
+from rtlbaseline.backends.cdc_physical import (
+    MULTI_CLOCK,
+    TIMING_METRICS,
+)
+from rtlbaseline.backends.cdc_physical import (
+    validate_pins as validate_cdc_pins,
+)
+from rtlbaseline.backends.cdc_physical import (
+    validate_source_sdc as validate_cdc_sdc,
+)
+
 SINGLE_CLOCK = "single_clock"
 COMBINATIONAL_IO = "combinational_io"
 
@@ -28,7 +39,14 @@ COMBINATIONAL_METRICS = {
     "estimated_power_mw": SEQUENTIAL_METRICS["estimated_power_mw"],
 }
 
+MULTI_CLOCK_METRICS = {
+    "final_stdcell_area_um2": SEQUENTIAL_METRICS["final_stdcell_area_um2"],
+    "estimated_power_mw": SEQUENTIAL_METRICS["estimated_power_mw"],
+    **TIMING_METRICS,
+}
+
 PHYSICAL_DIRECTIONS = {
+    **dict.fromkeys(TIMING_METRICS, 1),
     "final_stdcell_area_um2": -1,
     "setup_wns_ns": 1,
     "hold_wns_ns": 1,
@@ -42,14 +60,18 @@ def get_profile(pins: dict[str, Any]) -> str:
     if not isinstance(physical, dict):
         raise ValueError("Missing [physical] settings")
     profile = physical.get("profile", SINGLE_CLOCK)
-    if profile not in (SINGLE_CLOCK, COMBINATIONAL_IO):
+    if profile not in (SINGLE_CLOCK, COMBINATIONAL_IO, MULTI_CLOCK):
         raise ValueError(f"Unsupported physical profile: {profile!r}")
+    if profile == MULTI_CLOCK:
+        validate_cdc_pins(pins)
     return profile
 
 
 def metrics_for(profile: str) -> dict[str, tuple[str, str, str]]:
     if profile == SINGLE_CLOCK:
         return SEQUENTIAL_METRICS
+    if profile == MULTI_CLOCK:
+        return MULTI_CLOCK_METRICS
     if profile == COMBINATIONAL_IO:
         return COMBINATIONAL_METRICS
     raise ValueError(f"Unsupported physical profile: {profile!r}")
@@ -57,7 +79,7 @@ def metrics_for(profile: str) -> dict[str, tuple[str, str, str]]:
 
 def directions_for_keys(keys: set[str]) -> dict[str, int] | None:
     """Only exact, allowlisted routed-metric sets can receive a PPA verdict."""
-    for metrics in (SEQUENTIAL_METRICS, COMBINATIONAL_METRICS):
+    for metrics in (SEQUENTIAL_METRICS, COMBINATIONAL_METRICS, MULTI_CLOCK_METRICS):
         if keys == set(metrics):
             return {key: PHYSICAL_DIRECTIONS[key] for key in metrics}
     return None
@@ -70,6 +92,9 @@ def validate_sdc(
     source = Path(sdc)
     if source.is_symlink() or not source.is_file():
         raise ValueError("Physical constraints must be a regular file")
+    if profile == MULTI_CLOCK:
+        validate_cdc_sdc(source, period_ns)
+        return
     # SDC is Tcl: a backslash-newline continues the current command. The
     # immutable Counter12 constraints use this syntax for every command.
     text = re.sub(r"\\\r?\n[ \t]*", " ", source.read_text(encoding="utf-8"))

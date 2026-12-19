@@ -747,6 +747,15 @@ async def main() -> int:
         raise ValueError("Feedback-disabled controls require a fixed attempt budget")
     manifest = args.manifest.resolve(strict=True)
     _validate_design(manifest)
+    selected_design = load_design(manifest)
+    if (
+        args.command == "run"
+        and selected_design.bundle is not None
+        and len(selected_design.bundle.clock_ports) > 1
+    ):
+        raise ValueError(
+            "F09 qualification-only multi-clock profile: autonomous campaigns remain blocked"
+        )
     output = _disjoint_output(args.output_dir, manifest)
     snapshot = run_preflight(args.toolchain_config) if args.toolchain_config else None
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]*", args.testbench_top) or not args.success_marker:
