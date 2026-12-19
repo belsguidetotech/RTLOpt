@@ -106,10 +106,66 @@ proc rtlrecipe_cdc_report {} {
         foreach net [get_nets -quiet -regexp "^${regex}$"] { lappend nets $net }
       }
       set net [rtlrecipe_cdc_one [lsort -unique $nets] "$name/$i net"]
-      set row [rtlrecipe_cdc_path "$name/$i" -from $clk($launch) -through $net -to $clk($capture) -path_delay max]
-      if {[lsearch -exact $regs($capture) [lindex $row 2]] < 0} {
-        error "F09 crossing $name/$i does not terminate at a receiving register data pin"
+      set connected [get_pins -of_objects $net]
+      set drivers {}
+
+      foreach pin $connected {
+        set pname [get_full_name $pin]
+        set cell [file dirname $pname]
+
+        if {[string match "*/Q" $pname] &&
+            [lsearch -exact $cells($launch) $cell] >= 0} {
+          lappend drivers $pin
+        }
       }
+
+      set driver [rtlrecipe_cdc_one $drivers "$name/$i launching register"]
+      set dname [get_full_name $driver]
+
+      # Follow combinational fanout to sequential endpoints.
+      set downstream [get_fanout -from $driver -flat -endpoints_only]
+      set receivers {}
+
+      foreach pin [lsort -unique [concat $connected $downstream]] {
+        set pname [get_full_name $pin]
+        set cell [file dirname $pname]
+
+        if {[string match "*/D" $pname] &&
+            [lsearch -exact $regs($capture) $pname] >= 0 &&
+            [lsearch -exact $cells($capture) $cell] >= 0} {
+          lappend receivers $pin
+        }
+      }
+
+      if {[llength $receivers] == 0} {
+        error "F09 missing receiving endpoint: $name/$i from=$dname"
+      }
+
+      set row {}
+
+      foreach receiver $receivers {
+        set rname [get_full_name $receiver]
+
+        set measured [rtlrecipe_cdc_path "$name/$i/$rname" -from $driver -to $receiver -path_delay max]
+
+        if {[lindex $measured 1] ne $dname ||
+            [lindex $measured 2] ne $rname} {
+          error "F09 crossing $name/$i timing endpoint mismatch"
+        }
+
+        if {[lindex $measured 0] < 0.0} {
+          error "F09 crossing $name/$i negative timing slack"
+        }
+
+        if {[llength $row] == 0 ||
+            [lindex $measured 0] < [lindex $row 0]} {
+          set row $measured
+        }
+
+        puts "F09 ENDPOINT PASS $name/$i from=$dname to=$rname slack=[lindex $measured 0]"
+      }
+
+      puts "F09 CROSS PASS $name/$i receivers=[llength $receivers] worst_slack=[lindex $row 0]"
       rtlrecipe_cdc_write $fh [list CROSS $name $i $launch $capture [get_full_name $net] {*}$row]
     }
   }
