@@ -6,6 +6,8 @@ Never use an LLM recommendation as a metric or change the golden reference.
 import json
 import math
 
+from agents.correctness_guidance import next_attempt_guidance
+
 
 def _vector(entry, directions):
     metrics = entry["report"]["metrics"]
@@ -109,7 +111,14 @@ def summarize_measurements(entries, directions):
 
 
 def experience_bundle(
-    history, measured, directions, *, parent_policy, max_chars, historical_experience=()
+    history,
+    measured,
+    directions,
+    *,
+    parent_policy,
+    max_chars,
+    historical_experience=(),
+    behavioral_contract=None,
 ):
     """Build bounded, explicit context; latest attempt and selected parent never truncated.
 
@@ -147,6 +156,12 @@ def experience_bundle(
         "historical_experience_advisory_only": [],
         "omitted_historical_count": len(historical_experience),
     }
+
+    if behavioral_contract is not None:
+        behavioral_contract.validate_current()
+        bundle["behavioral_contract"] = behavioral_contract.model_dump(mode="json")
+        bundle["behavioral_contract_sha256"] = behavioral_contract.sha256
+        bundle["next_attempt"] = next_attempt_guidance(latest)
 
     def serialize():
         return json.dumps(

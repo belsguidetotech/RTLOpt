@@ -6,6 +6,8 @@ from typing import Annotated, Any, Literal, Self
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from agents.behavioral_contract import BehavioralContract
+
 SHA256 = Annotated[
     str,
     StringConstraints(pattern=r"^[0-9a-f]{64}$"),
@@ -471,6 +473,7 @@ class ExperimentSettings(BaseModel):
     optimization_parent: Literal["golden", "pareto"] = "golden"
     experience_chars: int = Field(default=65536, ge=4096, le=1000000)
     experience_sources: tuple[ArtifactRef, ...] = ()
+    behavioral_contract: BehavioralContract | None = None
 
 
 class ExperimentResult(BaseModel):

@@ -119,7 +119,15 @@ def model_outputs(monkeypatch, *sources):
                 }
             )
         elif "Propose ONE concrete" in user_prompt:
-            text = "Remove carry logic while preserving output for all a and b."
+            text = json.dumps(
+                {
+                    "transformation": "Remove redundant carry logic while preserving output.",
+                    "obligation_ids": ["INTERFACE", "BEHAVIOR"],
+                    "expected_ppa_effect_unverified": "May reduce combinational area.",
+                    "correctness_risks": "Carry behavior must remain identical for all inputs.",
+                    "verification_plan": "Run the frozen testbench and formal equivalence.",
+                }
+            )
         else:
             text = next(stream)
         return (
@@ -315,6 +323,13 @@ def test_full_campaign_llm_physical_feedback_chain(design, monkeypatch):
     assert context["latest_attempt"]["candidate_id"] == starts[0]["attempt_id"]
     assert context["latest_attempt"]["physical_metrics"]
     assert context["latest_attempt"]["strategy_unverified"]
+    settings = ExperimentSettings.model_validate_json((root / "experiment.json").read_text())
+    assert settings.behavioral_contract is not None
+    assert context["behavioral_contract_sha256"] == settings.behavioral_contract.sha256
+    for path in root.rglob("proposal.json"):
+        hypothesis = json.loads(CandidateProposal.model_validate_json(path.read_text()).hypothesis)
+        assert hypothesis["obligation_ids"] == ["INTERFACE", "BEHAVIOR"]
+        assert hypothesis["verification_plan"]
     learner = [call for call in calls if call[0] == "mock/learner"]
     assert len(learner) == 2
     assert all(seed == 29 for _, seed, _ in learner)

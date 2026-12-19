@@ -83,6 +83,22 @@ def _elaborate_interfaces(
     return ("PASS" if evidence["golden"] == evidence["candidate"] else "FAIL"), evidence
 
 
+def _diagnostic_trace(proof_dir: Path) -> dict | None:
+    """Retain one deterministic EQY VCD diagnostic; do not reinterpret proof status."""
+    strategies = proof_dir / "strategies"
+    if strategies.is_symlink() or not strategies.is_dir():
+        return None
+    for path in sorted(strategies.rglob("trace*.vcd")):
+        if (
+            path.is_file()
+            and not path.is_symlink()
+            and path.resolve() == path.absolute()
+            and path.stat().st_size > 0
+        ):
+            return {"path": str(path), "sha256": sha256_file(path)}
+    return None
+
+
 def check_equivalence(
     config: DesignConfig,
     *,
@@ -129,6 +145,7 @@ def check_equivalence(
         "configuration": None,
         "proof_status": None,
         "eqy_output_directory": None,
+        "counterexample": None,
         "interface_validation": None,
         "reason": None,
     }
@@ -273,6 +290,8 @@ def check_equivalence(
     )
 
     result["eqy_output_directory"] = str(proof_dir)
+    if status == "NOT_PROVEN":
+        result["counterexample"] = _diagnostic_trace(proof_dir)
 
     result["configuration"] = {
         "path": str(config_file),
