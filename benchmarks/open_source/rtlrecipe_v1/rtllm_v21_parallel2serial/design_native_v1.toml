@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_parallel2serial"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_parallel2serial"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_parallel2serial.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "3eb5bdede36a1695941374158e17d8a37c7af2f8c705339ffccec74801c99cca"
+"testbench.v" = "5e58d526baa6e5e4c04141b85b6e7b512c469bb209829bb657e67df63fda4721"

@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_fsm"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_fsm"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_fsm.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "60ee84495e99deba0485680464f480f19ee53b96ec04609c08a4494f2b93b6e2"
+"testbench.v" = "77f50dcd0b5c748cab25508efe0685e1af5bd037e2c0b7299bc75aef6f67f667"

@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_multi_16bit"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_multi_16bit"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_multi_16bit.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "9f407bb96cb2d14a7667f0e2d0d44141b222ff840e5951f0386ab5e8b1de2f9e"
+"testbench.v" = "78e9b599707b0c5686ddd05266fe705015bec816297d5890061d97beea353b69"

@@ -1,0 +1,60 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Multiplier/multi_8bit/verified_multi_8bit.v",
+      "git_blob": "91d1f3b4071d80a9502e25ec015ab808f650bbb1",
+      "sha256": "2dbbc317ac7f55a4be3b4a763df9226969ec98bc05c7162c16b206a3b563321b",
+      "size": 426
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Multiplier/multi_8bit/testbench.v",
+      "git_blob": "cbee1e3962353fba85bdb9608e003c317ec07336",
+      "sha256": "d3cae1657ade1c6443e3a33e85417aaa61f55db12bc5fff20d7e5d5d689276e9",
+      "size": 1132
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Multiplier/multi_8bit/design_description.txt",
+      "git_blob": "f513bbd5cf17b4375f96c0659da071cc04636bde",
+      "sha256": "8d21cf2b47a9c529eb0830ca6eb3ca4b9021be254eeed2063319f18a9d601895",
+      "size": 1139
+    }
+  },
+  "infrastructure": {
+    "design_native_v1.toml": "baa4f96bddef0cec16bc0c817ace96308897cedc8e642b049469ba9275bca7c7"
+  },
+  "testbench_top": "testbench",
+  "success_marker": "=========== Your Design Passed ===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_multi_8bit.v": "2dbbc317ac7f55a4be3b4a763df9226969ec98bc05c7162c16b206a3b563321b",
+    "testbench.v": "d3cae1657ade1c6443e3a33e85417aaa61f55db12bc5fff20d7e5d5d689276e9",
+    "design_description.txt": "8d21cf2b47a9c529eb0830ca6eb3ca4b9021be254eeed2063319f18a9d601895",
+    "design_native_v1.toml": "baa4f96bddef0cec16bc0c817ace96308897cedc8e642b049469ba9275bca7c7"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

@@ -1,0 +1,123 @@
+{
+  "protocol": "secworks-native-original-v1",
+  "sources": [
+    {
+      "source": "secworks/aes",
+      "revision": "124d86a99445943c6d78ac0ab298738af6310561",
+      "path": "src/rtl/aes_core.v",
+      "local_path": "upstream/aes/src/rtl/aes_core.v",
+      "git_blob": "030ffc24ba3062538eb6eddfa3da7c6aa59af716",
+      "sha256": "06259118659263d2cc1e9880854c51a981659841e5e6a6179d536fce6c93aa59",
+      "size": 10557
+    },
+    {
+      "source": "secworks/aes",
+      "revision": "124d86a99445943c6d78ac0ab298738af6310561",
+      "path": "src/rtl/aes.v",
+      "local_path": "upstream/aes/src/rtl/aes.v",
+      "git_blob": "a2a744ce9d90564e299557075953f1a27f5c906b",
+      "sha256": "bc52be90d3d1da1ab8cd20a1b126d7e8f55ae4a721e0d478fdf7f901906129cb",
+      "size": 8503
+    },
+    {
+      "source": "secworks/aes",
+      "revision": "124d86a99445943c6d78ac0ab298738af6310561",
+      "path": "src/rtl/aes_key_mem.v",
+      "local_path": "upstream/aes/src/rtl/aes_key_mem.v",
+      "git_blob": "229170687f5426fb72d012ace6aa29bad192c78c",
+      "sha256": "bde5e8947010863033374219348ed77b97a968f7e5565046064dd594b38eead2",
+      "size": 12766
+    },
+    {
+      "source": "secworks/aes",
+      "revision": "124d86a99445943c6d78ac0ab298738af6310561",
+      "path": "src/rtl/aes_encipher_block.v",
+      "local_path": "upstream/aes/src/rtl/aes_encipher_block.v",
+      "git_blob": "a1b095499f1ddbbfe595a2623f72cbfeea33ecfe",
+      "sha256": "d44596e2f9590035166a9c4d7af41cec29e0f92b06c54ca0bd9575631b9be270",
+      "size": 14356
+    },
+    {
+      "source": "secworks/aes",
+      "revision": "124d86a99445943c6d78ac0ab298738af6310561",
+      "path": "src/rtl/aes_inv_sbox.v",
+      "local_path": "upstream/aes/src/rtl/aes_inv_sbox.v",
+      "git_blob": "c8a1ccc2788cc4f2bb1e23e00dd88d868fe852ad",
+      "sha256": "2e64290bf10830008b6cb58427af39e2c6ae9dff5f4cfc282d3afba0cb8dbc35",
+      "size": 11471
+    },
+    {
+      "source": "secworks/aes",
+      "revision": "124d86a99445943c6d78ac0ab298738af6310561",
+      "path": "src/rtl/aes_sbox.v",
+      "local_path": "upstream/aes/src/rtl/aes_sbox.v",
+      "git_blob": "21bdecdfae52a85fd2eb9524277bc6305ca0fa11",
+      "sha256": "60e7939de3a539176a8514c2e4a477f603173e6ae40512517ed6dfaaa7483fd9",
+      "size": 10489
+    },
+    {
+      "source": "secworks/aes",
+      "revision": "124d86a99445943c6d78ac0ab298738af6310561",
+      "path": "src/rtl/aes_decipher_block.v",
+      "local_path": "upstream/aes/src/rtl/aes_decipher_block.v",
+      "git_blob": "3e016fb3f8b64da7b9e92aa1c32cf8ea9be5d5d8",
+      "sha256": "8fde65aa76b92dbf926dc1032a246903c504bfe869c67965058b1fef1690ca19",
+      "size": 15524
+    },
+    {
+      "source": "secworks/aes",
+      "revision": "124d86a99445943c6d78ac0ab298738af6310561",
+      "path": "README.md",
+      "local_path": "upstream/aes/README.md",
+      "git_blob": "767da978eb8250663f975b6aa74b9cab744c2ac2",
+      "sha256": "3f6d2ec0e5694066603b191113b05b58ccbc78c94425966333e9736105f038fc",
+      "size": 5865
+    },
+    {
+      "source": "secworks/aes",
+      "revision": "124d86a99445943c6d78ac0ab298738af6310561",
+      "path": "LICENSE",
+      "local_path": "upstream/aes/LICENSE",
+      "git_blob": "ed7986d51b755db3e6bc11d89ddcb58cf8e79a01",
+      "sha256": "81899e14798bc6a06e02f48959e1825b9e631f0415bccf5b74e589dabd7c7f80",
+      "size": 1303
+    },
+    {
+      "source": "secworks/aes",
+      "revision": "124d86a99445943c6d78ac0ab298738af6310561",
+      "path": "aes.core",
+      "local_path": "upstream/aes/aes.core",
+      "git_blob": "c57a5f0214cbf3c7b0ecfa7c373147068d26270f",
+      "sha256": "55531adc0e479532b261ab23e088de0bcc17ef5c2af4277c8b9a37ce993c27f6",
+      "size": 1196
+    },
+    {
+      "source": "secworks/aes",
+      "revision": "124d86a99445943c6d78ac0ab298738af6310561",
+      "path": "src/tb/tb_aes.v",
+      "local_path": "upstream/aes/src/tb/tb_aes.v",
+      "git_blob": "24500d174239cdf5853c70b80341f5fc5f5160b2",
+      "sha256": "38bdf2aa618221e3a29586696ae12a4ba48a74e751e1361c98a522888697a0aa",
+      "size": 19142
+    }
+  ],
+  "native_testbench_top": "tb_aes",
+  "success_marker": "test cases completed successfully",
+  "failure_markers": [
+    "ERROR",
+    "Error:",
+    "FATAL",
+    "TIMEOUT",
+    "errors detected during testing",
+    "did not complete successfully",
+    "Incorrect data:",
+    "Unable to open",
+    "Invalid file descriptor"
+  ],
+  "expected_native_case_count": 20,
+  "infrastructure": {
+    "design_native_secworks_v1.toml": "08678994bca150a9be6d34dda4af7ab0be1f2c3ec629ce3ab6ebdb5744a9fea6"
+  },
+  "scope": "AES-128/AES-256 ECB encryption and decryption with original known vectors",
+  "physical_constraints_origin": null
+}

@@ -1,0 +1,64 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/synchronizer/verified_synchronizer.v",
+      "git_blob": "f6fe33904eb8d222136855655f4aa7d4fbf8050d",
+      "sha256": "384bdb6c873e02763cecbe80647460d6eb86222ce0d0fcdeacf6e405f46dd679",
+      "size": 872
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/synchronizer/testbench.v",
+      "git_blob": "246e29d89d81e0347af322d18e5cd672f992e793",
+      "sha256": "0d20968418301ed61df89fe95dc3b76b9cc8bbc231cf4f03bd31546cfd92a7df",
+      "size": 1830
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/synchronizer/design_description.txt",
+      "git_blob": "dc27a23f3dbde9caff169a36bb03341a096fadd0",
+      "sha256": "2a763a4120bcffae5dd421f9e5cf6292fb65fcf16433f40c91282c119228cb3f",
+      "size": 3360
+    }
+  },
+  "infrastructure": {
+    "name_adapter.v": "a05982371d0c673c86bec90895ac21eb033346764d0d59cd700417519f60811e",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "8b4a9b6ceba3d3b01d61934085ec362611e8730e05f3282c4658c17d7dc2836c"
+  },
+  "testbench_top": "testbench",
+  "success_marker": "===========Your Design Passed===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_synchronizer.v": "384bdb6c873e02763cecbe80647460d6eb86222ce0d0fcdeacf6e405f46dd679",
+    "testbench.v": "0d20968418301ed61df89fe95dc3b76b9cc8bbc231cf4f03bd31546cfd92a7df",
+    "design_description.txt": "2a763a4120bcffae5dd421f9e5cf6292fb65fcf16433f40c91282c119228cb3f",
+    "name_adapter.v": "a05982371d0c673c86bec90895ac21eb033346764d0d59cd700417519f60811e",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "8b4a9b6ceba3d3b01d61934085ec362611e8730e05f3282c4658c17d7dc2836c"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

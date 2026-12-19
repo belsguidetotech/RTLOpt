@@ -1,0 +1,60 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Frequency divider/freq_divbyfrac/verified_freq_divbyfrac.v",
+      "git_blob": "3c08acb175ef2758e779755f53f12035d8647188",
+      "sha256": "b252ccc57171c1807f30bcd7ddd9064d66c424108f361e2d050cefce6714edcd",
+      "size": 1332
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Frequency divider/freq_divbyfrac/testbench.v",
+      "git_blob": "b633ae99a49d8b40a9b6c2d2ca8caed0feed578b",
+      "sha256": "b9ce1c1af21970c3f039fc6324a6746c91fd85138de3dc1fa1414285c72bddcf",
+      "size": 1491
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Frequency divider/freq_divbyfrac/design_description.txt",
+      "git_blob": "4d22b1c363ac649bbe9f7b6b6b2ea9a9962be498",
+      "sha256": "1ec158d00b58c44e167142f10fbd87b9182dc4c2c6c15f24f80ae8a9e6ba6881",
+      "size": 1489
+    }
+  },
+  "infrastructure": {
+    "design_native_v1.toml": "b55a82f8cf392c93113630d4ff8b6fcd273264bf88ce60bdef2e32867e927cb1"
+  },
+  "testbench_top": "freq_divbyfrac_tb",
+  "success_marker": "=========== Your Design Passed ===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_freq_divbyfrac.v": "b252ccc57171c1807f30bcd7ddd9064d66c424108f361e2d050cefce6714edcd",
+    "testbench.v": "b9ce1c1af21970c3f039fc6324a6746c91fd85138de3dc1fa1414285c72bddcf",
+    "design_description.txt": "1ec158d00b58c44e167142f10fbd87b9182dc4c2c6c15f24f80ae8a9e6ba6881",
+    "design_native_v1.toml": "b55a82f8cf392c93113630d4ff8b6fcd273264bf88ce60bdef2e32867e927cb1"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

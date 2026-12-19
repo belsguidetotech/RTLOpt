@@ -1,11 +1,13 @@
 """Compile and run self-checking RTL benchmark testbenches."""
 
 import re
+import tempfile
 import time
 from pathlib import Path
 
 from rtlbaseline.backends.base import get_tool_version, run_tool, sha256_file
 from rtlbaseline.config import DesignConfig
+from rtlbaseline.native_expansion import native_case_count_ok
 from rtlbaseline.native_pilot import validate_pilot
 from rtlbaseline.oracle_dependencies import expand_oracle
 from rtlbaseline.sv_bundle import materialize, simulation_command
@@ -62,6 +64,16 @@ def simulate_rtl(
     output_dir = Path(log_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    runtime_data = provenance.get("runtime_data", {}) if provenance else {}
+    if runtime_data:
+        # Isolate original file-backed test vectors from the repository and other attempts.
+        workdir = Path(tempfile.mkdtemp(prefix="native_vectors_", dir=output_dir))
+        for name, expected in runtime_data.items():
+            source = config.manifest_path.parent / name
+            if source.is_symlink() or sha256_file(source) != expected:
+                raise ValueError(f"Native runtime data changed: {name}")
+            (workdir / name).write_bytes(source.read_bytes())
+
     executable = output_dir / "functional_sim.vvp"
     testbench = config.testbenches[0]
     compiled_oracle = testbench
@@ -88,6 +100,8 @@ def simulate_rtl(
 
     bundle_evidence = None
     if config.bundle is not None:
+        if runtime_data:
+            raise ValueError("Bundle runtime vectors require a separate pinned materialization")
         workdir, bundle_evidence = materialize(config, output_dir)
         compile_command = simulation_command(config, testbench_top)
 
@@ -159,6 +173,18 @@ def simulate_rtl(
 
     failures = [marker for marker in failure_markers if marker in output]
     success = success_marker in output
+    if provenance and not native_case_count_ok(
+        output, provenance.get("expected_native_case_count")
+    ):
+        success = False
+    if runtime_data:
+        for name, expected in runtime_data.items():
+            if sha256_file(workdir / name) != expected:
+                raise ValueError(f"Native runtime data changed during simulation: {name}")
+        report["native_runtime_data_sha256"] = runtime_data
+        validate_pilot(
+            config.manifest_path, testbench_top=testbench_top, success_marker=success_marker
+        )
 
     report["execution"] = executed.to_dict()
     report["success_marker_found"] = success

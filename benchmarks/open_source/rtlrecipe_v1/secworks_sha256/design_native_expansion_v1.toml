@@ -1,0 +1,24 @@
+[design]
+id = "secworks_sha256"
+source = "secworks/sha256"
+source_kind = "open_source"
+top_module = "sha256"
+revision = "f133b77d1c210d244ae0575e2fc0ccad81da2b17"
+
+[files]
+rtl = ["src/rtl/sha256.v", "src/rtl/sha256_core.v", "src/rtl/sha256_k_constants.v", "src/rtl/sha256_w_mem.v"]
+testbenches = ["src/tb/tb_sha256.v"]
+specification = "README.md"
+
+[bundle]
+editable_rtl = "src/rtl/sha256.v"
+include_dirs = []
+clock_ports = ["clk"]
+
+[bundle.input_sha256]
+"src/rtl/sha256.v" = "091d2338614c2f14dd61f663fe172a912616c76ac4a78c31be7b55e93a89b1cd"
+"src/rtl/sha256_core.v" = "cbde3534a650170774d177c20699e4d1c181e32f9213484c9a8f13123c3ef73b"
+"src/rtl/sha256_k_constants.v" = "78a9600a6968eb0dc04a3a9fdc6329d3b503044b5a2561263b1cdab18f657007"
+"src/rtl/sha256_w_mem.v" = "8e64070bda81e9d9010e556dc5f1b5acada562f2349fe2cefd1e51f8d82b06fb"
+"src/tb/tb_sha256.v" = "ea0b6aefa9d611b3c898d8c6c6d6e44b43925f925653fe76220800827cd04dc0"
+"README.md" = "5a01208a08ebc1729fadcdb4c2822bbe4d553ffe53689b47e9df9ac7b85c068f"

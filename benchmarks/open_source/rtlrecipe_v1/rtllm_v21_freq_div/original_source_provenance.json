@@ -1,0 +1,60 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Frequency divider/freq_div/verified_freq_div.v",
+      "git_blob": "eea3ee24dc2eb2a18cd7bd99aade085c746c5753",
+      "sha256": "01e245de204b7d8b33f04909e7ed05a4e1f0ec2ef3667dadb7283e9058738950",
+      "size": 839
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Frequency divider/freq_div/testbench.v",
+      "git_blob": "9dda4f5b338c56247277f2aec51ddae707ff7274",
+      "sha256": "3a24463619481aa88979edeb0721fef154f62d2c9aa09d9c4b56c3a24c0e3300",
+      "size": 1334
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Frequency divider/freq_div/design_description.txt",
+      "git_blob": "d2fdc13ff3327e7c9058747b70aabd238835134d",
+      "sha256": "781fb97e943c0998f6cc7573b772214ab8c242905531d2e95577593e9d0910e0",
+      "size": 1439
+    }
+  },
+  "infrastructure": {
+    "design_native_v1.toml": "a65ffa3efd7d10fd7958285206fd517e65b57e47580ecb5abeb1bbaefdc492d3"
+  },
+  "testbench_top": "test",
+  "success_marker": "===========Your Design Passed===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_freq_div.v": "01e245de204b7d8b33f04909e7ed05a4e1f0ec2ef3667dadb7283e9058738950",
+    "testbench.v": "3a24463619481aa88979edeb0721fef154f62d2c9aa09d9c4b56c3a24c0e3300",
+    "design_description.txt": "781fb97e943c0998f6cc7573b772214ab8c242905531d2e95577593e9d0910e0",
+    "design_native_v1.toml": "a65ffa3efd7d10fd7958285206fd517e65b57e47580ecb5abeb1bbaefdc492d3"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

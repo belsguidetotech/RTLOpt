@@ -1,0 +1,11 @@
+[design]
+id = "rtllm_v21_sub_64bit"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "sub_64bit"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_sub_64bit.v"]
+testbenches = ["testbench.v"]
+specification = "design_description.txt"

@@ -1,0 +1,11 @@
+[design]
+id = "rtllm_v21_float_multi"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "float_multi"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_float_multi.v"]
+testbenches = ["testbench.v"]
+specification = "design_description.txt"

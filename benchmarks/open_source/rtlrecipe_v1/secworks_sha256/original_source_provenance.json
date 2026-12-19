@@ -1,0 +1,96 @@
+{
+  "protocol": "secworks-native-original-v1",
+  "sources": [
+    {
+      "source": "secworks/sha256",
+      "revision": "f133b77d1c210d244ae0575e2fc0ccad81da2b17",
+      "path": "README.md",
+      "local_path": "upstream/sha256/README.md",
+      "git_blob": "728bf41b1b307a53dbf7e474d2fc9bbbe9b39562",
+      "sha256": "5a01208a08ebc1729fadcdb4c2822bbe4d553ffe53689b47e9df9ac7b85c068f",
+      "size": 5796
+    },
+    {
+      "source": "secworks/sha256",
+      "revision": "f133b77d1c210d244ae0575e2fc0ccad81da2b17",
+      "path": "LICENSE",
+      "local_path": "upstream/sha256/LICENSE",
+      "git_blob": "5c86e5ef83191536000a8895c2c6044cbac3c0a5",
+      "sha256": "943866e8c0449b472dfebe4d10f0641240abb37778165eb4e68200ce1180890d",
+      "size": 1303
+    },
+    {
+      "source": "secworks/sha256",
+      "revision": "f133b77d1c210d244ae0575e2fc0ccad81da2b17",
+      "path": "sha256.core",
+      "local_path": "upstream/sha256/sha256.core",
+      "git_blob": "dd1131f67937599fdcdaf7b337844123126bad53",
+      "sha256": "a701d95430faca6bb79728876bd622a7484e26d2b60786ff04acbb924910e67e",
+      "size": 910
+    },
+    {
+      "source": "secworks/sha256",
+      "revision": "f133b77d1c210d244ae0575e2fc0ccad81da2b17",
+      "path": "src/tb/tb_sha256.v",
+      "local_path": "upstream/sha256/src/tb/tb_sha256.v",
+      "git_blob": "905a2cd2e0f938795600f00a7573fd36eedbccd9",
+      "sha256": "ea0b6aefa9d611b3c898d8c6c6d6e44b43925f925653fe76220800827cd04dc0",
+      "size": 24003
+    },
+    {
+      "source": "secworks/sha256",
+      "revision": "f133b77d1c210d244ae0575e2fc0ccad81da2b17",
+      "path": "src/rtl/sha256.v",
+      "local_path": "upstream/sha256/src/rtl/sha256.v",
+      "git_blob": "c47500c8bfa3bc2f97529e3a020cefc36b0dbc28",
+      "sha256": "091d2338614c2f14dd61f663fe172a912616c76ac4a78c31be7b55e93a89b1cd",
+      "size": 8433
+    },
+    {
+      "source": "secworks/sha256",
+      "revision": "f133b77d1c210d244ae0575e2fc0ccad81da2b17",
+      "path": "src/rtl/sha256_core.v",
+      "local_path": "upstream/sha256/src/rtl/sha256_core.v",
+      "git_blob": "b2c880e737438f46c628125a5772abf1de1c174a",
+      "sha256": "cbde3534a650170774d177c20699e4d1c181e32f9213484c9a8f13123c3ef73b",
+      "size": 15422
+    },
+    {
+      "source": "secworks/sha256",
+      "revision": "f133b77d1c210d244ae0575e2fc0ccad81da2b17",
+      "path": "src/rtl/sha256_k_constants.v",
+      "local_path": "upstream/sha256/src/rtl/sha256_k_constants.v",
+      "git_blob": "bae748e153b9ca187d8f9672549c6352bbc7cfbc",
+      "sha256": "78a9600a6968eb0dc04a3a9fdc6329d3b503044b5a2561263b1cdab18f657007",
+      "size": 4885
+    },
+    {
+      "source": "secworks/sha256",
+      "revision": "f133b77d1c210d244ae0575e2fc0ccad81da2b17",
+      "path": "src/rtl/sha256_w_mem.v",
+      "local_path": "upstream/sha256/src/rtl/sha256_w_mem.v",
+      "git_blob": "06f4d467f4b858b82fb1e1655a6a97fbd85405fb",
+      "sha256": "8e64070bda81e9d9010e556dc5f1b5acada562f2349fe2cefd1e51f8d82b06fb",
+      "size": 8495
+    }
+  ],
+  "native_testbench_top": "tb_sha256",
+  "success_marker": "test cases completed successfully",
+  "failure_markers": [
+    "ERROR",
+    "Error:",
+    "FATAL",
+    "TIMEOUT",
+    "errors detected during testing",
+    "did not complete successfully",
+    "Incorrect data:",
+    "Unable to open",
+    "Invalid file descriptor"
+  ],
+  "expected_native_case_count": 5,
+  "infrastructure": {
+    "design_native_secworks_v1.toml": "98c5986e228af7a63b8aea7b56f31d2c046c001ea0dee74b9a16f13ac8fb4c9a"
+  },
+  "scope": "SHA-224/SHA-256 single and multiple blocks, including nine-block regression",
+  "physical_constraints_origin": null
+}

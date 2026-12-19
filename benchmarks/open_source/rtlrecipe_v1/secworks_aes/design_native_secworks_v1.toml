@@ -1,0 +1,11 @@
+[design]
+id = "secworks_aes"
+source = "secworks/aes"
+source_kind = "open_source"
+top_module = "aes"
+revision = "124d86a99445943c6d78ac0ab298738af6310561"
+
+[files]
+rtl = ["src/rtl/aes_core.v", "src/rtl/aes.v", "src/rtl/aes_key_mem.v", "src/rtl/aes_encipher_block.v", "src/rtl/aes_inv_sbox.v", "src/rtl/aes_sbox.v", "src/rtl/aes_decipher_block.v"]
+testbenches = ["src/tb/tb_aes.v"]
+specification = "README.md"

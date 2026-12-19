@@ -1,0 +1,74 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/calendar/verified_calendar.v",
+      "git_blob": "25a57565ec267bb64ef5edb0edfa7e92fb75a006",
+      "sha256": "aa9a3069521b019f973c9c8fdc8fe166ef2e1cbc5d03b29f253e88cb6fe3e7a9",
+      "size": 740
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/calendar/testbench.v",
+      "git_blob": "a970d7fdc759242cc325cf135e56053603a134d0",
+      "sha256": "50f9797c93eadd11cd73c8caa64c0c01e78b743e1d62f8f1ea653192a3c37535",
+      "size": 905
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/calendar/design_description.txt",
+      "git_blob": "8a3786316e46eead8ffeb70c3649888e901ad163",
+      "sha256": "9f4d90cde753dc658801a7f6e1ac9f773ebd284d7e1f2b507a3ba7b84f17d6a3",
+      "size": 2113
+    },
+    "runtime_data:reference.txt": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/calendar/reference.txt",
+      "git_blob": "a1484d9c652237d236c803d8ac211ad5e2b2888f",
+      "sha256": "3f0fd2eb09f451ed784ec2f56c228be36190b4051abab01b121cf42bf70ca821",
+      "size": 24000
+    }
+  },
+  "infrastructure": {
+    "name_adapter.v": "823cda0be6b3e369a0aff1f99185eb3a78c2dcff106d6bc499f5017c5b50ad54",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "5519d1d2662be24503e927dca011eca6c060e27bc44da635eedbc965a3aa9ba5"
+  },
+  "testbench_top": "main",
+  "success_marker": "===========Your Design Passed===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_calendar.v": "aa9a3069521b019f973c9c8fdc8fe166ef2e1cbc5d03b29f253e88cb6fe3e7a9",
+    "testbench.v": "50f9797c93eadd11cd73c8caa64c0c01e78b743e1d62f8f1ea653192a3c37535",
+    "design_description.txt": "9f4d90cde753dc658801a7f6e1ac9f773ebd284d7e1f2b507a3ba7b84f17d6a3",
+    "reference.txt": "3f0fd2eb09f451ed784ec2f56c228be36190b4051abab01b121cf42bf70ca821",
+    "name_adapter.v": "823cda0be6b3e369a0aff1f99185eb3a78c2dcff106d6bc499f5017c5b50ad54",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "5519d1d2662be24503e927dca011eca6c060e27bc44da635eedbc965a3aa9ba5"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

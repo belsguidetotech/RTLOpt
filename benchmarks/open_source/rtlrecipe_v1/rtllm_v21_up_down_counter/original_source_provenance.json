@@ -1,0 +1,60 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Control/Counter/up_down_counter/verified_up_down_counter.v",
+      "git_blob": "97b3c8cf23f80a71756184e34112e29bbcb05721",
+      "sha256": "4af9a3fe6a61aefa2e6ba8df99bf10e2f1432a9c2cf460b8267d2ce14e739445",
+      "size": 766
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Control/Counter/up_down_counter/testbench.v",
+      "git_blob": "c2301b59738579299607e08e302597e94f77c80d",
+      "sha256": "d7fde8db2019384d00c5933ebad11757a37f2e21e49c0e778986f57739723f95",
+      "size": 1294
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Control/Counter/up_down_counter/design_description.txt",
+      "git_blob": "6271ab74d4fe847c4a2dc21bef6e83d2cf8c263b",
+      "sha256": "c14e7e7b9c465d9b65a4e69ea437ca57c76fae5ef9dbd7711aff5765745efcaa",
+      "size": 1065
+    }
+  },
+  "infrastructure": {
+    "design_native_v1.toml": "16959450adfc446673bc649c57960a319bb033146998ca486863915e1bcd9f9b"
+  },
+  "testbench_top": "testbench",
+  "success_marker": "=========== Your Design Passed ===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_up_down_counter.v": "4af9a3fe6a61aefa2e6ba8df99bf10e2f1432a9c2cf460b8267d2ce14e739445",
+    "testbench.v": "d7fde8db2019384d00c5933ebad11757a37f2e21e49c0e778986f57739723f95",
+    "design_description.txt": "c14e7e7b9c465d9b65a4e69ea437ca57c76fae5ef9dbd7711aff5765745efcaa",
+    "design_native_v1.toml": "16959450adfc446673bc649c57960a319bb033146998ca486863915e1bcd9f9b"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

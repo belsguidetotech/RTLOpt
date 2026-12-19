@@ -1,0 +1,23 @@
+schema_version = "1.0"
+[source]
+repository = "https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts.git"
+commit = "64939f3717ad7c694199ba04cb98924b98022868"
+[container]
+image = "openroad/orfs@sha256:6810dbf0e03dddbc89ed8c0a1e13cad09ce4c98d40c4ac0ab99fdc04b0676347"
+[design]
+id = "secworks_aes"
+top_module = "aes"
+rtl = "benchmarks/open_source/rtlrecipe_v1/secworks_aes/src/rtl/aes.v"
+rtl_sha256 = "bc52be90d3d1da1ab8cd20a1b126d7e8f55ae4a721e0d478fdf7f901906129cb"
+config = "physical/openroad/secworks_aes/config.mk"
+constraints = "physical/openroad/secworks_aes/constraint.sdc"
+bundle_manifest = "benchmarks/open_source/rtlrecipe_v1/secworks_aes/design_native_expansion_v1.toml"
+[physical]
+profile = "single_clock"
+platform = "sky130hd"
+flow_variant = "base"
+clock_period_ns = 100.0
+[technology]
+corner = "tt_025C_1v80"
+liberty_relative_path = "flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
+liberty_sha256 = "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9"

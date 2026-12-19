@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_pulse_detect"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_pulse_detect"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_pulse_detect.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "e00fd7fd5b5b351115ff8625ab1cb3d956b370d19994ac7144d55a7d22024c18"
+"testbench.v" = "747cba291a0151428565d6418e228c62fa7265b93da146d412e179e67acf8b13"

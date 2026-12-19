@@ -1,0 +1,64 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/parallel2serial/verified_parallel2serial.v",
+      "git_blob": "40400e00878b652ca2455fcf804471bee8605179",
+      "sha256": "730ebfdfce685f046173499418944f1d0cf07a8bc99f9f9f85abbbbaebeb1e1e",
+      "size": 613
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/parallel2serial/testbench.v",
+      "git_blob": "bc8d2f269045e1295f48e1451de7b1f7460d90c7",
+      "sha256": "5e58d526baa6e5e4c04141b85b6e7b512c469bb209829bb657e67df63fda4721",
+      "size": 1724
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/parallel2serial/design_description.txt",
+      "git_blob": "fbdc514e95b7a1f9e2e48514a28c3e0b1f7b5d0d",
+      "sha256": "690e82a1f60b4a170a1d39f4277b66ec46ed9dddb5ee5f0ab980dd83301e9ee4",
+      "size": 1480
+    }
+  },
+  "infrastructure": {
+    "name_adapter.v": "3eb5bdede36a1695941374158e17d8a37c7af2f8c705339ffccec74801c99cca",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "b5cf21ec47e2d3d45fc729d4af742f9f6111c1ff0432c9dbe187e4ed6b40fba8"
+  },
+  "testbench_top": "parallel2serial_tb",
+  "success_marker": "===========Your Design Passed===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_parallel2serial.v": "730ebfdfce685f046173499418944f1d0cf07a8bc99f9f9f85abbbbaebeb1e1e",
+    "testbench.v": "5e58d526baa6e5e4c04141b85b6e7b512c469bb209829bb657e67df63fda4721",
+    "design_description.txt": "690e82a1f60b4a170a1d39f4277b66ec46ed9dddb5ee5f0ab980dd83301e9ee4",
+    "name_adapter.v": "3eb5bdede36a1695941374158e17d8a37c7af2f8c705339ffccec74801c99cca",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "b5cf21ec47e2d3d45fc729d4af742f9f6111c1ff0432c9dbe187e4ed6b40fba8"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

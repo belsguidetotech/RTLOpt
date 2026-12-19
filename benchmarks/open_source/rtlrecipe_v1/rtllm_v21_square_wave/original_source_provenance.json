@@ -1,0 +1,60 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Signal generation/square_wave/verified_square_wave.v",
+      "git_blob": "251d7b7d6c38f12d1b249cb27219c1d33264637f",
+      "sha256": "f66679b43669251b4f314f17b1fde4b3989edd0562cc251b41958b3a39bb75ff",
+      "size": 430
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Signal generation/square_wave/testbench.v",
+      "git_blob": "4b62a4a8023ae1e6ea042e00eb605603d471bd3a",
+      "sha256": "c5258a22ec73312bcf090d16a7110607e08d46eb32d86510315b4cae2bb6c964",
+      "size": 1288
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Signal generation/square_wave/design_description.txt",
+      "git_blob": "d9a4825f5cb37a5efe98f036358530496827e8f2",
+      "sha256": "041d9c44829d46b71635dc56c8f739f50663e11d2c6685708a8289aee9ca2f00",
+      "size": 1235
+    }
+  },
+  "infrastructure": {
+    "design_native_v1.toml": "a277662d9630e3fcbec7a71cecd89a612b365a0398176f53dd53c92a78044119"
+  },
+  "testbench_top": "square_wave_tb",
+  "success_marker": "=========== Your Design Passed ===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_square_wave.v": "f66679b43669251b4f314f17b1fde4b3989edd0562cc251b41958b3a39bb75ff",
+    "testbench.v": "c5258a22ec73312bcf090d16a7110607e08d46eb32d86510315b4cae2bb6c964",
+    "design_description.txt": "041d9c44829d46b71635dc56c8f739f50663e11d2c6685708a8289aee9ca2f00",
+    "design_native_v1.toml": "a277662d9630e3fcbec7a71cecd89a612b365a0398176f53dd53c92a78044119"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

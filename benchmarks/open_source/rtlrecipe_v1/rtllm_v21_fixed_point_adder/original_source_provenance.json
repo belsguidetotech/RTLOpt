@@ -1,0 +1,60 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Other/fixed_point_adder/verified_fixed_point_adder.v",
+      "git_blob": "c6bc17180991d5aeda8c416e3133187ad30ff5b8",
+      "sha256": "f7f37c20ccf3786d6a9629d5546b7dda16e9daf4f7ebf01e79f90cc51b4f00ee",
+      "size": 1076
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Other/fixed_point_adder/testbench.v",
+      "git_blob": "4063a62f6755291919c298c4638bd01aa8cb2c7c",
+      "sha256": "e178ec5bcf8767e43fa26d611365d0586e8b1c40e79a3bfa9c86ccdd515506ec",
+      "size": 1496
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Other/fixed_point_adder/design_description.txt",
+      "git_blob": "c7eb830cbf60e935f54900a4bb3980e9a1821f38",
+      "sha256": "2e035845450923f438b7bbd450cef9d4eef8f1e30dba713bb985a04e504f7b68",
+      "size": 1761
+    }
+  },
+  "infrastructure": {
+    "design_native_v1.toml": "b3e4a34e5032ae4c5d19bb6a36570dafe24d0976b95704481e032a1a2de15cab"
+  },
+  "testbench_top": "testbench",
+  "success_marker": "=========== Your Design Passed ===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_fixed_point_adder.v": "f7f37c20ccf3786d6a9629d5546b7dda16e9daf4f7ebf01e79f90cc51b4f00ee",
+    "testbench.v": "e178ec5bcf8767e43fa26d611365d0586e8b1c40e79a3bfa9c86ccdd515506ec",
+    "design_description.txt": "2e035845450923f438b7bbd450cef9d4eef8f1e30dba713bb985a04e504f7b68",
+    "design_native_v1.toml": "b3e4a34e5032ae4c5d19bb6a36570dafe24d0976b95704481e032a1a2de15cab"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_accu"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_accu"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_accu.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "e746ad1f9a403a94224665afbb4ecb4e18094ba5db1b3c981b0a7b4ce57fa982"
+"testbench.v" = "caa0a4c575f65691ab0dc1ceb018a64611b64cf3f6a20049c6f191c720f724b0"

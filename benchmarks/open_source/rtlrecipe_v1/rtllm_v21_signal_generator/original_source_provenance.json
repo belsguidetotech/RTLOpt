@@ -1,0 +1,74 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Signal generation/signal_generator/verified_signal_generator.v",
+      "git_blob": "8c748addf3c61ab76134c0b4c1030e26d343e922",
+      "sha256": "ef8fb029d6d48f1560e3663dc7170b6638f8b050f6374ea2bd638145a3d5f503",
+      "size": 629
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Signal generation/signal_generator/testbench.v",
+      "git_blob": "3e6e5822adc27f225301935580cf74e627e82a03",
+      "sha256": "53b6eadedabe49eb0db5d013de4e2efa68c3365d3936aa045fca8a450e004ed8",
+      "size": 834
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Signal generation/signal_generator/design_description.txt",
+      "git_blob": "2f2cc63da36f2830f2e1a72894674675e6c6ade1",
+      "sha256": "6b930b83267aac2eda4016500914041d3e6f5ba04c3b002da1143a3841e398ca",
+      "size": 1764
+    },
+    "runtime_data:tri_gen.txt": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Signal generation/signal_generator/tri_gen.txt",
+      "git_blob": "23b3e4f0898ca0cc01ef06aa3bcb40c6a384eb95",
+      "sha256": "1eb5ce27830b09108fffb49ca9c2a2ce1e6212a89b64557f4d768c039ef8507f",
+      "size": 300
+    }
+  },
+  "infrastructure": {
+    "name_adapter.v": "c17ed8ddaeb49f76d38d9f520bdd789817f65230f6bd99ccceaed06862ed7c04",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "a060101f9f10ab3aaabe7493e7ee54ad8e4298c9af8c70d5bbc164fa872e694b"
+  },
+  "testbench_top": "tb_signal_generator",
+  "success_marker": "===========Your Design Passed===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_signal_generator.v": "ef8fb029d6d48f1560e3663dc7170b6638f8b050f6374ea2bd638145a3d5f503",
+    "testbench.v": "53b6eadedabe49eb0db5d013de4e2efa68c3365d3936aa045fca8a450e004ed8",
+    "design_description.txt": "6b930b83267aac2eda4016500914041d3e6f5ba04c3b002da1143a3841e398ca",
+    "tri_gen.txt": "1eb5ce27830b09108fffb49ca9c2a2ce1e6212a89b64557f4d768c039ef8507f",
+    "name_adapter.v": "c17ed8ddaeb49f76d38d9f520bdd789817f65230f6bd99ccceaed06862ed7c04",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "a060101f9f10ab3aaabe7493e7ee54ad8e4298c9af8c70d5bbc164fa872e694b"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

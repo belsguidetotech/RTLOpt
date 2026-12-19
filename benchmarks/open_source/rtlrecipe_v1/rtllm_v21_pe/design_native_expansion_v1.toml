@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_pe"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_pe"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_pe.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "e58107f40547d64774912c09449997c54d1a9797ad7fc46063210e1731bd3f71"
+"testbench.v" = "ef3d60f510a67a693aea17e1649c45177fcfdb57054331de4e61e3bac701d028"

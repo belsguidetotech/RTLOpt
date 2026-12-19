@@ -1,0 +1,64 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/traffic_light/verified_traffic_light.v",
+      "git_blob": "9f50e86dee70bda220a8fe35d609d2b2c82a129d",
+      "sha256": "f4fe30d2867d48011e1c9d459b318d3cae99ed1959cfb419317d98708a9e89bc",
+      "size": 1732
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/traffic_light/testbench.v",
+      "git_blob": "65015e144478b7ceab22aac9937d45d3b5dfabb4",
+      "sha256": "270cdacf8544889440e53fb0d457516723918893c5f5cc47aa8ccc57fc098b76",
+      "size": 2131
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/Others/traffic_light/design_description.txt",
+      "git_blob": "82975080480872bafbf6a1fc5bf2c045273134f0",
+      "sha256": "9b10903e7cc88e7da0ecd7acc60685302e74c33891dc030d362fd64afcc25506",
+      "size": 3369
+    }
+  },
+  "infrastructure": {
+    "name_adapter.v": "2fcabe07676fd74ff851d0335f9ecb2d12abe92ada41e62862a303aeb60d3bd6",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "1b0d2298d3a338a3885b0e9a13a87d91b7be246ae31ceefa8a492b69cab780fc"
+  },
+  "testbench_top": "tb_traffic_light",
+  "success_marker": "===========Your Design Passed===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_traffic_light.v": "f4fe30d2867d48011e1c9d459b318d3cae99ed1959cfb419317d98708a9e89bc",
+    "testbench.v": "270cdacf8544889440e53fb0d457516723918893c5f5cc47aa8ccc57fc098b76",
+    "design_description.txt": "9b10903e7cc88e7da0ecd7acc60685302e74c33891dc030d362fd64afcc25506",
+    "name_adapter.v": "2fcabe07676fd74ff851d0335f9ecb2d12abe92ada41e62862a303aeb60d3bd6",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "1b0d2298d3a338a3885b0e9a13a87d91b7be246ae31ceefa8a492b69cab780fc"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

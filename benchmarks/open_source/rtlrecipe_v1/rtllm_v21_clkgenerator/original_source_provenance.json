@@ -1,0 +1,60 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/RISC-V/clkgenerator/verified_clkgenerator.v",
+      "git_blob": "58f3d65ec4996f15cb1de4a547f3aa56c518f424",
+      "sha256": "62129a458c3648cde000e1eb0ac149d3970b4160664012afbf6f662811e89a92",
+      "size": 351
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/RISC-V/clkgenerator/testbench.v",
+      "git_blob": "710b7af4e80da86640aaf555d5b13bd42234bb6a",
+      "sha256": "139d92585a02a081a7031709a64d689ce72fe61b8f34557f4aba77df7acd618d",
+      "size": 912
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/RISC-V/clkgenerator/design_description.txt",
+      "git_blob": "bfdb75c09cd01574b3c057fd07cd2dbfdbbc7c25",
+      "sha256": "bfc7800fd9ba18c8047b9e1ad864d547c484bbb1110fab518111aae6359b3ec7",
+      "size": 571
+    }
+  },
+  "infrastructure": {
+    "design_native_v1.toml": "fc3ee95ec049881c3e627ea6af0676b30043f05e66890efc8dbd9d67817bb7a7"
+  },
+  "testbench_top": "clkgenerator_tb",
+  "success_marker": "=========== Your Design Passed ===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_clkgenerator.v": "62129a458c3648cde000e1eb0ac149d3970b4160664012afbf6f662811e89a92",
+    "testbench.v": "139d92585a02a081a7031709a64d689ce72fe61b8f34557f4aba77df7acd618d",
+    "design_description.txt": "bfc7800fd9ba18c8047b9e1ad864d547c484bbb1110fab518111aae6359b3ec7",
+    "design_native_v1.toml": "fc3ee95ec049881c3e627ea6af0676b30043f05e66890efc8dbd9d67817bb7a7"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

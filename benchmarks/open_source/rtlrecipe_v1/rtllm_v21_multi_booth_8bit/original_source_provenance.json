@@ -1,0 +1,74 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Multiplier/multi_booth_8bit/verified_booth4_mul.v",
+      "git_blob": "b5360617fccf004e0a585153f5fc2193371e3496",
+      "sha256": "ebdfb95c5ac427b8b5e202732491072bddb6f3523f4f55d3ce7e2b9ddf229777",
+      "size": 837
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Multiplier/multi_booth_8bit/testbench.v",
+      "git_blob": "0389ffb2a55d06e4905038c70a39e309c543e03b",
+      "sha256": "0d4abbb1fbc0775bd0241e147173979bedabfc01773f11f68d6dd674c29b3cdb",
+      "size": 1902
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Multiplier/multi_booth_8bit/design_description.txt",
+      "git_blob": "9be5ce5757d24f453786c57c1ec706c693a47bb2",
+      "sha256": "2c49fd123f165369cf6dfef0f6fb6b2e3b886e3985e83db4582ec331a7655842",
+      "size": 1789
+    },
+    "runtime_data:test_data.dat": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Multiplier/multi_booth_8bit/test_data.dat",
+      "git_blob": "467e06ba199bcb8563f72c8c9b6c2a3104a8a246",
+      "sha256": "c8969417dc5a7dc05f20783c17b00909022d4b0ec050420256961a818208fe9a",
+      "size": 56
+    }
+  },
+  "infrastructure": {
+    "name_adapter.v": "e431bbdd3c86c282b1980fe18eae6da0b7b6a77365458e15c7c66560851cd48f",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "f6db052978eacc04666024314fefac1ae9d707648e606a389b5982705163cb55"
+  },
+  "testbench_top": "booth4_mul_tb",
+  "success_marker": "===========Your Design Passed===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_booth4_mul.v": "ebdfb95c5ac427b8b5e202732491072bddb6f3523f4f55d3ce7e2b9ddf229777",
+    "testbench.v": "0d4abbb1fbc0775bd0241e147173979bedabfc01773f11f68d6dd674c29b3cdb",
+    "design_description.txt": "2c49fd123f165369cf6dfef0f6fb6b2e3b886e3985e83db4582ec331a7655842",
+    "test_data.dat": "c8969417dc5a7dc05f20783c17b00909022d4b0ec050420256961a818208fe9a",
+    "name_adapter.v": "e431bbdd3c86c282b1980fe18eae6da0b7b6a77365458e15c7c66560851cd48f",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "f6db052978eacc04666024314fefac1ae9d707648e606a389b5982705163cb55"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

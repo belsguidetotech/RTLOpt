@@ -1,0 +1,78 @@
+{
+  "protocol": "secworks-native-original-v1",
+  "sources": [
+    {
+      "source": "secworks/uart",
+      "revision": "fc8797324c7ef20dc3937eb57d7a7731a9a9a903",
+      "path": "README.md",
+      "local_path": "upstream/uart/README.md",
+      "git_blob": "8afebcab8dc2f6ea90da361aa23a281f56dfeb12",
+      "sha256": "c6c21feefa6fc2f2cbb4b446259d2373fc1e3c3c6a7aaa255ba953b299d6e5c7",
+      "size": 176
+    },
+    {
+      "source": "secworks/uart",
+      "revision": "fc8797324c7ef20dc3937eb57d7a7731a9a9a903",
+      "path": "LICENSE",
+      "local_path": "upstream/uart/LICENSE",
+      "git_blob": "ed7986d51b755db3e6bc11d89ddcb58cf8e79a01",
+      "sha256": "81899e14798bc6a06e02f48959e1825b9e631f0415bccf5b74e589dabd7c7f80",
+      "size": 1303
+    },
+    {
+      "source": "secworks/uart",
+      "revision": "fc8797324c7ef20dc3937eb57d7a7731a9a9a903",
+      "path": "uart.core",
+      "local_path": "upstream/uart/uart.core",
+      "git_blob": "7062412b3bf2e45542185ca8f6b899bde990455a",
+      "sha256": "f2888f872a35c2662e19ca1f68e36f3ba2ada8d11153bc01671d01953ee05e67",
+      "size": 636
+    },
+    {
+      "source": "secworks/uart",
+      "revision": "fc8797324c7ef20dc3937eb57d7a7731a9a9a903",
+      "path": "src/tb/tb_uart.v",
+      "local_path": "upstream/uart/src/tb/tb_uart.v",
+      "git_blob": "5f538e67c642717d746c67a42bf22aa190dc799b",
+      "sha256": "0e290df1cbbabb3b0454206886d38a5f5a0bd43644067aaeb56da84b50ebdcfb",
+      "size": 11766
+    },
+    {
+      "source": "secworks/uart",
+      "revision": "fc8797324c7ef20dc3937eb57d7a7731a9a9a903",
+      "path": "src/rtl/uart.v",
+      "local_path": "upstream/uart/src/rtl/uart.v",
+      "git_blob": "016e284a9da61e6925a1a4029a0b448b15a43165",
+      "sha256": "205b526f3d06a44f401a71487f1363e1c0d40df11ed93f8f4d20de00d9ac201a",
+      "size": 8663
+    },
+    {
+      "source": "secworks/uart",
+      "revision": "fc8797324c7ef20dc3937eb57d7a7731a9a9a903",
+      "path": "src/rtl/uart_core.v",
+      "local_path": "upstream/uart/src/rtl/uart_core.v",
+      "git_blob": "4abff11ef8d1b3e4252f5e64c8f67b297a0c6ed5",
+      "sha256": "26b16b0b54a6df678db2f184b9550a9c235bbdf80a16387967a89e88fcfb89bc",
+      "size": 15075
+    }
+  ],
+  "native_testbench_top": "tb_uart",
+  "success_marker": "test cases completed successfully",
+  "failure_markers": [
+    "ERROR",
+    "Error:",
+    "FATAL",
+    "TIMEOUT",
+    "errors detected during testing",
+    "did not complete successfully",
+    "Incorrect data:",
+    "Unable to open",
+    "Invalid file descriptor"
+  ],
+  "expected_native_case_count": 4,
+  "infrastructure": {
+    "design_native_secworks_v1.toml": "752329e630d5a02ac221fa0e2851d68555741869465c62b8eddecad587b389a6"
+  },
+  "scope": "Four received bytes checked via original hierarchical reference; no full TX/protocol coverage",
+  "physical_constraints_origin": null
+}
