@@ -1,58 +1,60 @@
 # RTLRecipe
 
-RTLRecipe runs a bounded Academy Designer–Evaluator–Learner loop for a standalone RTL design. The Designer generates candidate RTL, the Evaluator runs an independent oracle and EDA checks, and the Learner returns evidence-backed feedback. The Coordinator retains the best proved candidate under the chosen objective or records `NO_ELIGIBLE_IMPROVEMENT`.
+One bounded, autonomous optimization campaign: LLM Designer, deterministic
+Evaluator, gated hosted physical PPA, mandatory LLM Learner, and a local report.
 
-## Run a design
+## Run
 
-Use the locked Python 3.14 environment and have `iverilog`, `vvp`, `yosys` and `eqy` on PATH. When EQY is unavailable, the trial still records compilation, simulation and available generic synthesis, with formal marked `UNAVAILABLE` and promotion blocked.
+Use the locked Python 3.14 environment and have `iverilog`, `vvp`, `yosys` and
+`eqy` on PATH. Authenticate `gh` for the authorized GitHub repository. The
+current design contract requires a standalone RTL file, an independent
+self-checking testbench, a specification, and matching per-design ORFS pins.
 
-Put the golden RTL, independent self-checking testbench, specification and any constraints or workload in the design directory. Use one standalone RTL file and one testbench file. The oracle should exit nonzero on failure, have a bounded timeout, and emit its success marker only after all checks pass.
+Configure the Designer and Learner independently using environment variables:
+`RTLOPT_LLM_MODEL`, `RTLOPT_LLM_BASE_URL`, `RTLOPT_LLM_API_KEY`,
+`RTLOPT_LEARNER_MODEL`, `RTLOPT_LEARNER_BASE_URL`, `RTLOPT_LEARNER_API_KEY`.
+Provider routing, token limits, timeouts, temperature and seed transmission are
+also configurable. Never commit API keys. Use remote inference and publication
+only for authorized inputs. Hosted physical execution currently requires an
+`open_source` manifest.
 
-```toml
-[design]
-id = "my_design"
-source = "local"
-source_kind = "proprietary"  # open_source for public RTL
-top_module = "my_dut"
-
-[files]
-rtl = ["golden.sv"]
-testbenches = ["oracle.sv"]
-specification = "spec.md"
-constraints = "timing.sdc"  # optional for generic synthesis
-```
-
-Prepare a fresh reference baseline outside the design directory. For an existing research reference, use its authorized original evidence at its recorded revision. A newly measured baseline belongs to a new experiment.
+Supply design-specific and experiment-specific inputs to the existing runner:
 
 ```sh
-uv run --no-sync python -m agents.run_campaign prepare \
-  --manifest designs/my_design/design.toml --testbench-top oracle \
-  --success-marker ORACLE_PASS --output-dir reports/my_design/reference
+python -m agents.run_campaign run \
+  --manifest "$MANIFEST" --physical-pins "$PINS" \
+  --testbench-top "$TB_TOP" --success-marker "$SUCCESS_MARKER" \
+  --toolchain-config configs/toolchains/oss_cad_suite.toml --auto-baseline \
+  --campaign-id "$CAMPAIGN" --output-dir "experiments/$CAMPAIGN" \
+  --max-iterations "$ITERATIONS" --seeds "$SEED" \
+  --stop-policy fixed_budget --feedback-mode auto \
+  --physical-github-repo "$GITHUB_REPO" --physical-branch "physical/$CAMPAIGN" \
+  --physical-create-branch --physical-allow-git-push --allow-remote-model --execute
 ```
 
-Configure a concrete OpenAI-compatible model and endpoint. For a server that accepts unauthenticated local requests, set `RTLOPT_LLM_API_KEY` to a local placeholder. A protected endpoint needs its actual key in that variable. Supply `--allow-remote-model` only when the endpoint is authorized to receive the design.
+Use `python -m agents.run_campaign run --help` for the full interface. Use
+`prepare` for baseline-only checks. Auto-baseline requires execution and a pinned
+local toolchain configuration. Use a fresh campaign ID/output directory for a
+new experiment or changed runtime, inputs, or settings. Resume only with the
+original configuration and evidence bytes; an ambiguous prior dispatch requires
+an exact matching `--physical-adopt-run-id`.
 
-```sh
-export RTLOPT_DESIGNER_PROVIDER=openai_compatible
-export RTLOPT_LLM_MODEL=local-model-id
-export RTLOPT_LLM_BASE_URL=http://localhost:8000/v1
+## Evaluation and evidence
 
-uv run --no-sync python -m agents.run_campaign run \
-  --manifest designs/my_design/design.toml \
-  --baseline-report reports/my_design/reference/baseline_report.json \
-  --testbench-top oracle --success-marker ORACLE_PASS \
-  --output-dir experiments/my_design --campaign-id first \
-  --seeds 11 23 37 --max-iterations 2 --execute
-```
+Compilation, simulation, formal equivalence and generic synthesis determine
+physical admission; the worker repeats these gates. Rejected, repeated and
+no-gain attempts do not count as optimization successes. The LLM Learner receives
+recorded evidence, including validated routed results when available. Accepted
+reflection is mandatory, including on the final completed attempt. Inference or
+integrity failures are recorded, not replaced by deterministic strategy advice.
 
-Omit `--execute` to validate settings and print the experiment declaration. Omit `--seeds` for one trial using the configured seed. Each seed uses a fresh Academy session, its own directory and the same frozen reference. New CLI trials default to `--stop-policy fixed_budget`: rejected, repeated, unchanged and no-gain proposals consume an attempt and allow another attempt while budget remains. Rejected or redundant proposals receive deterministic Academy Learner advice without independent EDA or PPA. Use `--stop-policy adaptive_budget` for legacy repeat/no-gain early stopping. Inference failures follow the configured inference recovery policy; integrity errors fail closed. The existing per-attempt repair limit and inference retry limits remain unchanged. Inference uses bounded requests and output tokens. An optional `RTLOPT_INFERENCE_POLICY` selects a versioned retry schedule from `configs/inference/` or another reviewed profile. An inference failure that terminates a trial gives a nonzero CLI exit after the other requested trials have run.
+The pinned ORFS SKY130HD worker emits structured results in the Actions log.
+No GitHub artifact upload or download is required. The local campaign records
+`result.json`, `ppa_report.md`, an append-only ledger, per-attempt evaluation
+and inference receipts, and validated `ppa_results.json` where measured. Worker
+results are not independent replay evidence and cannot authorize candidate
+promotion. Estimated power uses default activity; energy is not measured.
 
-Repeat the same command and settings to recover an interrupted run. An already started attempt consumes its slot. Completed attempts are read from hash-checked evidence and the next attempt receives the saved lesson. A completed trial returns its existing result. A changed runtime, baseline, oracle, seed policy or toolchain requires a new output directory.
-
-## Selection and evidence
-
-Generic selection requires formal equivalence and passing compilation, simulation and generic synthesis. It minimizes Yosys generic cell count under matching synthesis settings. Add the same `--liberty PATH` to both commands for pre-layout mapped standard-cell area instead. Generic cell count and mapped area describe different endpoints from routed PPA.
-
-For approved hosted physical PPA, pass `--physical-pins`, `--physical-github-repo`, `--physical-branch`, and `--physical-allow-git-push`. This path publishes only verified public RTL to the specified dedicated branch, checks repository and workflow parity, repeats formal gates on the worker, and independently replays matched ORFS results. `--physical-create-branch` authorizes creation of a dedicated `physical/` branch from the current revision. If dispatch was interrupted, pass `--physical-adopt-run-id` with the exact matching Actions run. Physical mode selects the Pareto frontier of measured, non-regressing routed improvements and uses no local metric as a substitute. The supported ORFS endpoint is the pinned SKY130HD flow. Default-activity power is an estimate. Energy per operation requires separate workload and activity evidence.
-
-Each trial writes `experiment.json`, an append-only JSONL trajectory, `result.json`, and per-attempt RTL, proposal, inference receipts, evaluation, raw tool output, and Learner artifacts. Use `result.json` for the selection decision and its hash references. The [module and schema map](docs/ARCHITECTURE.md) describes the artifact contract. Historical sources and evidence are indexed by [immutable Git revision](docs/HISTORICAL_MANIFEST.json).
+See [runtime architecture](docs/ARCHITECTURE.md) and [historical evidence
+index](docs/HISTORICAL_MANIFEST.json). Historical experiments retain their
+original runtime revision, inputs, and evidence.

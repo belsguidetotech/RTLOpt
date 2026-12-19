@@ -1,36 +1,44 @@
 # RTLRecipe runtime
 
 ```text
-agents/run_campaign.py           prepare, run and resume isolated seeded trials
-├── rtlbaseline/                manifest, baseline, shared EDA execution
-├── agents/coordinator.py        attempt admission, ordering and ledger
-│   ├── designer.py              bounded inference and isolated candidate RTL
-│   ├── evaluator.py             deterministic evaluation via EvaluationEngine
-│   └── learner.py               deterministic feedback via LearningEngine
-└── agents/physical_automation.py   optional gated ORFS dispatch and replay
-    ├── scripts/physical/          worker verification and ORFS inputs
-    ├── rtlbaseline/backends/      paired ORFS settings and metric parsing
-    └── agents/physical_evidence.py, physical_selection.py
+agents/run_campaign.py          single campaign entry point and recovery
+  rtlbaseline/                 baseline and shared EDA stages
+  agents/coordinator.py        attempt admission, ordering and ledger
+    designer.py                LLM hypothesis and candidate generation
+    evaluator.py               deterministic correctness and synthesis
+    learner.py                 evidence binding via LearningEngine
+  agents/physical_automation.py  verified-candidate publication and collection
+    scripts/physical/          worker verification, ORFS and result emission
+    rtlbaseline/backends/      matched physical flow and metric parsing
+    physical_selection.py      worker-result classification
+  agents/reflective_learner.py  mandatory LLM interpretation and next strategy
 ```
 
-| Module | Inputs | Outputs |
-| --- | --- | --- |
-| `rtlbaseline.config`, `runner`, `reports` | Manifest, golden RTL, independent oracle, optional SDC and Liberty | Baseline JSON, measured generic or mapped metrics and raw logs |
-| `agents.context`, `candidate_handoff`, `candidate_validation` | Baseline and proposal, paths, hashes and frozen evaluation policy | Canonical references and validated candidate configuration |
-| `agents.run_campaign`, `coordinator` | Model settings, design context, objective, oracle and attempt budget | Trial settings, audit ledger, deterministic selection and result |
-| `agents.designer`, `inference` | Golden source, specification, baseline metrics and prior lesson | Hypothesis, standalone candidate RTL, preflight and inference trajectory |
-| `agents.evaluation_engine`, `evaluation_tools`, `rtlbaseline.stages` | Frozen request and candidate | Independent compile, simulation, interface check, EQY, synthesis, optional mapping or physical replay |
-| `agents.learning_engine` | Persisted proposal and typed evaluation | Structured lesson, Markdown summary and advice for the next attempt |
-| `agents.physical_automation`, `rtlbaseline.backends.orfs_pair`, `agents.physical_evidence` | Proved candidate, reviewed ORFS pins, verified worker receipts | Matched routed measurements, session provenance, replayed evaluation and Pareto selection |
+The campaign runner passes validated physical results or rejection evidence to
+LLM reflection. Reflection output is bound to the next Designer input by its
+SHA-256 hash. Deterministic evidence processing is not a fallback LLM Learner.
 
 ## Evidence contracts
 
-`agents/schemas.py` defines `rtlrecipe.experiment.v1` (inputs, source hashes, tools, settings, budget), `rtlrecipe.event.v1` (typed ledger envelope), and `rtlrecipe.result.v1` (decision and artifact checksums). The attempt records embed the public proposal, evaluation, run metadata and learning contracts. Artifact references use absolute paths and SHA-256. The same paths and bytes are required for recovery. The source fingerprint binds the relevant Python, scripts, configuration, lockfile and workflows to the recorded revision.
+`agents/schemas.py` defines frozen experiment settings, the ledger envelope,
+and result/evaluation records. Source fingerprints, artifact paths and SHA-256
+hashes bind each campaign to its recorded inputs and runtime. The same paths
+and bytes are required for recovery. A changed revision starts a new trial.
 
-A trial reserves its attempt ID before model inference. Evaluation records keep the oracle separate from generated RTL and distinguish proof, mismatch, inconclusive proof, timeout, error and tool absence. EQY checks the elaborated default configuration under its equivalence semantics and never substitutes simulation for proof. The interface gate checks port order, names, directions, widths, signedness and parameter defaults before proof. Other parameterizations and external protocol assumptions need their own reviewed design contracts.
+The independent evaluator separates compilation, simulation, formal proof,
+and synthesis. Formal equivalence requires matching elaborated interfaces;
+other parameterizations and protocol assumptions need their own reviewed
+contracts. Only candidates passing all correctness and synthesis gates proceed
+to hosted PPA. The worker repeats verification and uses matching pinned ORFS
+settings and endpoints for baseline and candidate.
 
-A failed or unavailable formal stage prevents promotion. Generic synthesis may still produce diagnostics. Optional post-route work requires a local pass in compilation, simulation, formal and synthesis, then repeats the same gates on the worker. Matched inputs constrain the comparison to the same tool pins, library, floorplan policy, SDC and endpoint. The physical ingestion path verifies the downloaded evidence again before scoring.
+Only structured validated results are transmitted in Actions logs. Final
+reports are generated locally. Worker-validated measurements are not an
+independent physical replay or a candidate promotion authorization.
 
 ## Historical records
 
-The [historical manifest](HISTORICAL_MANIFEST.json) identifies the archival revision, source revisions, checksums, original evidence paths and availability limits. Runtime `0.2.0` starts new trials. The archived eight-family/fourteen-check protocol and 36-trial schedule retain their original identifiers and evidence bytes.
+The [historical manifest](HISTORICAL_MANIFEST.json) indexes earlier immutable
+revisions, input hashes and evidence. The retired local PPA sidecar and
+independent replay path remain recoverable from Git history; do not run them
+as the current experiment workflow. Existing evidence must not be rewritten.

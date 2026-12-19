@@ -104,7 +104,6 @@ def environment(tmp_path: Path):
         "rtlbaseline/backends/openroad.py",
         "rtlbaseline/backends/physical_profiles.py",
         "scripts/physical/combinational_cts.py",
-        "agents/physical_evidence.py",
         "agents/physical_selection.py",
         "rtlbaseline/stages/equivalence.py",
         "rtlbaseline/stages/simulation.py",

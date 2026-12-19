@@ -19,9 +19,6 @@ class EvaluatorAgent(Agent):
         testbench_top: str,
         success_marker: str,
         liberty: str | None = None,
-        physical_comparison: str | None = None,
-        physical_artifact_root: str | None = None,
-        physical_pins: str | None = None,
     ) -> dict[str, Any]:
         """Evaluate candidate RTL using the policy and frozen reference hashes.
         The coordinator supplies the testbench oracle and EDA settings.
@@ -34,9 +31,6 @@ class EvaluatorAgent(Agent):
             testbench_top=testbench_top,
             success_marker=success_marker,
             liberty=liberty,
-            physical_comparison=physical_comparison,
-            physical_artifact_root=physical_artifact_root,
-            physical_pins=physical_pins,
         )
         return {
             "evaluation": result.model_dump(mode="json"),
