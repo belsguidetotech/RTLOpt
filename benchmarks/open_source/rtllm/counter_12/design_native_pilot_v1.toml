@@ -1,0 +1,15 @@
+[design]
+id = "counter_12"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_counter_12"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_counter_12.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "5ac5e87f4d3a5ded37e2db7a0f4da2b9d7dd6c581dad919ff508fa2b0a57c999"
+"testbench.v" = "e47a642c0cece07786ec5d19f417221345fabb9dd22cdd51dbacedd5f731223a"

@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_right_shifter"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_right_shifter"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_right_shifter.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "eec8e1976c875093bf4d3f91f64d8cafeaa6210d3e3f64bf6e939465642f1500"
+"testbench.v" = "f09a6e060cedfebd470cab0af67ae21e49d13d5298b9a4f9c02da11369472ef9"

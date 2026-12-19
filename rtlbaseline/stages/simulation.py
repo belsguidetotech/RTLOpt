@@ -6,6 +6,7 @@ from pathlib import Path
 
 from rtlbaseline.backends.base import get_tool_version, run_tool, sha256_file
 from rtlbaseline.config import DesignConfig
+from rtlbaseline.native_pilot import validate_pilot
 from rtlbaseline.oracle_dependencies import expand_oracle
 from rtlbaseline.sv_bundle import materialize, simulation_command
 
@@ -46,6 +47,12 @@ def simulate_rtl(
 
     if not success_marker or any(not marker for marker in failure_markers):
         raise ValueError("Simulation output markers must be nonempty")
+
+    provenance = validate_pilot(
+        config.manifest_path, testbench_top=testbench_top, success_marker=success_marker
+    )
+    if provenance is not None:
+        failure_markers = tuple(dict.fromkeys((*failure_markers, *provenance["failure_markers"])))
 
     workdir = (
         Path(working_dir).resolve(strict=True)
@@ -122,6 +129,7 @@ def simulate_rtl(
             if config.testbench_dependencies
             else {}
         ),
+        **({"native_pilot_provenance": provenance} if provenance is not None else {}),
         "compilation": compiled.to_dict(),
         "execution": None,
         "success_marker": success_marker,

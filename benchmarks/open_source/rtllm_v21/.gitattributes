@@ -1,0 +1,2 @@
+*.v -text -whitespace
+*.txt -text -whitespace

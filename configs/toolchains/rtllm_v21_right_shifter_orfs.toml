@@ -1,0 +1,23 @@
+# Draft research scenario: requires contract and routed baseline validation.
+schema_version = "1.0"
+[source]
+repository = "https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts.git"
+commit = "64939f3717ad7c694199ba04cb98924b98022868"
+[container]
+image = "openroad/orfs@sha256:6810dbf0e03dddbc89ed8c0a1e13cad09ce4c98d40c4ac0ab99fdc04b0676347"
+[design]
+id = "rtllm_v21_right_shifter"
+top_module = "verified_right_shifter"
+rtl = "benchmarks/open_source/rtllm_v21/right_shifter/verified_right_shifter.v"
+rtl_sha256 = "0a3746d0e25ec9ec94cdf9e78bd781f8b3657a2a3b8393985d5d0c5640671364"
+config = "physical/openroad/rtllm_v21_right_shifter/config.mk"
+constraints = "physical/openroad/rtllm_v21_right_shifter/constraint.sdc"
+[physical]
+profile = "single_clock"
+platform = "sky130hd"
+flow_variant = "base"
+clock_period_ns = 10.0
+[technology]
+corner = "tt_025C_1v80"
+liberty_relative_path = "flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
+liberty_sha256 = "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9"
