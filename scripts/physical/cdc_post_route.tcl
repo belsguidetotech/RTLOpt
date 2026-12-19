@@ -106,6 +106,26 @@ proc rtlrecipe_cdc_report {} {
         foreach net [get_nets -quiet -regexp "^${regex}$"] { lappend nets $net }
       }
       set net [rtlrecipe_cdc_one [lsort -unique $nets] "$name/$i net"]
+      puts "F09 DEBUG crossing=$name/$i"
+      puts "F09 DEBUG net=[get_full_name $net]"
+      puts "F09 DEBUG launch=$launch capture=$capture"
+
+      set connected [get_pins -of_objects $net]
+      foreach pin $connected {
+        puts "F09 DEBUG connected pin=[get_full_name $pin]"
+      }
+
+      set paths [find_timing_paths -from $clk($launch) -to $clk($capture) -path_delay max]
+      puts "F09 DEBUG directional paths=[llength $paths]"
+
+      set paths [find_timing_paths -from $clk($launch) -through $net -to $clk($capture) -path_delay max]
+      puts "F09 DEBUG net-filtered paths=[llength $paths]"
+
+      foreach pin $connected {
+        set paths [find_timing_paths -from $clk($launch) -through $pin -to $clk($capture) -path_delay max]
+        puts "F09 DEBUG pin=[get_full_name $pin] paths=[llength $paths]"
+      }
+
       set row [rtlrecipe_cdc_path "$name/$i" -from $clk($launch) -through $net -to $clk($capture) -path_delay max]
       if {[lsearch -exact $regs($capture) [lindex $row 2]] < 0} {
         error "F09 crossing $name/$i does not terminate at a receiving register data pin"
