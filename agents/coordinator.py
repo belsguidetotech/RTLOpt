@@ -12,7 +12,7 @@ from typing import Any, Awaitable, Callable
 from uuid import uuid4
 
 from agents.candidate_handoff import EVALUATABLE_STATUSES, build_evaluation_request
-from agents.context import artifact_ref, sha256_file
+from agents.context import artifact_ref, optimization_target, sha256_file
 from agents.learning_engine import unscored_attempt_feedback
 from agents.rtl_novelty import cosmetic_fingerprint, find_cosmetic_duplicate
 from agents.schemas import (
@@ -360,10 +360,16 @@ class RTLOptCoordinator:
                 "feedback_mode": getattr(self, "_research_feedback_mode", None),
             }
         )
-        if len(self.context.golden_rtl_files) != 1 or self.context.specification is None:
-            raise CoordinatorError("Designer requires a single RTL file and a specification")
+        if self.context.specification is None:
+            raise CoordinatorError("Designer requires a specification")
+        target = optimization_target(self.context)
         generated = await designer.generate_verilog(
-            rtl_path=self.context.golden_rtl_files[0].path,
+            rtl_path=target.path,
+            **(
+                {"bundle_manifest": self.context.manifest.path}
+                if len(self.context.golden_rtl_files) > 1
+                else {}
+            ),
             spec_path=self.context.specification.path,
             report_path=self.context.baseline_report.path,
             output_dir=str(self.output_dir),
@@ -419,7 +425,7 @@ class RTLOptCoordinator:
             return outcome
         if self.novelty_guard:
             candidate_path = proposal_path.parent / "candidate.v"
-            golden_path = Path(self.context.golden_rtl_files[0].path)
+            golden_path = Path(target.path)
             if candidate_path.is_symlink():
                 raise CoordinatorError("Candidate symlinks are forbidden")
             if cosmetic_fingerprint(candidate_path.read_text()) == cosmetic_fingerprint(

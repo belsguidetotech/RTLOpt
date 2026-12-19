@@ -67,7 +67,7 @@ jobs:
             --repo . --manifest "$DESIGN_MANIFEST" --pins "$PHYSICAL_PINS" \
             --github-env "$GITHUB_ENV"
 
-      - name: Verify candidate with Icarus, EQY and Yosys
+      - name: Verify candidate with the pinned OSS CAD frontend and EQY
         run: |
           source "$RUNNER_TEMP/oss-cad-suite/environment"
           command -v iverilog && command -v eqy && command -v yosys
@@ -98,6 +98,7 @@ jobs:
 
       - name: Stage matched baseline and candidate implementations
         run: |
+          source "$RUNNER_TEMP/oss-cad-suite/environment"
           uv run --no-sync python -m rtlbaseline.backends.orfs_pair prepare \
             --repo . --flow OpenROAD-flow-scripts/flow \
             --pins "$PHYSICAL_PINS" --candidate "$CANDIDATE_RTL" \

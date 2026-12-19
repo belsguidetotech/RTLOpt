@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from agents.candidate_handoff import build_evaluation_request
-from agents.context import load_design_context, sha256_file
+from agents.context import load_design_context, optimization_target, sha256_file
 from agents.physical_selection import classify_worker_result
 from agents.schemas import EvaluationPolicy
 from rtlbaseline.config import load_design
@@ -145,7 +145,7 @@ class PhysicalAutomation:
         if self.candidate.suffix != ".v" or not self.candidate.is_relative_to(self.repo):
             raise PhysicalAutomationError("Candidate must be a repository-contained .v file")
         self.candidate_hash = request.candidate.rtl_files[0].sha256
-        self.golden_hash = self.context.golden_rtl_files[0].sha256
+        self.golden_hash = optimization_target(self.context).sha256
         self.candidate_id = request.candidate.candidate_id
         publish_prefix = self.context.design_id
         if not re.fullmatch(r"[A-Za-z0-9_]+", publish_prefix):
@@ -337,7 +337,12 @@ class PhysicalAutomation:
             *[Path(ref.path) for ref in self.context.golden_rtl_files],
             *[Path(ref.path) for ref in self.context.testbenches],
         ]
-        remote_inputs.extend(path for path, _ in load_design(self.manifest).testbench_dependencies)
+        design = load_design(self.manifest)
+        remote_inputs.extend(path for path, _ in design.testbench_dependencies)
+        if design.bundle is not None:
+            remote_inputs.extend(design.bundle.base / name for name, _ in design.bundle.pins)
+        # All revised stage files import this helper, including standalone paths.
+        remote_inputs.append(self.repo / "rtlbaseline/sv_bundle.py")
         if self.context.specification is not None:
             remote_inputs.append(Path(self.context.specification.path))
         if self.context.constraints is not None:

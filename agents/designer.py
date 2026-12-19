@@ -14,7 +14,7 @@ from uuid import uuid4
 
 from academy.agent import Agent, action
 
-from agents.candidate_validation import validate_rtl_source
+from agents.candidate_validation import validate_bundle_candidate, validate_rtl_source
 from agents.inference.client import ChatSettings, InferenceError, OpenAICompatibleChat
 from agents.inference.client import sha256_text as hash_text
 from agents.inference.policy import InferencePolicy
@@ -24,6 +24,8 @@ from agents.ppa_prompts import (
 )
 from agents.provenance import build_designer_run_metadata
 from agents.schemas import CandidateProposal
+from rtlbaseline.config import load_design
+from rtlbaseline.sv_bundle import bundle_guidance, editable_path, elaborate, replace_editable
 
 
 def sha256_text(content: str) -> str:
@@ -489,8 +491,27 @@ OUTPUT ONLY VERILOG SOURCE.
         candidate: str,
         module_name: str,
         attempt_dir: Path,
+        bundle_manifest: str | None = None,
     ) -> tuple[str, str | None]:
         """Check module declaration and optionally compile; not formal/physical verification."""
+        if bundle_manifest is not None:
+            config = load_design(bundle_manifest)
+            try:
+                validate_bundle_candidate(config, candidate)
+                _, result = elaborate(
+                    replace_editable(config, attempt_dir / "candidate.v"),
+                    attempt_dir / "bundle_preflight",
+                    120,
+                )
+                log = Path(result["execution"]["log_file"])
+                (attempt_dir / "compile.log").write_bytes(log.read_bytes())
+                return (
+                    ("PASS", None)
+                    if result["status"] == "PASS"
+                    else ("FAIL", log.read_text(errors="replace")[-4000:])
+                )
+            except ValueError as exc:
+                return "FAIL", str(exc)
         try:
             validate_rtl_source(candidate)
         except ValueError as exc:
@@ -541,6 +562,7 @@ OUTPUT ONLY VERILOG SOURCE.
         learner_feedback: str | None = None,
         attempt_id: str | None = None,
         optimization_context: str | None = None,
+        bundle_manifest: str | None = None,
     ) -> dict:
         """Generate, preflight, and record one RTL candidate."""
         if optimization_context is not None:
@@ -556,7 +578,21 @@ OUTPUT ONLY VERILOG SOURCE.
         report = json.loads(report_text)
         if not isinstance(report, dict):
             raise ValueError("Baseline report must be a JSON object")
-        module_name = report.get("design", {}).get("top_module") or extract_module_name(rtl)
+        elaborated_top = report.get("design", {}).get("top_module") or extract_module_name(rtl)
+        module_name = elaborated_top
+        spec_digest = sha256_text(spec)
+        if bundle_manifest is not None:
+            config = load_design(bundle_manifest)
+            if (
+                config.bundle is None
+                or Path(rtl_path).resolve() != editable_path(config)
+                or config.top_module != elaborated_top
+            ):
+                raise ValueError("Designer bundle reference mismatch")
+            if config.specification != Path(spec_path).resolve():
+                raise ValueError("Designer bundle specification mismatch")
+            module_name = extract_module_name(rtl)
+            spec += bundle_guidance(config)
         mapping = report.get("technology_mapping") or {}
         if not isinstance(mapping, dict):
             mapping = {}
@@ -605,7 +641,11 @@ OUTPUT ONLY VERILOG SOURCE.
                     validation_errors.append(str(exc))
                 candidate_path.write_text(candidate, encoding="utf-8")
                 preflight_status, preflight_error = await asyncio.to_thread(
-                    self._preflight, candidate, module_name, attempt_dir
+                    self._preflight,
+                    candidate,
+                    module_name,
+                    attempt_dir,
+                    **({"bundle_manifest": bundle_manifest} if bundle_manifest is not None else {}),
                 )
                 needs_repair = (
                     bool(validation_errors)
@@ -638,7 +678,15 @@ OUTPUT ONLY VERILOG SOURCE.
                     candidate_path.write_text(candidate, encoding="utf-8")
                     finish_reason = repair_finish_reason
                     preflight_status, preflight_error = await asyncio.to_thread(
-                        self._preflight, candidate, module_name, attempt_dir
+                        self._preflight,
+                        candidate,
+                        module_name,
+                        attempt_dir,
+                        **(
+                            {"bundle_manifest": bundle_manifest}
+                            if bundle_manifest is not None
+                            else {}
+                        ),
                     )
         except InferenceError as exc:
             failure_record = {
@@ -681,14 +729,14 @@ OUTPUT ONLY VERILOG SOURCE.
         metadata = {
             "candidate_id": candidate_id,
             "model": self.model,
-            "reference_module": module_name,
+            "reference_module": elaborated_top,
             "reference_rtl": str(rtl_path),
             "spec_path": str(spec_path),
             "baseline_report": str(report_path),
             "rtl_path": str(candidate_path),
             "hypothesis": hypothesis,
             "parent_sha256": sha256_text(rtl),
-            "spec_sha256": sha256_text(spec),
+            "spec_sha256": spec_digest,
             "baseline_report_sha256": sha256_text(report_text),
             "candidate_sha256": hashlib.sha256(candidate_path.read_bytes()).hexdigest(),
             "learning_feedback_sha256": (

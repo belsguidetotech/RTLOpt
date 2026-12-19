@@ -154,6 +154,8 @@ def run_baseline(
 ) -> tuple[dict[str, Any], Path]:
     """Execute existing stages and write a structured baseline report."""
     config = load_design(manifest)
+    if config.bundle is not None and (liberty is not None or physical_artifact is not None):
+        raise ValueError("Bundle mapping and physical evaluation are not implemented")
     destination = (
         Path(output_dir)
         if output_dir is not None

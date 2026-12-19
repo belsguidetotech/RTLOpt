@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from rtlbaseline.oracle_dependencies import read_pinned_dependencies
+from rtlbaseline.sv_bundle import SVBundle, load_bundle
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,7 @@ class DesignConfig:
     workload: Path | None = None
     source_revision: str | None = None
     testbench_dependencies: tuple[tuple[Path, str], ...] = ()
+    bundle: SVBundle | None = None
 
 
 def _resolve_file(base: Path, relative_path: str) -> Path:
@@ -105,6 +107,7 @@ def load_design(manifest: str | Path) -> DesignConfig:
         constraints=_optional_file(base, files.get("constraints")),
         workload=_optional_file(base, files.get("workload")),
         source_revision=revision,
+        bundle=load_bundle(base, files, data["bundle"]) if "bundle" in data else None,
         testbench_dependencies=read_pinned_dependencies(
             base, files.get("testbench_dependencies", {})
         ),

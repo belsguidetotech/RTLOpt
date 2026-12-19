@@ -95,6 +95,7 @@ def environment(tmp_path: Path):
         "agents/schemas.py",
         "rtlbaseline/config.py",
         "rtlbaseline/oracle_dependencies.py",
+        "rtlbaseline/sv_bundle.py",
         "rtlbaseline/backends/base.py",
         "scripts/physical/synth_compat.tcl",
         "scripts/physical/normalize_mapped_netlist.py",

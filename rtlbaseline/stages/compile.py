@@ -8,6 +8,7 @@ from rtlbaseline.backends.base import (
     sha256_file,
 )
 from rtlbaseline.config import DesignConfig
+from rtlbaseline.sv_bundle import elaborate
 
 
 def compile_rtl(
@@ -27,6 +28,9 @@ def compile_rtl(
     Returns:
         JSON-serializable compilation result.
     """
+    if config.bundle is not None:
+        return elaborate(config, log_dir, timeout)[1]
+
     working_dir = (
         Path(working_dir).resolve(strict=True)
         if working_dir is not None

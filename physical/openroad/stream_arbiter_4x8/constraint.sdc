@@ -1,0 +1,10 @@
+# Provisional research scenario; not a measured operating requirement.
+create_clock -name clk -period 40.0 [get_ports clk_i]
+set_clock_uncertainty 0.1 [get_clocks clk]
+set_input_delay -clock clk -max 4.0 [get_ports {clr_i inp_data_i* inp_valid_i* oup_ready_i}]
+set_input_delay -clock clk -min 0.0 [get_ports {clr_i inp_data_i* inp_valid_i* oup_ready_i}]
+set_output_delay -clock clk -max 4.0 [all_outputs]
+set_output_delay -clock clk -min 0.0 [all_outputs]
+set_input_transition 0.1 [get_ports {clr_i inp_data_i* inp_valid_i* oup_ready_i}]
+set_load 0.01 [all_outputs]
+set_false_path -from [get_ports rst_ni]

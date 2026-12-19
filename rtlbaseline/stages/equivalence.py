@@ -4,11 +4,13 @@ import json
 import shutil
 import time
 import uuid
+from dataclasses import replace
 from pathlib import Path
 from typing import Sequence
 
 from rtlbaseline.backends.base import get_tool_version, run_tool, sha256_file
 from rtlbaseline.config import DesignConfig
+from rtlbaseline.sv_bundle import elaborate
 
 
 def _yosys_path(path: Path, *, strict: bool = True) -> str:
@@ -22,7 +24,13 @@ def _yosys_path(path: Path, *, strict: bool = True) -> str:
 
 
 def _elaborate_interfaces(
-    top: str, gold_sources: str, gate_sources: str, root: Path, timeout: float
+    top: str,
+    gold_sources: str,
+    gate_sources: str,
+    root: Path,
+    timeout: float,
+    *,
+    reader: str = "read_verilog -sv",
 ) -> tuple[str, dict]:
     """Confirm the external contract before EQY selects matching partitions."""
     script = root / "interfaces.ys"
@@ -31,7 +39,7 @@ def _elaborate_interfaces(
     for sources, destination in ((gold_sources, gold_json), (gate_sources, gate_json)):
         lines.extend(
             (
-                f"read_verilog -sv {sources}",
+                f"{reader} {sources}",
                 f"prep -top {top}",
                 "check -assert",
                 f"write_json {_yosys_path(destination, strict=False)}",
@@ -137,8 +145,42 @@ def check_equivalence(
 
     gold_sources = " ".join(_yosys_path(path) for path in reference)
     gate_sources = " ".join(_yosys_path(path) for path in candidates)
+    reader = "read_verilog -sv"
+    if config.bundle is not None:
+        gold_il, gold_report = elaborate(config, run_dir, timeout)
+        result["golden_elaboration"] = gold_report
+        remaining = timeout - (time.monotonic() - started)
+        if gold_report["status"] != "PASS" or remaining <= 0:
+            result.update(
+                status="TIMEOUT" if remaining <= 0 else gold_report["status"],
+                execution=gold_report["execution"],
+                reason="Golden bundle elaboration failed",
+            )
+            return result
+        gate_il, gate_report = elaborate(replace(config, rtl_files=candidates), run_dir, remaining)
+        result["candidate_elaboration"] = gate_report
+        if gate_report["status"] != "PASS":
+            result.update(
+                status=gate_report["status"],
+                execution=gate_report["execution"],
+                reason="Candidate bundle elaboration failed",
+            )
+            return result
+        gold_sources, gate_sources = _yosys_path(gold_il), _yosys_path(gate_il)
+        reader = "read_rtlil"
+    remaining = timeout - (time.monotonic() - started)
+    if remaining <= 0:
+        result.update(
+            status="TIMEOUT", reason="Formal budget exhausted before interface validation"
+        )
+        return result
     interface_status, evidence = _elaborate_interfaces(
-        config.top_module, gold_sources, gate_sources, run_dir, timeout
+        config.top_module,
+        gold_sources,
+        gate_sources,
+        run_dir,
+        remaining,
+        **({"reader": reader} if config.bundle else {}),
     )
     result["interface_validation"] = evidence
     if interface_status != "PASS":
@@ -159,11 +201,11 @@ def check_equivalence(
     eqy_config = "\n".join(
         [
             "[gold]",
-            f"read_verilog -sv {gold_sources}",
+            f"{reader} {gold_sources}",
             f"prep -top {config.top_module}",
             "",
             "[gate]",
-            f"read_verilog -sv {gate_sources}",
+            f"{reader} {gate_sources}",
             f"prep -top {config.top_module}",
             "",
             "[strategy induction]",

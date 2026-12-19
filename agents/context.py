@@ -76,3 +76,21 @@ def load_design_context(
         workload=optional_artifact_ref(design.workload),
         baseline_report=artifact_ref(report_path),
     )
+
+
+def optimization_target(context: DesignContext) -> ArtifactRef:
+    """Resolve exactly the manifest-declared editable RTL, not the wrapper."""
+    from rtlbaseline.sv_bundle import editable_path
+
+    # Preserve legacy unit fixtures which supply an already frozen single file.
+    if len(context.golden_rtl_files) == 1:
+        return context.golden_rtl_files[0]
+    if artifact_ref(context.manifest.path) != context.manifest:
+        raise ValueError("Frozen bundle manifest changed")
+    design = load_design(context.manifest.path)
+    if (
+        design.bundle is None
+        or tuple(artifact_ref(p) for p in design.rtl_files) != context.golden_rtl_files
+    ):
+        raise ValueError("Frozen source inventory differs from bundle")
+    return artifact_ref(editable_path(design))

@@ -1,0 +1,31 @@
+[design]
+id = "cdc_2phase_32"
+source = "PULP common_cells"
+source_kind = "open_source"
+top_module = "cc_cdc_2phase_synth"
+revision = "7bc4cf929b4140a340bc485cd39cb821e8fac9ed"
+
+[files]
+rtl = ["dependencies/tc_sync.sv", "src/cc_cdc_2phase.sv", "test/cc_cdc_2phase_synth.sv"]
+testbenches = ["oracle.sv"]
+
+specification = "spec.md"
+
+[bundle]
+clock_ports = ["src_clk_i", "dst_clk_i"]
+editable_rtl = "src/cc_cdc_2phase.sv"
+include_dirs = ["include"]
+sim_parameters = {SRC_HALF = 3, DST_HALF = 7}
+
+[bundle.input_sha256]
+"Bender.lock" = "a61c6bdd09e8d65be477abae1509a104cd60365a30f9a77213113fc339e8b628"
+"LICENSE" = "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7"
+"dependencies/LICENSE" = "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7"
+"dependencies/tc_sync.sv" = "4e5155a2a8b3794ce9a9dc8220669b4ac28fa9155f29e1eb9cb198bf1a6aa416"
+"include/common_cells/assertions.svh" = "e9606c554d2562f2d282455a676503dd14655da51774c7069ee59773061b4a31"
+"include/common_cells/deprecated/registers.svh" = "be67e5fa153d49da2c35cba286fedc94bbdde8d873bd2c6d3a58f3b78b4d1754"
+"include/common_cells/registers.svh" = "cd2133df2638447e7d55e4b3b16e4e856cb21d53bea03b35985f31abfecaa868"
+"oracle.sv" = "f4c93b5614764211bdf4f62af9cd65f9dfd99188601cb8447bbcdff5856da61e"
+"src/cc_cdc_2phase.sv" = "fa6ad79abf71c03b4e49580761dde3c2c39ff93cc70c901babc8450d6ac007ff"
+"test/cc_cdc_2phase_synth.sv" = "c68dd4ce1056a16aedb9dd670f81682f54dc7e344e8135563e231e5c814900e1"
+"spec.md" = "6d51634c6fd14f2ef4353bc3a44543d1231ab0d20156fca2e471234229243bf3"

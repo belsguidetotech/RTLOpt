@@ -5,7 +5,7 @@ and the functional testbench oracle."""
 
 from pathlib import Path
 
-from agents.context import artifact_ref, sha256_file
+from agents.context import artifact_ref, optimization_target, sha256_file
 from agents.schemas import (
     CandidateArtifact,
     CandidateProposal,
@@ -72,10 +72,10 @@ def build_evaluation_request(
     if proposal.validation_errors or proposal.preflight_status == "FAIL":
         raise CandidateHandoffError("Designer reports failed validation or preflight")
     if proposal.reference_module != context.top_module:
-        raise CandidateHandoffError("Designer module differs from frozen top module")
-    if len(context.golden_rtl_files) != 1 or context.specification is None:
-        raise CandidateHandoffError("Designer requires one golden RTL file and a specification")
-    golden = context.golden_rtl_files[0]
+        raise CandidateHandoffError("Designer module differs from frozen elaborated top module")
+    if context.specification is None:
+        raise CandidateHandoffError("Designer requires a specification")
+    golden = optimization_target(context)
     spec = context.specification
     baseline = context.baseline_report
     for name, supplied, digest, expected in (

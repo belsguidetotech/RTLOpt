@@ -114,6 +114,13 @@ def _pins(
         "sdc": sha256_file(sdc),
         "liberty": sha256_file(liberty),
     }
+    if "bundle_manifest" in design:
+        from scripts.physical.verify_candidate import validate_design_contract
+
+        bundle_manifest = _root_file(repo, design["bundle_manifest"])
+        validate_design_contract(repo, manifest_path=bundle_manifest, pins_file=pins_path)
+        hashes["bundle_manifest"] = sha256_file(bundle_manifest)
+        hashes["bundle_backend"] = sha256_file(_root_file(repo, "rtlbaseline/sv_bundle.py"))
     if profile == COMBINATIONAL_IO:
         adapter = _root_file(repo, "scripts/physical/combinational_cts.py")
         hashes["cts_adapter"] = sha256_file(adapter)
@@ -132,6 +139,12 @@ def _settings(pins: dict[str, Any], hashes: dict[str, str]) -> str:
         "sdc_sha256": hashes["sdc"],
         "liberty_sha256": hashes["liberty"],
     }
+    if "bundle_manifest" in hashes:
+        parameters.update(
+            bundle_manifest=hashes["bundle_manifest"],
+            bundle_backend=hashes["bundle_backend"],
+            frontend="slang_rtlil_verilog_eqy_v1",
+        )
     if get_profile(pins) == COMBINATIONAL_IO:
         parameters["physical_profile"] = COMBINATIONAL_IO
         parameters["cts_adapter_sha256"] = hashes["cts_adapter"]
@@ -201,6 +214,15 @@ def prepare_pair(
     shutil.copyfile(repo / design["config"], base_config / "config.mk")
     shutil.copyfile(repo / design["constraints"], base_config / "constraint.sdc")
 
+    bridge = {}
+    bundle = None
+    if "bundle_manifest" in design:
+        from rtlbaseline.config import load_design
+        from rtlbaseline.sv_bundle import export_orfs_verilog, replace_editable
+
+        bundle = load_design(repo / design["bundle_manifest"])
+        if verification.get("manifest_sha256") != hashes["bundle_manifest"]:
+            raise ValueError("Physical bundle verification refers to a different manifest")
     top_filename = f"{design['top_module']}.v"
     for label, rtl in (("baseline", repo / design["rtl"]), ("candidate", selected)):
         nickname = f"{design['id']}_{label}"
@@ -208,7 +230,15 @@ def prepare_pair(
         config_dir = flow / "designs" / platform / nickname
         source_dir.mkdir(parents=True, exist_ok=False)
         config_dir.mkdir(parents=True, exist_ok=False)
-        shutil.copyfile(rtl, source_dir / top_filename)
+        if bundle is None:
+            shutil.copyfile(rtl, source_dir / top_filename)
+        else:
+            config = bundle if label == "baseline" else replace_editable(bundle, selected)
+            bridge[label] = export_orfs_verilog(
+                config,
+                source_dir / top_filename,
+                Path(output_path).resolve().parent / "bundle_bridge" / label,
+            )
         wrapper = (
             f"include /work/designs/{platform}/{design['id']}/config.mk\n"
             f"export DESIGN_NICKNAME = {nickname}\n"
@@ -241,6 +271,7 @@ def prepare_pair(
         "source_commit": pins["source"]["commit"],
         "container_image": pins["container"]["image"],
         "input_hashes": hashes,
+        **({"bundle_bridge": bridge} if bridge else {}),
         "staged_inputs_sha256": {
             str(path.relative_to(flow)): sha256_file(path) for path in staged_inputs
         },
@@ -327,8 +358,31 @@ def compare_pair(
         ("candidate", manifest["candidate_rtl_sha256"]),
     ):
         staged = flow / "designs" / "src" / manifest["design_nicknames"][label] / top_filename
+        if "bundle_manifest" in hashes:
+            from rtlbaseline.config import load_design
+
+            bundle = load_design(repo / pins["design"]["bundle_manifest"]).bundle
+            bridge = manifest.get("bundle_bridge", {}).get(label, {})
+            expected_inputs = dict(bundle.pins)
+            expected_inputs[bundle.editable] = expected
+            if (
+                bridge.get("status") != "PROVED"
+                or bridge.get("method") != "slang_rtlil_verilog_eqy_v1"
+                or bridge.get("manifest_sha256") != hashes["bundle_manifest"]
+                or bridge.get("staged_input_sha256") != expected_inputs
+            ):
+                raise ValueError(
+                    "Staged bundle bridge is not bound to the verified source inventory"
+                )
+            expected = bridge["output_sha256"]
         if sha256_file(staged) != expected:
             raise ValueError(f"Staged {label} RTL differs from verified input")
+    if "bundle_manifest" in hashes:
+        versions = {
+            entry.get("frontend_tool_version") for entry in manifest["bundle_bridge"].values()
+        }
+        if len(versions) != 1 or None in versions or "" in versions:
+            raise ValueError("Bundle physical frontend versions differ or are missing")
     results = {
         label: parse_openroad_artifact(
             flow,
@@ -395,6 +449,7 @@ def compare_pair(
         "orfs_commit": manifest["source_commit"],
         "metrics": metrics,
         "physical_evidence": results,
+        **({"bundle_bridge": manifest["bundle_bridge"]} if "bundle_manifest" in hashes else {}),
         "energy": {
             "status": "NOT_MEASURED",
             "reason": "No annotated activity or operation energy model",

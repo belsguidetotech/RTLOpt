@@ -7,6 +7,7 @@ from pathlib import Path
 from rtlbaseline.backends.base import get_tool_version, run_tool, sha256_file
 from rtlbaseline.config import DesignConfig
 from rtlbaseline.oracle_dependencies import expand_oracle
+from rtlbaseline.sv_bundle import materialize, simulation_command
 
 FAILURE_MARKERS = ("========Failed========",)
 
@@ -78,6 +79,11 @@ def simulate_rtl(
         str(compiled_oracle),
     ]
 
+    bundle_evidence = None
+    if config.bundle is not None:
+        workdir, bundle_evidence = materialize(config, output_dir)
+        compile_command = simulation_command(config, testbench_top)
+
     start = time.monotonic()
     compiled = run_tool(
         compile_command,
@@ -91,8 +97,15 @@ def simulate_rtl(
         "status": compiled.status,
         "validation_kind": "BENCHMARK_TESTBENCH",
         "functional_correctness_proven": False,
-        "tool": "iverilog/vvp",
-        "iverilog_version": get_tool_version(["iverilog", "-V"], cwd=workdir),
+        "tool": "verilator" if config.bundle else "iverilog/vvp",
+        **(
+            {
+                "bundle": bundle_evidence,
+                "verilator_version": get_tool_version(["verilator", "--version"], cwd=workdir),
+            }
+            if config.bundle
+            else {"iverilog_version": get_tool_version(["iverilog", "-V"], cwd=workdir)}
+        ),
         "testbench": {
             "path": str(testbench),
             "sha256": sha256_file(testbench),
@@ -125,7 +138,9 @@ def simulate_rtl(
         return report
 
     executed = run_tool(
-        ["vvp", str(executable)],
+        [str(workdir / "obj_dir" / f"V{testbench_top}")]
+        if config.bundle
+        else ["vvp", str(executable)],
         cwd=workdir,
         log_dir=output_dir,
         name="simulation_run",

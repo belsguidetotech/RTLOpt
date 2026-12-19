@@ -1,0 +1,34 @@
+[design]
+id = "stream_arbiter_4x8"
+source = "PULP common_cells"
+source_kind = "open_source"
+top_module = "stream_arbiter_4x8"
+revision = "7bc4cf929b4140a340bc485cd39cb821e8fac9ed"
+
+[files]
+rtl = ["src/assert_rpt_pkg.sv", "src/cc_pkg.sv", "src/cc_lzc.sv", "src/cc_rr_arb_tree.sv", "src/cc_stream_arbiter.sv", "wrapper.sv"]
+testbenches = ["oracle.sv"]
+
+specification = "spec.md"
+
+[bundle]
+clock_ports = ["clk_i"]
+editable_rtl = "src/cc_stream_arbiter.sv"
+include_dirs = ["include"]
+sim_parameters = {}
+
+[bundle.input_sha256]
+"Bender.lock" = "a61c6bdd09e8d65be477abae1509a104cd60365a30f9a77213113fc339e8b628"
+"Bender.yml" = "93bded582e5ed7098de44f048fe47ff6e622df77aba2c02056f6d33edffa2353"
+"LICENSE" = "6527a46225891b976fa94f634f6ee0cd22e1c7129d6f11c5c98c997627625fc7"
+"include/common_cells/assertions.svh" = "e9606c554d2562f2d282455a676503dd14655da51774c7069ee59773061b4a31"
+"include/common_cells/deprecated/registers.svh" = "be67e5fa153d49da2c35cba286fedc94bbdde8d873bd2c6d3a58f3b78b4d1754"
+"include/common_cells/registers.svh" = "cd2133df2638447e7d55e4b3b16e4e856cb21d53bea03b35985f31abfecaa868"
+"oracle.sv" = "752d54d7c03ca360121b3a1a2ba3258080267c6a7abd2f0fd2eaa30e1fe16477"
+"src/assert_rpt_pkg.sv" = "15a985355a15641edaa78e2df1093a18d2720f77098bfbbd6ca2583fa68939ea"
+"src/cc_lzc.sv" = "d6b0b26b3a6352a0b74da45a27d07fe492490f5196875f465171996b7559dca3"
+"src/cc_pkg.sv" = "00029dc8bc33709c31db0ab22c9f7d07a6df0883f27dc8cd57d4c1d596b26132"
+"src/cc_rr_arb_tree.sv" = "cea96e049d8f7d564f381750607eeaa47371cb2fc6624e178e45f3e175ed6c79"
+"src/cc_stream_arbiter.sv" = "4e339cba4c8322a8697953cf8a2c4058b3fbd6461149b345b7e899f35bfa2802"
+"wrapper.sv" = "b4965e8957aa56698e9640081d71c706ae59348232149bcafda1b993a6908760"
+"spec.md" = "eb05b9810a15155edbfa01bfb0c4220797d9485775eedbaa0c31caeb6f40d913"

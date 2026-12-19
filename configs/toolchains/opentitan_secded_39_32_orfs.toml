@@ -1,0 +1,23 @@
+# Draft research scenario: requires contract and routed baseline validation.
+schema_version = "1.0"
+[source]
+repository = "https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts.git"
+commit = "64939f3717ad7c694199ba04cb98924b98022868"
+[container]
+image = "openroad/orfs@sha256:6810dbf0e03dddbc89ed8c0a1e13cad09ce4c98d40c4ac0ab99fdc04b0676347"
+[design]
+id = "opentitan_secded_39_32"
+top_module = "prim_secded_39_32_enc"
+rtl = "benchmarks/open_source/opentitan/secded_39_32/prim_secded_39_32_enc.sv"
+rtl_sha256 = "ae07883656c1f274511bc1ac66136b669bdd6de888c049832e6ba1b7c8771ef7"
+config = "physical/openroad/opentitan_secded_39_32/config.mk"
+constraints = "physical/openroad/opentitan_secded_39_32/constraint.sdc"
+[physical]
+profile = "combinational_io"
+platform = "sky130hd"
+flow_variant = "base"
+clock_period_ns = 40.0
+[technology]
+corner = "tt_025C_1v80"
+liberty_relative_path = "flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
+liberty_sha256 = "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9"

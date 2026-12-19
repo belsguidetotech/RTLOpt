@@ -6,10 +6,9 @@ import argparse
 import json
 import math
 import tomllib
-from dataclasses import replace
 from pathlib import Path
 
-from agents.candidate_validation import validate_rtl_source
+from agents.candidate_validation import validate_bundle_candidate
 from rtlbaseline.backends.base import sha256_file
 from rtlbaseline.backends.orfs_pair import GATES, _relative_candidate, _root_file
 from rtlbaseline.backends.physical_profiles import get_profile, validate_sdc
@@ -18,6 +17,7 @@ from rtlbaseline.stages.compile import compile_rtl
 from rtlbaseline.stages.equivalence import check_equivalence
 from rtlbaseline.stages.simulation import simulate_rtl
 from rtlbaseline.stages.synthesis import synthesize_generic
+from rtlbaseline.sv_bundle import editable_path, replace_editable
 
 
 def _repo_path(root: Path, supplied: str | Path) -> tuple[Path, str]:
@@ -45,12 +45,22 @@ def validate_design_contract(
     if pins_path.suffix != ".toml":
         raise ValueError("Physical pins must be TOML")
     design = load_design(manifest)
-    if len(design.rtl_files) != 1 or len(design.testbenches) != 1:
-        raise ValueError("This physical adapter requires one golden RTL and one self-checking TB")
+    if (len(design.rtl_files) != 1 and design.bundle is None) or len(design.testbenches) != 1:
+        raise ValueError("Physical adapter requires standalone RTL or pinned bundle and one TB")
     with pins_path.open("rb") as stream:
         pins = tomllib.load(stream)
     physical_design = pins["design"]
-    golden = design.rtl_files[0]
+    golden = editable_path(design)
+    if design.bundle is not None:
+        if len(design.bundle.clock_ports) != 1 or get_profile(pins) != "single_clock":
+            raise ValueError(
+                "F09 pending: bundle physical admission requires exactly one declared clock"
+            )
+        pinned_manifest, _ = _repo_path(root, physical_design["bundle_manifest"])
+        if pinned_manifest != manifest:
+            raise ValueError("Bundle manifest differs from physical pins")
+    elif "bundle_manifest" in physical_design:
+        raise ValueError("Standalone design cannot declare a bundle manifest")
     rtl_path, rtl_rel = _repo_path(root, physical_design["rtl"])
     if (
         physical_design["id"] != design.design_id
@@ -73,6 +83,18 @@ def validate_design_contract(
         *(p for p, _ in design.testbench_dependencies),
     ):
         _repo_path(root, path)
+    if design.bundle is not None:
+        for relative, _ in design.bundle.pins:
+            _repo_path(root, design.bundle.base / relative)
+        # Static single-clock admission checks: exact declared clock port must be bound.
+        clock = design.bundle.clock_ports[0]
+        clocks = [
+            line.strip()
+            for line in constraints.read_text().splitlines()
+            if line.strip().startswith("create_clock ")
+        ]
+        if len(clocks) != 1 or f"[get_ports {clock}]" not in clocks[0]:
+            raise ValueError("Bundle clock port is not explicitly constrained")
     period = pins["physical"]["clock_period_ns"]
     if type(period) not in (int, float) or not math.isfinite(period) or period <= 0:
         raise ValueError("Physical clock period must be positive")
@@ -92,6 +114,15 @@ def validate_design_contract(
         "config_sha256": sha256_file(config),
         "sdc_sha256": sha256_file(constraints),
         "physical_profile": get_profile(pins),
+        **(
+            {
+                "bundle_inputs": dict(design.bundle.pins),
+                "editable_rtl": design.bundle.editable,
+                "clock_ports": list(design.bundle.clock_ports),
+            }
+            if design.bundle is not None
+            else {}
+        ),
         **(
             {
                 "oracle_dependencies": {
@@ -122,8 +153,8 @@ def verify_candidate(
     manifest = _root_file(repo, contract["manifest"])
     reference = load_design(manifest)
     selected, candidate_rel = _relative_candidate(repo, candidate)
-    validate_rtl_source(selected.read_text(encoding="utf-8"))
-    candidate_config = replace(reference, rtl_files=(selected,))
+    validate_bundle_candidate(reference, selected.read_bytes().decode("utf-8"))
+    candidate_config = replace_editable(reference, selected)
     output = Path(output_dir).resolve()
     output.mkdir(parents=True, exist_ok=False)
     raw: dict = {}
@@ -141,7 +172,7 @@ def verify_candidate(
     if raw.get("functional_simulation", {}).get("status") == "PASS":
         raw["formal_equivalence"] = check_equivalence(
             reference,
-            candidate_files=(selected,),
+            candidate_files=candidate_config.rtl_files,
             log_dir=output / "formal",
             timeout=timeout,
         )

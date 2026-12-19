@@ -8,6 +8,7 @@ from pathlib import Path
 from agents.context import sha256_file
 from agents.schemas import ArtifactRef, EvaluationRequest
 from rtlbaseline.config import DesignConfig, load_design
+from rtlbaseline.sv_bundle import editable_path, module_names, replace_editable
 
 
 class CandidateValidationError(ValueError):
@@ -53,6 +54,25 @@ def validate_rtl_source(rtl: str) -> None:
             raise CandidateValidationError(
                 f"Candidate uses unsupported system function or task {token}"
             )
+
+
+def validate_bundle_candidate(reference: DesignConfig, source: str) -> None:
+    if reference.bundle is None:
+        validate_rtl_source(source)
+        return
+    original = editable_path(reference).read_bytes().decode("utf-8")
+    # Exact source copies are a calibration control; generated edits may not
+    # introduce conditional compilation, file IO, tool controls or new modules.
+    if source == original:
+        return
+    validate_rtl_source(source)
+    tokens = re.sub(r'"(?:\\.|[^"\\])*"|/\*.*?\*/|//[^\n]*', " ", source, flags=re.S)
+    if "`" in tokens or re.search(r"\b(?:bind|config|program|checker|package|interface)\b", tokens):
+        raise CandidateValidationError(
+            "Bundle edits may not introduce directives or extra design units"
+        )
+    if sorted(module_names(source)) != sorted(module_names(original)):
+        raise CandidateValidationError("Candidate changed the editable module set")
 
 
 @dataclass(frozen=True)
@@ -141,6 +161,8 @@ def validate_candidate(
     if root.is_relative_to(benchmark_dir) or benchmark_dir.is_relative_to(root):
         raise CandidateValidationError("Candidate root overlaps frozen benchmark inputs")
 
+    if reference.bundle is not None and len(request.candidate.rtl_files) != 1:
+        raise CandidateValidationError("Bundle candidate must replace exactly one editable file")
     paths: list[Path] = []
     for ref in request.candidate.rtl_files:
         supplied = Path(ref.path)
@@ -159,7 +181,7 @@ def validate_candidate(
                 )
             source = resolved.read_bytes()
             actual_hash = hashlib.sha256(source).hexdigest()
-            validate_rtl_source(source.decode("utf-8"))
+            validate_bundle_candidate(reference, source.decode("utf-8"))
         except OSError as exc:
             raise CandidateValidationError(f"Cannot read candidate RTL: {ref.path}") from exc
         if actual_hash != ref.sha256:
@@ -168,7 +190,11 @@ def validate_candidate(
             raise CandidateValidationError(f"Duplicate resolved candidate RTL file: {ref.path}")
         paths.append(resolved)
 
-    candidate_config = replace(reference, rtl_files=tuple(paths))
+    candidate_config = (
+        replace_editable(reference, paths[0])
+        if reference.bundle is not None
+        else replace(reference, rtl_files=tuple(paths))
+    )
     return ValidatedCandidate(
         request=request,
         candidate_root=root,

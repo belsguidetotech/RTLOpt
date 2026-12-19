@@ -18,7 +18,12 @@ from academy.exchange import LocalExchangeFactory
 from academy.manager import Manager
 
 from agents.autonomous_baseline import prepare_reference
-from agents.context import artifact_ref, load_design_context, optional_artifact_ref
+from agents.context import (
+    artifact_ref,
+    load_design_context,
+    optimization_target,
+    optional_artifact_ref,
+)
 from agents.coordinator import IterationOutcome, RTLOptCoordinator
 from agents.designer import DesignerAgent
 from agents.evaluation_engine import _write_json
@@ -159,7 +164,7 @@ def _load_historical_experience(settings):
                         json.loads(evidence[digest].read_text()),
                         {
                             "candidate_rtl_sha256": outcome.proposal.candidate_sha256,
-                            "golden_rtl_sha256": old.design.golden_rtl_files[0].sha256,
+                            "golden_rtl_sha256": optimization_target(old.design).sha256,
                             "design_manifest_sha256": old.design.manifest.sha256,
                             "design_id": old.design.design_id,
                         },
@@ -203,8 +208,14 @@ def _disjoint_output(output: Path, manifest: Path) -> Path:
 
 def _validate_design(manifest: Path) -> None:
     design = load_design(manifest)
-    if len(design.rtl_files) != 1 or len(design.testbenches) != 1 or design.specification is None:
-        raise ValueError("Supply one standalone RTL file, one independent testbench and a spec")
+    if (
+        (len(design.rtl_files) != 1 and design.bundle is None)
+        or len(design.testbenches) != 1
+        or design.specification is None
+    ):
+        raise ValueError(
+            "Supply a standalone RTL or pinned bundle, one independent oracle and a spec"
+        )
 
 
 def _admit_baseline(
@@ -228,6 +239,10 @@ def _admit_baseline(
             raise ValueError(f"Baseline does not bind the current {name}")
     sim = baseline.functional_validation.get("testbench_result", {})
     design = load_design(context.manifest.path)
+    if design.bundle is not None and baseline.design.get("bundle", {}).get("input_sha256") != dict(
+        design.bundle.pins
+    ):
+        raise ValueError("Baseline does not bind frozen bundle inputs")
     if design.testbench_dependencies:
         expected = {
             str(path.relative_to(design.manifest_path.parent)): digest
@@ -385,7 +400,7 @@ async def _locked_trial(
                 json.loads(report_path.read_text()),
                 {
                     "candidate_rtl_sha256": outcome.proposal.candidate_sha256,
-                    "golden_rtl_sha256": settings.design.golden_rtl_files[0].sha256,
+                    "golden_rtl_sha256": optimization_target(settings.design).sha256,
                     "design_manifest_sha256": settings.design.manifest.sha256,
                     "design_id": settings.design.design_id,
                 },
@@ -746,6 +761,8 @@ async def main() -> int:
             *(path for path, _ in before.testbench_dependencies),
         ]
         paths.extend(path for path in (before.constraints, before.workload, args.liberty) if path)
+        if before.bundle is not None:
+            paths.extend(before.bundle.base / name for name, _ in before.bundle.pins)
         refs = [artifact_ref(path) for path in paths]
         output.mkdir(parents=True, exist_ok=False)
         report, path = run_baseline(
@@ -810,6 +827,8 @@ async def main() -> int:
                 design.specification,
                 *(path for path, _ in design.testbench_dependencies),
             ]
+            if design.bundle is not None:
+                inputs.extend(design.bundle.base / name for name, _ in design.bundle.pins)
             inputs.extend(
                 path
                 for path in (

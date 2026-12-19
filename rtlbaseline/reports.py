@@ -89,6 +89,18 @@ def build_baseline_report(
             "testbenches": [_evidence(p) for p in config.testbenches],
             "constraints": _evidence(config.constraints),
             "workload": _evidence(config.workload),
+            **(
+                {
+                    "bundle": {
+                        "editable_rtl": config.bundle.editable,
+                        "input_sha256": dict(config.bundle.pins),
+                        "include_dirs": list(config.bundle.includes),
+                        "sim_parameters": dict(config.bundle.sim_parameters),
+                    }
+                }
+                if config.bundle
+                else {}
+            ),
         },
         "compilation": compilation,
         "functional_validation": {

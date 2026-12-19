@@ -13,11 +13,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agents.context import sha256_file
+from agents.context import optimization_target, sha256_file
 from agents.inference.client import ChatSettings, InferenceError, OpenAICompatibleChat, sha256_text
 from agents.physical_selection import classify_worker_result
 from agents.rtl_novelty import cosmetic_fingerprint
 from agents.schemas import CandidateProposal, EvaluationResult
+from rtlbaseline.config import load_design
+from rtlbaseline.sv_bundle import bundle_guidance
 from scripts.physical.ppa_report import validate
 
 
@@ -218,9 +220,7 @@ class ReflectiveLearner:
         ):
             raise ReflectionError("Candidate bytes changed after evaluation")
         design = result.request.design_context
-        if len(design.golden_rtl_files) != 1:
-            raise ReflectionError("Expected a single golden RTL file")
-        golden = design.golden_rtl_files[0]
+        golden = optimization_target(design)
         reference = Path(golden.path).resolve(strict=True)
         if sha256_file(reference) != golden.sha256:
             raise ReflectionError("Golden RTL bytes changed")
@@ -303,6 +303,8 @@ class ReflectiveLearner:
             "golden_rtl": golden_text,
             "candidate_rtl": candidate_text,
         }
+        if len(design.golden_rtl_files) > 1:
+            report["bundle_scope"] = bundle_guidance(load_design(design.manifest.path))
         if physical_result_path is not None:
             physical_path = Path(physical_result_path)
             if (

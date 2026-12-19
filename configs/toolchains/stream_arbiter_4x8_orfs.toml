@@ -1,0 +1,23 @@
+schema_version = "1.0"
+[source]
+repository = "https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts.git"
+commit = "64939f3717ad7c694199ba04cb98924b98022868"
+[container]
+image = "openroad/orfs@sha256:6810dbf0e03dddbc89ed8c0a1e13cad09ce4c98d40c4ac0ab99fdc04b0676347"
+[design]
+id = "stream_arbiter_4x8"
+top_module = "stream_arbiter_4x8"
+rtl = "benchmarks/open_source/common_cells/stream_arbiter_4x8/src/cc_stream_arbiter.sv"
+rtl_sha256 = "4e339cba4c8322a8697953cf8a2c4058b3fbd6461149b345b7e899f35bfa2802"
+config = "physical/openroad/stream_arbiter_4x8/config.mk"
+constraints = "physical/openroad/stream_arbiter_4x8/constraint.sdc"
+bundle_manifest = "benchmarks/open_source/common_cells/stream_arbiter_4x8/design.toml"
+[physical]
+profile = "single_clock"
+platform = "sky130hd"
+flow_variant = "base"
+clock_period_ns = 40.0
+[technology]
+corner = "tt_025C_1v80"
+liberty_relative_path = "flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib"
+liberty_sha256 = "ec0e1067a35c8bf20b11e58d1e8ac53326067e4dac84a125cc1b917a3518d0d9"

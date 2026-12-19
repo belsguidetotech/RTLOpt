@@ -88,7 +88,7 @@ class CandidateToolAdapter:
         current, output = self._checked(log_dir, timeout)
         result = check_equivalence(
             current.reference_config,
-            candidate_files=current.candidate_files,
+            candidate_files=current.candidate_config.rtl_files,
             log_dir=output,
             timeout=timeout,
             depth=depth,
@@ -115,6 +115,8 @@ class CandidateToolAdapter:
         self, *, liberty: str | Path, log_dir: str | Path, timeout: float = 300
     ) -> dict[str, Any]:
         current, output = self._checked(log_dir, timeout)
+        if current.reference_config.bundle is not None:
+            raise ValueError("Bundle mapped synthesis is not supported; use routed PPA")
         lib = Path(liberty).resolve(strict=True)
         if not lib.is_file() or lib.is_relative_to(current.candidate_root):
             raise ValueError("The Liberty file must be a trusted file outside the candidate root")

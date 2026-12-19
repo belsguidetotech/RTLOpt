@@ -6,6 +6,7 @@ from pathlib import Path
 
 from rtlbaseline.backends.base import get_tool_version, run_tool, sha256_file
 from rtlbaseline.config import DesignConfig
+from rtlbaseline.sv_bundle import materialize, slang_command
 
 
 def _yosys_quote(path: Path) -> str:
@@ -42,10 +43,19 @@ def synthesize_generic(
     netlist_file.unlink(missing_ok=True)
 
     sources = " ".join(_yosys_quote(path) for path in config.rtl_files)
+    bundle_evidence = None
+    frontend = f"read_verilog -sv {sources}"
+    yosys = ["yosys"]
+    if config.bundle is not None:
+        workdir, bundle_evidence = materialize(config, output_dir)
+        frontend = slang_command(config)
+        yosys += ["-m", "slang"]
     script = "\n".join(
         [
-            f"read_verilog -sv {sources}",
-            f"hierarchy -check -top {config.top_module}",
+            frontend,
+            f"prep -top {config.top_module} -flatten"
+            if config.bundle
+            else f"hierarchy -check -top {config.top_module}",
             f"synth -flatten -top {config.top_module}",
             "check -assert",
             f"write_json {_yosys_quote(netlist_file)}",
@@ -56,7 +66,7 @@ def synthesize_generic(
     script_file.write_text(script, encoding="utf-8")
 
     execution = run_tool(
-        ["yosys", "-s", str(script_file)],
+        [*yosys, "-s", str(script_file)],
         cwd=workdir,
         log_dir=output_dir,
         name="generic_synthesis",
@@ -65,7 +75,7 @@ def synthesize_generic(
 
     result = {
         "status": execution.status,
-        "tool": "yosys",
+        "tool": "yosys/slang" if config.bundle else "yosys",
         "tool_version": get_tool_version(["yosys", "-V"], cwd=workdir),
         "top_module": config.top_module,
         "technology": None,
@@ -80,6 +90,7 @@ def synthesize_generic(
         "generic_synthesis_stats": None,
         "execution": execution.to_dict(),
         "parse_error": None,
+        **({"bundle": bundle_evidence} if config.bundle else {}),
     }
 
     if execution.status != "PASS":
