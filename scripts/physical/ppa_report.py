@@ -19,6 +19,19 @@ COMMON = {"final_stdcell_area_um2", "setup_wns_ns", "estimated_power_mw"}
 PROFILES = {
     "single_clock": COMMON | {"hold_wns_ns", "estimated_fmax_mhz"},
     "combinational_io": COMMON,
+    "multi_clock": {
+        "final_stdcell_area_um2",
+        "estimated_power_mw",
+        "src_setup_wns_ns",
+        "src_hold_wns_ns",
+        "dst_setup_wns_ns",
+        "dst_hold_wns_ns",
+        "async_req_max_delay_slack_ns",
+        "async_ack_max_delay_slack_ns",
+        "async_data_max_delay_slack_ns",
+        "src_to_dst_max_delay_slack_ns",
+        "dst_to_src_max_delay_slack_ns",
+    },
 }
 
 
@@ -57,6 +70,35 @@ def validate(result, expected):
     required = PROFILES.get(result.get("physical_profile"))
     if required is None or set(metrics) != required:
         raise ValueError("Unexpected physical metric set")
+    if result.get("physical_profile") == "multi_clock":
+        if (
+            result.get("qualification_only") is not True
+            or result.get("candidate_rtl_sha256") != result.get("golden_rtl_sha256")
+            or result.get("design_id") != "cdc_2phase_32"
+            or result.get("clock_period_ns_by_port") != {"src_clk_i": 30.0, "dst_clk_i": 70.0}
+        ):
+            raise ValueError("Invalid F09 qualification identity")
+        qualification = result.get("cdc_qualification", {})
+        if set(qualification) != {"baseline", "candidate"}:
+            raise ValueError("Missing paired CDC qualification")
+        for item in qualification.values():
+            if (
+                item.get("status") != "PASS"
+                or item.get("register_bits_by_clock") != {"src_clk_i": 35, "dst_clk_i": 36}
+                or item.get("crossing_bit_counts")
+                != {"async_req": 1, "async_ack": 1, "async_data": 32}
+                or not all(
+                    re.fullmatch(r"[0-9a-f]{64}", str(item.get(k)))
+                    for k in ("sta_sha256", "spef_sha256")
+                )
+            ):
+                raise ValueError("Missing or invalid CDC timing coverage")
+        for key, metric in metrics.items():
+            if key.endswith("_ns") and any(
+                type(metric.get(k)) not in (float, int) or metric[k] < 0
+                for k in ("baseline", "candidate")
+            ):
+                raise ValueError("CDC timing qualification violation")
     for key, metric in metrics.items():
         if metric.get("status") != "COMPARABLE" or metric.get("endpoint") != "post_route":
             raise ValueError(f"Invalid metric status or endpoint: {key}")
@@ -103,6 +145,13 @@ def markdown(result):
             ]
             cells = ["N/A" if v is None else f"{v:.8g}" for v in vals]
             lines.append(f"| {key} | {metric['unit']} | " + " | ".join(cells) + " |")
+    if result.get("qualification_only"):
+        lines.extend(
+            [
+                "",
+                "F09 identity-control qualification only; not an optimized candidate, CDC safety proof or global Fmax measurement.",
+            ]
+        )
     lines.extend(["", "Power uses default activity estimates. Energy/op is not measured.", ""])
     return "\n".join(lines)
 
