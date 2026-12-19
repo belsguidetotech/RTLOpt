@@ -1,0 +1,328 @@
+{
+  "designs": [
+    {
+      "base": "benchmarks/open_source/rtllm_v21/adder_bcd",
+      "clock_period_ns": 40.0,
+      "copy_files": {
+        "design_description.txt": "b38196c578dd6285cb2fefbd693b63098509818f5c9d206481b70fdbe13c8c36",
+        "testbench.v": "05c80fdf3f9660c5bcfc35f24dd73f46cb40b3be506589bc8747db4703f70323",
+        "verified_adder_bcd.v": "7bc3695726c0dc21f88fb6752e092dfb781eee82974af1e1f5e371986fd8c779"
+      },
+      "design": "adder_bcd",
+      "frozen": {
+        "benchmarks/open_source/rtllm_v21/adder_bcd/design_description.txt": "b38196c578dd6285cb2fefbd693b63098509818f5c9d206481b70fdbe13c8c36",
+        "benchmarks/open_source/rtllm_v21/adder_bcd/design_native_pilot_v1.toml": "de8d71c44dfc9425cfbed5eb2f1f5343a90d3efde59378e9e95768ab45ff34a2",
+        "benchmarks/open_source/rtllm_v21/adder_bcd/testbench.v": "05c80fdf3f9660c5bcfc35f24dd73f46cb40b3be506589bc8747db4703f70323",
+        "benchmarks/open_source/rtllm_v21/adder_bcd/verified_adder_bcd.v": "7bc3695726c0dc21f88fb6752e092dfb781eee82974af1e1f5e371986fd8c779",
+        "configs/toolchains/rtllm_v21_adder_bcd_orfs.toml": "3cc4e861bd644fdc93c7d8a09f2b23f2195b6386b78b95a274125898911dd0d3",
+        "physical/openroad/rtllm_v21_adder_bcd/config.mk": "768407a8331a0ff0931641f40a0fea2e389c306965dadf00295a2d19613979e6",
+        "physical/openroad/rtllm_v21_adder_bcd/constraint.sdc": "0b155fbd3f22f636d16d881080f8f34f9556c0ec1f16726544cbc57a4b3d67a7"
+      },
+      "id": "rtllm_v21_adder_bcd",
+      "identity": "physical/candidates/native_pilot/rtllm_v21_adder_bcd_identity.v",
+      "manifest": "benchmarks/open_source/rtllm_v21/adder_bcd/design_native_pilot_v1.toml",
+      "originals": {
+        "rtl": {
+          "git_blob": "fbd98cd9fd8a141ab2e7cfda2bc59592b390b747",
+          "path": "Arithmetic/Adder/adder_bcd/verified_adder_bcd.v",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "7bc3695726c0dc21f88fb6752e092dfb781eee82974af1e1f5e371986fd8c779",
+          "size": 953,
+          "source": "RTLLM"
+        },
+        "spec": {
+          "git_blob": "0449f69102fda14e0867b8fe973b0508d2e5fd77",
+          "path": "Arithmetic/Adder/adder_bcd/design_description.txt",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "b38196c578dd6285cb2fefbd693b63098509818f5c9d206481b70fdbe13c8c36",
+          "size": 1024,
+          "source": "RTLLM"
+        },
+        "tb": {
+          "git_blob": "e9a53ab5a7d46e7648311a6117291829deb9fef6",
+          "path": "Arithmetic/Adder/adder_bcd/testbench.v",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "05c80fdf3f9660c5bcfc35f24dd73f46cb40b3be506589bc8747db4703f70323",
+          "size": 1451,
+          "source": "RTLLM"
+        }
+      },
+      "physical_caveat": null,
+      "physical_constraints_origin": "RTLRecipe research scenario, not dataset-sourced",
+      "physical_profile": "combinational_io",
+      "pins": "configs/toolchains/rtllm_v21_adder_bcd_orfs.toml",
+      "rtl": "benchmarks/open_source/rtllm_v21/adder_bcd/verified_adder_bcd.v",
+      "staged_id": "rtllm_v21_adder_bcd",
+      "success_marker": "=========== Your Design Passed ===========",
+      "testbench_top": "testbench"
+    },
+    {
+      "base": "benchmarks/open_source/rtllm/counter_12",
+      "clock_period_ns": 10.0,
+      "copy_files": {
+        "design_description.txt": "7619e91759a69d54556766ecf5d370345a9445d279108aa38700258a9cbdfc0e",
+        "name_adapter.v": "5ac5e87f4d3a5ded37e2db7a0f4da2b9d7dd6c581dad919ff508fa2b0a57c999",
+        "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+        "testbench.v": "e47a642c0cece07786ec5d19f417221345fabb9dd22cdd51dbacedd5f731223a",
+        "verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04"
+      },
+      "design": "counter_12",
+      "frozen": {
+        "benchmarks/open_source/rtllm/counter_12/design_description.txt": "7619e91759a69d54556766ecf5d370345a9445d279108aa38700258a9cbdfc0e",
+        "benchmarks/open_source/rtllm/counter_12/design_native_pilot_v1.toml": "9cd0f7656a821253151fe64cdab475991f476d2f3b54a1008b7405bc9675128d",
+        "benchmarks/open_source/rtllm/counter_12/name_adapter.v": "5ac5e87f4d3a5ded37e2db7a0f4da2b9d7dd6c581dad919ff508fa2b0a57c999",
+        "benchmarks/open_source/rtllm/counter_12/oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+        "benchmarks/open_source/rtllm/counter_12/testbench.v": "e47a642c0cece07786ec5d19f417221345fabb9dd22cdd51dbacedd5f731223a",
+        "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04",
+        "configs/toolchains/openroad_orfs.toml": "73549398608faf8a8fe36079f745344d2074bd237791ee2cd8e69041e4555d32",
+        "physical/openroad/counter_12/config.mk": "4a6aaf02a1d61ba4bbebd675f6638697fb7d01f6b7051ef5b2cb6933a2a08fa2",
+        "physical/openroad/counter_12/constraint.sdc": "ea5827b2eb55245ae31012928e9e97effe0f32e5b99b46dbb0651ea2205b3c9b"
+      },
+      "id": "counter_12",
+      "identity": "physical/candidates/native_pilot/counter_12_identity.v",
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design_native_pilot_v1.toml",
+      "originals": {
+        "rtl": {
+          "git_blob": "25588611cd8c29b6c826ef837ca9cfa38d17f488",
+          "path": "Control/Counter/counter_12/verified_counter_12.v",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "e3551f7d82fa522f9e9afe01a2c4ff35bd61143d395f490e17d340cb16a6ae04",
+          "size": 490,
+          "source": "RTLLM"
+        },
+        "spec": {
+          "git_blob": "b704299a5f53760f3d76b69f3dad6b627e94120f",
+          "path": "Control/Counter/counter_12/design_description.txt",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "7619e91759a69d54556766ecf5d370345a9445d279108aa38700258a9cbdfc0e",
+          "size": 1193,
+          "source": "RTLLM"
+        },
+        "tb": {
+          "git_blob": "959c7826396f7010f0f3df03cd1aa3fa4b126c3f",
+          "path": "Control/Counter/counter_12/testbench.v",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "e47a642c0cece07786ec5d19f417221345fabb9dd22cdd51dbacedd5f731223a",
+          "size": 1019,
+          "source": "RTLLM"
+        }
+      },
+      "physical_caveat": null,
+      "physical_constraints_origin": "RTLRecipe research scenario, not dataset-sourced",
+      "physical_profile": "single_clock",
+      "pins": "configs/toolchains/openroad_orfs.toml",
+      "rtl": "benchmarks/open_source/rtllm/counter_12/verified_counter_12.v",
+      "staged_id": "rtllm_v21_counter_12",
+      "success_marker": "===========Your Design Passed===========",
+      "testbench_top": "counter_12_tb"
+    },
+    {
+      "base": "benchmarks/open_source/rtllm_v21/edge_detect",
+      "clock_period_ns": 10.0,
+      "copy_files": {
+        "design_description.txt": "b43f7c9c42905a08212e5662720e1866689b2c8125efbb7994500d511d6690bc",
+        "name_adapter.v": "ac06dc0e97d86589981fb06967a8b4e7fe922b4380170f960358d7caa6b80fb3",
+        "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+        "testbench.v": "f2186de69147c392f2bf65d1763951f1856e98f04cc7168867056fbb00a13a88",
+        "verified_edge_detect.v": "6b1596f9961cad0c28efb27c21a7ef527d2afbdf4ff00b263ed2e8082a8fbce6"
+      },
+      "design": "edge_detect",
+      "frozen": {
+        "benchmarks/open_source/rtllm_v21/edge_detect/design_description.txt": "b43f7c9c42905a08212e5662720e1866689b2c8125efbb7994500d511d6690bc",
+        "benchmarks/open_source/rtllm_v21/edge_detect/design_native_pilot_v1.toml": "b239cb481abdad2a6643ab9ce52cbc7061e8e05c2cfeb65016c6762cc0b67748",
+        "benchmarks/open_source/rtllm_v21/edge_detect/name_adapter.v": "ac06dc0e97d86589981fb06967a8b4e7fe922b4380170f960358d7caa6b80fb3",
+        "benchmarks/open_source/rtllm_v21/edge_detect/oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+        "benchmarks/open_source/rtllm_v21/edge_detect/testbench.v": "f2186de69147c392f2bf65d1763951f1856e98f04cc7168867056fbb00a13a88",
+        "benchmarks/open_source/rtllm_v21/edge_detect/verified_edge_detect.v": "6b1596f9961cad0c28efb27c21a7ef527d2afbdf4ff00b263ed2e8082a8fbce6",
+        "configs/toolchains/rtllm_v21_edge_detect_orfs.toml": "a7dafee901c0ae22a933f311c0af84f409601864ca0b7639cb7ff3a0c6f83cc3",
+        "physical/openroad/rtllm_v21_edge_detect/config.mk": "695f3aa496b7dfd31810ef5ea1aed3f07d3ebfb0a5454ad7a63aedaf9225e25c",
+        "physical/openroad/rtllm_v21_edge_detect/constraint.sdc": "b267d8d54c53f8a20ac2623c3a44dbeed23da58a0e448770de7b796b4c05e07a"
+      },
+      "id": "rtllm_v21_edge_detect",
+      "identity": "physical/candidates/native_pilot/rtllm_v21_edge_detect_identity.v",
+      "manifest": "benchmarks/open_source/rtllm_v21/edge_detect/design_native_pilot_v1.toml",
+      "originals": {
+        "rtl": {
+          "git_blob": "eb4b8b367538d54e51563d5c956f9fb6073f935d",
+          "path": "Miscellaneous/Others/edge_detect/verified_edge_detect.v",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "6b1596f9961cad0c28efb27c21a7ef527d2afbdf4ff00b263ed2e8082a8fbce6",
+          "size": 745,
+          "source": "RTLLM"
+        },
+        "spec": {
+          "git_blob": "c0203f29688844d87df01cacacaf6127c727234c",
+          "path": "Miscellaneous/Others/edge_detect/design_description.txt",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "b43f7c9c42905a08212e5662720e1866689b2c8125efbb7994500d511d6690bc",
+          "size": 1259,
+          "source": "RTLLM"
+        },
+        "tb": {
+          "git_blob": "f691bbe9099264620f8dd3a701ee515e7022fc0a",
+          "path": "Miscellaneous/Others/edge_detect/testbench.v",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "f2186de69147c392f2bf65d1763951f1856e98f04cc7168867056fbb00a13a88",
+          "size": 1613,
+          "source": "RTLLM"
+        }
+      },
+      "physical_caveat": null,
+      "physical_constraints_origin": "RTLRecipe research scenario, not dataset-sourced",
+      "physical_profile": "single_clock",
+      "pins": "configs/toolchains/rtllm_v21_edge_detect_orfs.toml",
+      "rtl": "benchmarks/open_source/rtllm_v21/edge_detect/verified_edge_detect.v",
+      "staged_id": "rtllm_v21_edge_detect",
+      "success_marker": "===========Your Design Passed===========",
+      "testbench_top": "testbench"
+    },
+    {
+      "base": "benchmarks/open_source/rtllm_v21/right_shifter",
+      "clock_period_ns": 10.0,
+      "copy_files": {
+        "design_description.txt": "a91255bb26a231d440c6253235f5afc10a497eef0a4481953f945d1930560f27",
+        "name_adapter.v": "eec8e1976c875093bf4d3f91f64d8cafeaa6210d3e3f64bf6e939465642f1500",
+        "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+        "testbench.v": "f09a6e060cedfebd470cab0af67ae21e49d13d5298b9a4f9c02da11369472ef9",
+        "verified_right_shifter.v": "0a3746d0e25ec9ec94cdf9e78bd781f8b3657a2a3b8393985d5d0c5640671364"
+      },
+      "design": "right_shifter",
+      "frozen": {
+        "benchmarks/open_source/rtllm_v21/right_shifter/design_description.txt": "a91255bb26a231d440c6253235f5afc10a497eef0a4481953f945d1930560f27",
+        "benchmarks/open_source/rtllm_v21/right_shifter/design_native_pilot_v1.toml": "0c0478c53ba0a063384f40046e47581b5af6cc16481e58e1ee26cf05bc9f3f49",
+        "benchmarks/open_source/rtllm_v21/right_shifter/name_adapter.v": "eec8e1976c875093bf4d3f91f64d8cafeaa6210d3e3f64bf6e939465642f1500",
+        "benchmarks/open_source/rtllm_v21/right_shifter/oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+        "benchmarks/open_source/rtllm_v21/right_shifter/testbench.v": "f09a6e060cedfebd470cab0af67ae21e49d13d5298b9a4f9c02da11369472ef9",
+        "benchmarks/open_source/rtllm_v21/right_shifter/verified_right_shifter.v": "0a3746d0e25ec9ec94cdf9e78bd781f8b3657a2a3b8393985d5d0c5640671364",
+        "configs/toolchains/rtllm_v21_right_shifter_orfs.toml": "208b68d7610fd2480a305116b345f71a3d5ad8170ec28e6465330708243ee8c1",
+        "physical/openroad/rtllm_v21_right_shifter/config.mk": "2d98eeb975a609d15c93fd8b6cb72cb61d7782adb0b3360ca1c52de9f727dc88",
+        "physical/openroad/rtllm_v21_right_shifter/constraint.sdc": "4528586f85d9ea650d056d4c49702bda9d58fdf228d6b44e6214dba920df1e15"
+      },
+      "id": "rtllm_v21_right_shifter",
+      "identity": "physical/candidates/native_pilot/rtllm_v21_right_shifter_identity.v",
+      "manifest": "benchmarks/open_source/rtllm_v21/right_shifter/design_native_pilot_v1.toml",
+      "originals": {
+        "rtl": {
+          "git_blob": "2b2be3ad3a3cc103f0c1d8fea95da7c3c32e1592",
+          "path": "Memory/Shifter/right_shifter/verified_right_shifter.v",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "0a3746d0e25ec9ec94cdf9e78bd781f8b3657a2a3b8393985d5d0c5640671364",
+          "size": 259,
+          "source": "RTLLM"
+        },
+        "spec": {
+          "git_blob": "e3cc8ad2507331a8d60bc5c274a7849edf2a63f7",
+          "path": "Memory/Shifter/right_shifter/design_description.txt",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "a91255bb26a231d440c6253235f5afc10a497eef0a4481953f945d1930560f27",
+          "size": 923,
+          "source": "RTLLM"
+        },
+        "tb": {
+          "git_blob": "25f05d268d9f045096c77c762cb43ac6eb540178",
+          "path": "Memory/Shifter/right_shifter/testbench.v",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "f09a6e060cedfebd470cab0af67ae21e49d13d5298b9a4f9c02da11369472ef9",
+          "size": 700,
+          "source": "RTLLM"
+        }
+      },
+      "physical_caveat": "RTL initial q=0 has no ASIC power-on reset guarantee; PPA characterization only, not silicon functional signoff",
+      "physical_constraints_origin": "RTLRecipe research scenario, not dataset-sourced",
+      "physical_profile": "single_clock",
+      "pins": "configs/toolchains/rtllm_v21_right_shifter_orfs.toml",
+      "rtl": "benchmarks/open_source/rtllm_v21/right_shifter/verified_right_shifter.v",
+      "staged_id": "rtllm_v21_right_shifter",
+      "success_marker": "===========Your Design Passed===========",
+      "testbench_top": "right_shifter_tb"
+    },
+    {
+      "base": "benchmarks/open_source/rtllm_v21/serial2parallel",
+      "clock_period_ns": 10.0,
+      "copy_files": {
+        "design_description.txt": "0730e357999dae6475a27a96c2993520a6f46c03b8d12978195adb4e0cd08682",
+        "testbench.v": "46dc38c814e75fe6806820fc4fdccc687a775f2b4c2004793ad6a9496382a0e6",
+        "verified_serial2parallel.v": "a8c4734b6c7551b1a3e15df46a1f1cd6546d18f451fd3ba944445a76e75ac03a"
+      },
+      "design": "serial2parallel",
+      "frozen": {
+        "benchmarks/open_source/rtllm_v21/serial2parallel/design_description.txt": "0730e357999dae6475a27a96c2993520a6f46c03b8d12978195adb4e0cd08682",
+        "benchmarks/open_source/rtllm_v21/serial2parallel/design_native_pilot_v1.toml": "c05d0792cae6e9901f6c9365cf6cbc225359cce9c2550474be71e1347cb94d68",
+        "benchmarks/open_source/rtllm_v21/serial2parallel/testbench.v": "46dc38c814e75fe6806820fc4fdccc687a775f2b4c2004793ad6a9496382a0e6",
+        "benchmarks/open_source/rtllm_v21/serial2parallel/verified_serial2parallel.v": "a8c4734b6c7551b1a3e15df46a1f1cd6546d18f451fd3ba944445a76e75ac03a",
+        "configs/toolchains/rtllm_v21_serial2parallel_orfs.toml": "1edbaea2df935e58380f5982c3477108c568a22c4ac52a4f5198fb0bc35bf73b",
+        "physical/openroad/rtllm_v21_serial2parallel/config.mk": "c4869e411c6bd8573b204a89e6d66d82a12161440448bd797d2f6587b817384c",
+        "physical/openroad/rtllm_v21_serial2parallel/constraint.sdc": "d99cac8ffa19b868bc5fa725d943083556755c737fe30491aad1895a220b00e9"
+      },
+      "id": "rtllm_v21_serial2parallel",
+      "identity": "physical/candidates/native_pilot/rtllm_v21_serial2parallel_identity.v",
+      "manifest": "benchmarks/open_source/rtllm_v21/serial2parallel/design_native_pilot_v1.toml",
+      "originals": {
+        "rtl": {
+          "git_blob": "66529d5c2839fb25b65b24ab3dbc3114a76ac359",
+          "path": "Miscellaneous/Others/serial2parallel/verified_serial2parallel.v",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "a8c4734b6c7551b1a3e15df46a1f1cd6546d18f451fd3ba944445a76e75ac03a",
+          "size": 762,
+          "source": "RTLLM"
+        },
+        "spec": {
+          "git_blob": "30ca24b2cc942000c1ded91a2c91c38fc75de700",
+          "path": "Miscellaneous/Others/serial2parallel/design_description.txt",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "0730e357999dae6475a27a96c2993520a6f46c03b8d12978195adb4e0cd08682",
+          "size": 1671,
+          "source": "RTLLM"
+        },
+        "tb": {
+          "git_blob": "98c18d7ddddd94b04bdc53cfa6da9999df112bf5",
+          "path": "Miscellaneous/Others/serial2parallel/testbench.v",
+          "repository": "hkust-zhiyao/RTLLM",
+          "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+          "sha256": "46dc38c814e75fe6806820fc4fdccc687a775f2b4c2004793ad6a9496382a0e6",
+          "size": 1932,
+          "source": "RTLLM"
+        }
+      },
+      "physical_caveat": null,
+      "physical_constraints_origin": "RTLRecipe research scenario, not dataset-sourced",
+      "physical_profile": "single_clock",
+      "pins": "configs/toolchains/rtllm_v21_serial2parallel_orfs.toml",
+      "rtl": "benchmarks/open_source/rtllm_v21/serial2parallel/verified_serial2parallel.v",
+      "staged_id": "rtllm_v21_serial2parallel",
+      "success_marker": "===========Your Design Passed===========",
+      "testbench_top": "tb"
+    }
+  ],
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "protocol": "rtllm-native-pilot-v1",
+  "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+}

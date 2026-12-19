@@ -30,6 +30,7 @@ from agents.context import load_design_context, optimization_target, sha256_file
 from agents.physical_selection import classify_worker_result
 from agents.schemas import EvaluationPolicy
 from rtlbaseline.config import load_design
+from rtlbaseline.native_pilot import LOCK, MANIFEST
 from scripts.physical.ppa_report import parse_log, validate
 from scripts.physical.verify_candidate import GATES, validate_design_contract, verify_candidate
 
@@ -343,6 +344,9 @@ class PhysicalAutomation:
             remote_inputs.extend(design.bundle.base / name for name, _ in design.bundle.pins)
         # All revised stage files import this helper, including standalone paths.
         remote_inputs.append(self.repo / "rtlbaseline/sv_bundle.py")
+        remote_inputs.append(self.repo / "rtlbaseline/native_pilot.py")
+        if self.manifest.name == MANIFEST:
+            remote_inputs.append(self.repo / LOCK)
         if pins["physical"].get("profile") == "multi_clock":
             remote_inputs.extend(
                 self.repo / name for name in ("scripts/physical/cdc_post_route.tcl",)

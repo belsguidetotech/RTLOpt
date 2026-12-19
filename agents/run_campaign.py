@@ -54,6 +54,7 @@ from agents.toolchain_preflight import TOOLS, run_preflight, save_snapshot
 from rtlbaseline.backends.base import get_tool_version
 from rtlbaseline.backends.physical_profiles import PHYSICAL_DIRECTIONS
 from rtlbaseline.config import load_design
+from rtlbaseline.native_pilot import validate_pilot
 from rtlbaseline.runner import run_baseline
 from scripts.physical.ppa_report import markdown, validate
 from scripts.physical.verify_candidate import validate_design_contract
@@ -247,6 +248,11 @@ def _admit_baseline(
             raise ValueError(f"Baseline does not bind the current {name}")
     sim = baseline.functional_validation.get("testbench_result", {})
     design = load_design(context.manifest.path)
+    provenance = validate_pilot(
+        design.manifest_path, testbench_top=testbench_top, success_marker=success_marker
+    )
+    if provenance is not None and sim.get("native_pilot_provenance") != provenance:
+        raise ValueError("Baseline does not bind the reviewed native pilot provenance")
     if design.bundle is not None and baseline.design.get("bundle", {}).get("input_sha256") != dict(
         design.bundle.pins
     ):
@@ -764,6 +770,14 @@ async def main() -> int:
     manifest = args.manifest.resolve(strict=True)
     _validate_design(manifest)
     selected_design = load_design(manifest)
+    validate_pilot(
+        manifest,
+        testbench_top=args.testbench_top,
+        success_marker=args.success_marker,
+        pins=args.physical_pins.resolve(strict=True)
+        if args.command == "run" and args.physical_pins is not None
+        else None,
+    )
     if (
         args.command == "run"
         and selected_design.bundle is not None

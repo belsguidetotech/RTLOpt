@@ -14,6 +14,7 @@ from rtlbaseline.backends.cdc_physical import CLOCKS, MULTI_CLOCK, validate_iden
 from rtlbaseline.backends.orfs_pair import GATES, _relative_candidate, _root_file
 from rtlbaseline.backends.physical_profiles import get_profile, validate_sdc
 from rtlbaseline.config import load_design
+from rtlbaseline.native_pilot import validate_pilot
 from rtlbaseline.stages.compile import compile_rtl
 from rtlbaseline.stages.equivalence import check_equivalence
 from rtlbaseline.stages.simulation import simulate_rtl
@@ -45,6 +46,7 @@ def validate_design_contract(
     pins_path, pins_rel = _repo_path(root, pins_file)
     if pins_path.suffix != ".toml":
         raise ValueError("Physical pins must be TOML")
+    native_provenance = validate_pilot(manifest, pins=pins_path, root=root)
     design = load_design(manifest)
     if (len(design.rtl_files) != 1 and design.bundle is None) or len(design.testbenches) != 1:
         raise ValueError("Physical adapter requires standalone RTL or pinned bundle and one TB")
@@ -118,6 +120,7 @@ def validate_design_contract(
         "config_sha256": sha256_file(config),
         "sdc_sha256": sha256_file(constraints),
         "physical_profile": get_profile(pins),
+        **({"native_pilot_provenance": native_provenance} if native_provenance is not None else {}),
         **(
             {
                 "bundle_inputs": dict(design.bundle.pins),
@@ -155,6 +158,12 @@ def verify_candidate(
     repo = Path(repo_root).resolve(strict=True)
     contract = validate_design_contract(repo, manifest_path=manifest_path, pins_file=pins_file)
     manifest = _root_file(repo, contract["manifest"])
+    validate_pilot(
+        manifest,
+        testbench_top=testbench_top,
+        success_marker=success_marker,
+        root=repo,
+    )
     reference = load_design(manifest)
     selected, candidate_rel = _relative_candidate(repo, candidate)
     if contract["physical_profile"] == MULTI_CLOCK:

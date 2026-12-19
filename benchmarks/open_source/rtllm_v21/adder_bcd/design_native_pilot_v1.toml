@@ -1,0 +1,11 @@
+[design]
+id = "rtllm_v21_adder_bcd"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "adder_bcd"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_adder_bcd.v"]
+testbenches = ["testbench.v"]
+specification = "design_description.txt"
