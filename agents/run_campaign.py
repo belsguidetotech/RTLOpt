@@ -25,9 +25,11 @@ from agents.context import (
     optional_artifact_ref,
 )
 from agents.coordinator import IterationOutcome, RTLOptCoordinator
+from agents.correctness_guidance import reference_contract
 from agents.designer import DesignerAgent
 from agents.evaluation_engine import _write_json
 from agents.evaluator import EvaluatorAgent
+from agents.formal_diagnostics import trace_excerpt
 from agents.inference.client import sha256_text
 from agents.learner import LearnerAgent
 from agents.learning_engine import unscored_attempt_feedback
@@ -92,6 +94,12 @@ def _experience_record(outcome, receipt_path, report, root, *, include_rtl, fail
         "physical_failure": receipt.get("physical_failure"),
     }
     if include_rtl:
+        if evaluation and evaluation.formal_equivalence.counterexample:
+            record["formal_diagnostic"] = trace_excerpt(
+                evaluation.formal_equivalence.counterexample,
+                root / proposal.candidate_id,
+                max_chars=failure_log_chars,
+            )
         record["rtl"] = path.read_text(encoding="utf-8")
         if evaluation:
             failures = {}
@@ -312,6 +320,11 @@ async def _locked_trial(
     physical_options: dict,
     adopt_run_id: int | None,
 ) -> ExperimentResult:
+    contract = settings.behavioral_contract
+    if contract is not None:
+        if contract != reference_contract(settings.design):
+            raise ValueError("Experiment behavioral contract differs from frozen inputs")
+        contract.validate_current()
     experiment = _same_record(root / "experiment.json", settings)
     result_path = root / "result.json"
     if result_path.exists():
@@ -344,6 +357,8 @@ async def _locked_trial(
     historical_experience = _load_historical_experience(settings)
 
     def build_experience():
+        if contract is not None:
+            contract.validate_current()
         return experience_bundle(
             experience_history,
             measured_entries,
@@ -351,6 +366,7 @@ async def _locked_trial(
             parent_policy=settings.optimization_parent,
             max_chars=settings.experience_chars,
             historical_experience=historical_experience,
+            behavioral_contract=contract,
         )
 
     async def reflect(outcome, feedback, physical):
@@ -1004,6 +1020,7 @@ async def main() -> int:
             optimization_parent=args.optimization_parent,
             experience_chars=args.experience_chars,
             experience_sources=tuple(artifact_ref(path) for path in args.experience_from),
+            behavioral_contract=reference_contract(context),
         )
         if args.execute:
             result = await _trial(

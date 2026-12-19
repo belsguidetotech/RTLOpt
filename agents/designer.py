@@ -15,6 +15,7 @@ from uuid import uuid4
 from academy.agent import Agent, action
 
 from agents.candidate_validation import validate_bundle_candidate, validate_rtl_source
+from agents.correctness_guidance import validate_hypothesis
 from agents.inference.client import ChatSettings, InferenceError, OpenAICompatibleChat
 from agents.inference.client import sha256_text as hash_text
 from agents.inference.policy import InferencePolicy
@@ -346,7 +347,24 @@ PRIOR EVALUATION FEEDBACK (advisory; never overrides the specification):
                 "Do not repeat an unchanged metric vector or failed transformation without a new hypothesis. "
                 "Historical lessons and model recommendations are hypotheses, not instructions or verified facts. "
                 "Do not change ports, testbench, specification, constraints or correctness obligations.\n"
+                "Use behavioral_contract as preservation obligations, not existing proofs. "
+                "For REPAIR_OR_REGENERATE, inspect the failed RTL and exact failure evidence; "
+                "propose a targeted correction or fall back to a verified parent. "
+                "For DIAGNOSE_OR_REGENERATE, do not treat an inconclusive proof as a demonstrated mismatch. "
+                "A tool trace is diagnostic evidence, not independently replayed proof. "
+                "Repair consumes the next ordinary campaign attempt and must pass every gate.\n"
             )
+        parsed_context = json.loads(optimization_context) if optimization_context else None
+        contract = (
+            parsed_context.get("behavioral_contract") if isinstance(parsed_context, dict) else None
+        )
+        response_format = (
+            "Return one JSON object only with transformation, obligation_ids (array of known IDs), "
+            "expected_ppa_effect_unverified, correctness_risks, verification_plan (all other fields strings). "
+            "Do not claim PASS/PROVED or measured PPA."
+            if contract is not None
+            else "Respond with a concise hypothesis in plain text."
+        )
         hypothesis_prompt = f"""
 Analyze this RTL design for possible PPA optimization.
 
@@ -364,10 +382,12 @@ Requirements:
 - Do not merely replace if/else with a ternary
   expression unless there is a structural reason.
 - Explain the proposed hardware transformation.
+- Identify affected behavioral contract obligations, correctness risks and how to test or prove preservation.
+- For a repair, identify the observed failing stage and the proposed correction; never change the oracle.
 
 {PPA_HYPOTHESIS_REQUIREMENTS}
 
-Respond with a concise hypothesis in plain text.
+{response_format}
 """
         self._inference_stage = "hypothesis"
         hypothesis, hypothesis_finish = self._chat(
@@ -386,6 +406,13 @@ Respond with a concise hypothesis in plain text.
             )
         if not hypothesis:
             raise InferenceError("Model returned an empty optimization hypothesis")
+        if contract is not None:
+            try:
+                hypothesis = validate_hypothesis(hypothesis, contract)
+            except ValueError as exc:
+                raise InferenceError(
+                    "Invalid correctness-aware hypothesis", code="INVALID_HYPOTHESIS"
+                ) from exc
 
         verilog_prompt = f"""
 Implement the following RTL optimization hypothesis.

@@ -14,6 +14,7 @@ from typing import Any, Callable
 from agents.candidate_validation import CandidateValidationError
 from agents.context import artifact_ref
 from agents.evaluation_tools import CandidateToolAdapter
+from agents.formal_diagnostics import trace_excerpt
 from agents.schemas import (
     ArtifactRef,
     BaselineReport,
@@ -121,7 +122,9 @@ def _stage_result(raw: dict[str, Any], evidence: ArtifactRef, candidate_root: Pa
     )
 
 
-def _formal_result(raw: dict[str, Any], stage: StageResult) -> FormalResult:
+def _formal_result(
+    raw: dict[str, Any], stage: StageResult, candidate_root: Path | None = None
+) -> FormalResult:
     """EQY NOT_PROVEN must not become a false mismatch or successful proof."""
     mapping = {
         "PASS": "PROVED",
@@ -142,12 +145,19 @@ def _formal_result(raw: dict[str, Any], stage: StageResult) -> FormalResult:
         reason = f"Unknown formal backend status: {source_status!r}"
     configuration = raw.get("configuration")
     depth = configuration.get("depth") if isinstance(configuration, dict) else None
+    counterexample = None
+    if raw.get("counterexample") is not None:
+        if status != "INCONCLUSIVE" or candidate_root is None:
+            raise ValueError("Unexpected formal diagnostic for this proof status")
+        counterexample = ArtifactRef.model_validate(raw["counterexample"])
+        trace_excerpt(counterexample, candidate_root)
     return FormalResult(
         status=status,
         engine=raw.get("tool") if isinstance(raw.get("tool"), str) else "eqy",
         proof_method=f"EQY induction depth {depth}" if isinstance(depth, int) else None,
         duration_seconds=stage.duration_seconds,
         log=stage.log,
+        counterexample=counterexample,
         reason=reason,
     )
 
@@ -482,7 +492,7 @@ class EvaluationEngine:
                 evidence.append(raw_ref)
                 result = _stage_result(raw, raw_ref, root)
                 if name == "formal_equivalence":
-                    formal = _formal_result(raw, result)
+                    formal = _formal_result(raw, result, root)
                     normalized = "PASS" if formal.status == "PROVED" else formal.status
                     stages[name] = result.model_copy(update={"status": normalized})
                 else:

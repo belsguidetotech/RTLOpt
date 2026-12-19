@@ -159,12 +159,25 @@ def validate_final_sdc(text):
                         raise ValueError("Unexpected cross-domain false path")
                     holds.add(pair)
             else:
-                m = re.fullmatch(
-                    r"set_false_path -from \[get_ports (src_rst_ni|dst_rst_ni)\]", line
+                # OpenSTA may coalesce identical reset exceptions and serialize
+                # the same two literal top-level ports as a Tcl list. Accept
+                # only that exact reset inventory, never a wildcard, pin, clock,
+                # through/to restriction or additional path exception.
+                reset = r"(src_rst_ni|dst_rst_ni)"
+                single = re.fullmatch(rf"set_false_path -from \[get_ports {reset}\]", line)
+                grouped = re.fullmatch(
+                    rf"set_false_path -from \[list \[get_ports {reset}\] "
+                    rf"\[get_ports {reset}\]\]",
+                    line,
                 )
-                if not m or m[1] in resets:
-                    raise ValueError("Unexpected reset or broad timing exception")
-                resets.add(m[1])
+                collection = re.fullmatch(
+                    rf"set_false_path -from \[get_ports {reset} {reset}\]", line
+                )
+                match = single or grouped or collection
+                names = match.groups() if match else ()
+                if not names or len(set(names)) != len(names) or resets.intersection(names):
+                    raise ValueError(f"Unexpected reset or broad timing exception: {line!r}")
+                resets.update(names)
         elif cmd in {
             "create_generated_clock",
             "set_clock_groups",

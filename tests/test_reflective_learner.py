@@ -61,7 +61,7 @@ def inputs(tmp_path: Path, monkeypatch):
         candidate_id=cid,
         evaluation_id="f-eval",
         overall_status="ELIGIBLE",
-        formal_equivalence=NS(status="PROVED"),
+        formal_equivalence=NS(status="PROVED", counterexample=None),
         stages={
             "physical_ppa": NS(status="PASS", reason=None, log=None),
             "compilation": NS(status="PASS", reason=None, log=None),
@@ -243,4 +243,50 @@ def test_failed_simulation_hashed_log_reaches_strategy_prompt(tmp_path, monkeypa
 
     assert receipt["status"] == "REFLECTION_ACCEPTED"
     assert "FSM_MISMATCH" not in json.dumps(receipt)
+    assert chat.calls == 1
+
+
+@pytest.mark.parametrize("tamper", [False, True])
+def test_formal_trace_reaches_learner_only_with_matching_hash(tmp_path, monkeypatch, tamper):
+    eval_path, ev = inputs(tmp_path, monkeypatch)
+    ev.overall_status = "UNVERIFIED"
+    ev.formal_equivalence.status = "INCONCLUSIVE"
+    ev.ppa_comparison = None
+    ev.stages.pop("physical_ppa")
+    ev.stages["formal_equivalence"] = NS(status="INCONCLUSIVE", reason=None, log=None)
+    trace = eval_path.parent / "trace.vcd"
+    trace.write_text("$comment SYNTHETIC_DIAGNOSTIC $end\n")
+    digest = hashlib.sha256(trace.read_bytes()).hexdigest()
+    ev.formal_equivalence.counterexample = NS(path=str(trace), sha256=digest)
+    if tamper:
+        trace.write_text("changed trace")
+
+    class RecordingChat(FakeChat):
+        def generate(self, **kwargs):
+            self.user_prompt = kwargs["user_prompt"]
+            return super().generate(**kwargs)
+
+    chat = RecordingChat()
+    learner = ReflectiveLearner(config(), chat=chat)
+    kwargs = dict(
+        evaluation_path=eval_path,
+        deterministic_feedback="Formal proof is inconclusive; inspect the diagnostic.",
+        output_dir=tmp_path,
+        campaign_id="campaign-xyz",
+        phase="local",
+    )
+    if tamper:
+        with pytest.raises(ValueError, match="Formal diagnostic bytes changed"):
+            learner.refine(**kwargs)
+        assert chat.calls == 0
+        return
+    learner.refine(**kwargs)
+    prompt = json.loads(chat.user_prompt)
+    assert prompt["formal_status"] == "INCONCLUSIVE"
+    assert prompt["formal_diagnostic"]["kind"] == "TOOL_TRACE_UNREPLAYED"
+    assert "SYNTHETIC_DIAGNOSTIC" in prompt["formal_diagnostic"]["prefix"]
+    assert prompt["formal_diagnostic"]["sha256"] == digest
+    receipt = read_receipt(tmp_path, "local")
+    assert receipt["outcome_evidence"]["formal_diagnostic_sha256"] == digest
+    assert "SYNTHETIC_DIAGNOSTIC" not in json.dumps(receipt)
     assert chat.calls == 1
