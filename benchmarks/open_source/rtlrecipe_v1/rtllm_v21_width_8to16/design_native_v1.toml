@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_width_8to16"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_width_8to16"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_width_8to16.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "0f8360c20997dcfe0d8bb918265ff86b0b830f6a44e681728e23191594b7a7e9"
+"testbench.v" = "55ace40c26b5e38451f171a7650a0035c933898c0b17b7f2d5039582b8fc1c12"

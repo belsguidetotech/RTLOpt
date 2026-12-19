@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_ram"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_RAM"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_RAM.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "7f11b427b1217c0b5b18b3d2b0907ba671c897a73bd0611dd84b3e2a8d594a90"
+"testbench.v" = "7bf2b2180c7a48d39d868cc6219b0bd54e30cb3a57f189f37a12a428ec5f6cd9"

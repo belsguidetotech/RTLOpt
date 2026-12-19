@@ -1,0 +1,74 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/RISC-V/alu/verified_alu.v",
+      "git_blob": "32fcddb93ad1f1a0f980c2a4e7397facb2eb26fe",
+      "sha256": "98dca493c6f226b3a9781bd69af8a7dd861d635210358779b6ddb20b1d59c8b3",
+      "size": 2642
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/RISC-V/alu/testbench.v",
+      "git_blob": "505bbd689e9e0373d44ec3bd453c1cd01b7943d7",
+      "sha256": "d9a40250ad2a7993dc07f72de08d3af1ef13d22a72425ecdc7da48628778646f",
+      "size": 1775
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/RISC-V/alu/design_description.txt",
+      "git_blob": "b0055aef9468b4dec92a7b24b432724270128842",
+      "sha256": "2cb873233648b1f8c8f688162735c18d705e243695cc4e5e398fba2200eadc97",
+      "size": 2797
+    },
+    "runtime_data:reference.dat": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Miscellaneous/RISC-V/alu/reference.dat",
+      "git_blob": "8ab85621593fa7806b7f232f55d1b2abed8cb49a",
+      "sha256": "b6e90efc75ad43792cfaf5bcf77a928d8d391e3af2e710750e49cde80e272715",
+      "size": 153
+    }
+  },
+  "infrastructure": {
+    "name_adapter.v": "682afc01a586b70b6aa48afe646641a4031e1a3c77206fc6a53afac73e745d66",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "1b6183cc4388a1502e4437598db40ec8742f120e803a06573ae0e44c34e1f3c7"
+  },
+  "testbench_top": "test_alu",
+  "success_marker": "===========Your Design Passed===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_alu.v": "98dca493c6f226b3a9781bd69af8a7dd861d635210358779b6ddb20b1d59c8b3",
+    "testbench.v": "d9a40250ad2a7993dc07f72de08d3af1ef13d22a72425ecdc7da48628778646f",
+    "design_description.txt": "2cb873233648b1f8c8f688162735c18d705e243695cc4e5e398fba2200eadc97",
+    "reference.dat": "b6e90efc75ad43792cfaf5bcf77a928d8d391e3af2e710750e49cde80e272715",
+    "name_adapter.v": "682afc01a586b70b6aa48afe646641a4031e1a3c77206fc6a53afac73e745d66",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "1b6183cc4388a1502e4437598db40ec8742f120e803a06573ae0e44c34e1f3c7"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

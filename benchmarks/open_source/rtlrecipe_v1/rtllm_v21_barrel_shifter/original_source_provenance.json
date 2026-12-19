@@ -1,0 +1,60 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Memory/Shifter/barrel_shifter/verified_barrel_shifter.v",
+      "git_blob": "ccaa2b6da8c46826caefff6ff39987420f843c90",
+      "sha256": "dbfdb5cbbbd3f15709ef5918308c5400839cedf66f3bcb97af48f9b0de986571",
+      "size": 1889
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Memory/Shifter/barrel_shifter/testbench.v",
+      "git_blob": "fcc4571762b782297951d5ab243d131fb8c70151",
+      "sha256": "1530b99a5cee55a9b6e4b12b878e772ee52cff84abafa4ad41d05718959cd563",
+      "size": 1102
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Memory/Shifter/barrel_shifter/design_description.txt",
+      "git_blob": "3b101e33831c7e590784beb17694e542ee7d5111",
+      "sha256": "2dd37415a83c7238200cbc07b50d00239f4f2532af3832aa00a060d3ae52929c",
+      "size": 1780
+    }
+  },
+  "infrastructure": {
+    "design_native_v1.toml": "a3b4f2d1d323c446fce010575549d42a128b01b6322f58cdd7fb0a52f9d0e8c6"
+  },
+  "testbench_top": "barrel_shifter_tb",
+  "success_marker": "=========== Your Design Passed ===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_barrel_shifter.v": "dbfdb5cbbbd3f15709ef5918308c5400839cedf66f3bcb97af48f9b0de986571",
+    "testbench.v": "1530b99a5cee55a9b6e4b12b878e772ee52cff84abafa4ad41d05718959cd563",
+    "design_description.txt": "2dd37415a83c7238200cbc07b50d00239f4f2532af3832aa00a060d3ae52929c",
+    "design_native_v1.toml": "a3b4f2d1d323c446fce010575549d42a128b01b6322f58cdd7fb0a52f9d0e8c6"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

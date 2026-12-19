@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_jc_counter"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_JC_counter"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_JC_counter.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "0c1d3cf810e06c827162d125a973e256db1d01b5eb98f4a3c044722b41a1d2bc"
+"testbench.v" = "c04f5550514414ee42da3d4ab2efe33eb10649ef0f8859c0e8de50f0bdf33857"

@@ -1,0 +1,27 @@
+[design]
+id = "secworks_aes"
+source = "secworks/aes"
+source_kind = "open_source"
+top_module = "aes"
+revision = "124d86a99445943c6d78ac0ab298738af6310561"
+
+[files]
+rtl = ["src/rtl/aes_core.v", "src/rtl/aes.v", "src/rtl/aes_key_mem.v", "src/rtl/aes_encipher_block.v", "src/rtl/aes_inv_sbox.v", "src/rtl/aes_sbox.v", "src/rtl/aes_decipher_block.v"]
+testbenches = ["src/tb/tb_aes.v"]
+specification = "README.md"
+
+[bundle]
+editable_rtl = "src/rtl/aes.v"
+include_dirs = []
+clock_ports = ["clk"]
+
+[bundle.input_sha256]
+"src/rtl/aes_core.v" = "06259118659263d2cc1e9880854c51a981659841e5e6a6179d536fce6c93aa59"
+"src/rtl/aes.v" = "bc52be90d3d1da1ab8cd20a1b126d7e8f55ae4a721e0d478fdf7f901906129cb"
+"src/rtl/aes_key_mem.v" = "bde5e8947010863033374219348ed77b97a968f7e5565046064dd594b38eead2"
+"src/rtl/aes_encipher_block.v" = "d44596e2f9590035166a9c4d7af41cec29e0f92b06c54ca0bd9575631b9be270"
+"src/rtl/aes_inv_sbox.v" = "2e64290bf10830008b6cb58427af39e2c6ae9dff5f4cfc282d3afba0cb8dbc35"
+"src/rtl/aes_sbox.v" = "60e7939de3a539176a8514c2e4a477f603173e6ae40512517ed6dfaaa7483fd9"
+"src/rtl/aes_decipher_block.v" = "8fde65aa76b92dbf926dc1032a246903c504bfe869c67965058b1fef1690ca19"
+"src/tb/tb_aes.v" = "38bdf2aa618221e3a29586696ae12a4ba48a74e751e1361c98a522888697a0aa"
+"README.md" = "3f6d2ec0e5694066603b191113b05b58ccbc78c94425966333e9736105f038fc"

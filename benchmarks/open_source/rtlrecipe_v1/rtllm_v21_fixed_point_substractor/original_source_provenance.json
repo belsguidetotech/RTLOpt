@@ -1,0 +1,60 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Other/fixed_point_substractor/verified_fixed_point_substractor.v",
+      "git_blob": "575a77075cb38e08f0a55c98b5e182b6678f4740",
+      "sha256": "ec8a083638dbd36009fa8dea9ebcfc6e080c8bd781905576a597edb70857c7ca",
+      "size": 1051
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Other/fixed_point_substractor/testbench.v",
+      "git_blob": "29ff7241b881312914d06677d260155754cbf73a",
+      "sha256": "474170110696301028acea02492eaec591b7d3fbb27863530281860284661a07",
+      "size": 1924
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Other/fixed_point_substractor/design_description.txt",
+      "git_blob": "c1ce41f4c4ed1575c42d98214bd3213a07363065",
+      "sha256": "7159e5359c9c93aff9b73714997c9f29c493bb0c5ba81e9b1cdd98f555faab17",
+      "size": 1640
+    }
+  },
+  "infrastructure": {
+    "design_native_v1.toml": "90f09d1c5f6c9a57820481a680944ae1c59f16bc1224127c5bab91e88d47fba6"
+  },
+  "testbench_top": "tb_fixed_point_subtractor",
+  "success_marker": "=========== Your Design Passed ===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_fixed_point_substractor.v": "ec8a083638dbd36009fa8dea9ebcfc6e080c8bd781905576a597edb70857c7ca",
+    "testbench.v": "474170110696301028acea02492eaec591b7d3fbb27863530281860284661a07",
+    "design_description.txt": "7159e5359c9c93aff9b73714997c9f29c493bb0c5ba81e9b1cdd98f555faab17",
+    "design_native_v1.toml": "90f09d1c5f6c9a57820481a680944ae1c59f16bc1224127c5bab91e88d47fba6"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

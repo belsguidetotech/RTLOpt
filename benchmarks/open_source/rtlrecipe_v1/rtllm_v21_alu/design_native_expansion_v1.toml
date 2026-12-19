@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_alu"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_alu"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_alu.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "682afc01a586b70b6aa48afe646641a4031e1a3c77206fc6a53afac73e745d66"
+"testbench.v" = "d9a40250ad2a7993dc07f72de08d3af1ef13d22a72425ecdc7da48628778646f"

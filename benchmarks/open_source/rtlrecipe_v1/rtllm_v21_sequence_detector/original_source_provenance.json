@@ -1,0 +1,60 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Control/Finite State Machine/sequence_detector/verified_sequence_detector.v",
+      "git_blob": "4126b704a6fb2580cb5e92ed06c20d243db13d0f",
+      "sha256": "a4cc0144891bfeccffdbc9a3725b04d45d6ef3f4e07f028b750f4209b96cd965",
+      "size": 978
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Control/Finite State Machine/sequence_detector/testbench.v",
+      "git_blob": "75f0680cb0b15bf180c716f57e103912088c3680",
+      "sha256": "b3f41b22003d03a835e2a37a7ee1536c2d1724a58d5021fc4864e19af86e645a",
+      "size": 1186
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Control/Finite State Machine/sequence_detector/design_description.txt",
+      "git_blob": "b8bd5eb4409b737eb3a1519f579df6d0ffcdd2b9",
+      "sha256": "a1720ed65981016be3804a66f73beb8f25481edb442645090aaae46de17d5626",
+      "size": 1437
+    }
+  },
+  "infrastructure": {
+    "design_native_v1.toml": "193b5315822a930016956382ceab3c226e1e766c4e54ca332743e137b4273d3b"
+  },
+  "testbench_top": "tb_sequence_detector",
+  "success_marker": "=========== Your Design Passed ===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_sequence_detector.v": "a4cc0144891bfeccffdbc9a3725b04d45d6ef3f4e07f028b750f4209b96cd965",
+    "testbench.v": "b3f41b22003d03a835e2a37a7ee1536c2d1724a58d5021fc4864e19af86e645a",
+    "design_description.txt": "a1720ed65981016be3804a66f73beb8f25481edb442645090aaae46de17d5626",
+    "design_native_v1.toml": "193b5315822a930016956382ceab3c226e1e766c4e54ca332743e137b4273d3b"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

@@ -1,0 +1,11 @@
+[design]
+id = "rtllm_v21_up_down_counter"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "up_down_counter"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_up_down_counter.v"]
+testbenches = ["testbench.v"]
+specification = "design_description.txt"

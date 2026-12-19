@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_calendar"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_calendar"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_calendar.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "823cda0be6b3e369a0aff1f99185eb3a78c2dcff106d6bc499f5017c5b50ad54"
+"testbench.v" = "50f9797c93eadd11cd73c8caa64c0c01e78b743e1d62f8f1ea653192a3c37535"

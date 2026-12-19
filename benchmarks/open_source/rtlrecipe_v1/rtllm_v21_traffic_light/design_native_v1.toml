@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_traffic_light"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_traffic_light"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_traffic_light.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "2fcabe07676fd74ff851d0335f9ecb2d12abe92ada41e62862a303aeb60d3bd6"
+"testbench.v" = "270cdacf8544889440e53fb0d457516723918893c5f5cc47aa8ccc57fc098b76"

@@ -1,0 +1,11 @@
+[design]
+id = "secworks_sha256"
+source = "secworks/sha256"
+source_kind = "open_source"
+top_module = "sha256"
+revision = "f133b77d1c210d244ae0575e2fc0ccad81da2b17"
+
+[files]
+rtl = ["src/rtl/sha256.v", "src/rtl/sha256_core.v", "src/rtl/sha256_k_constants.v", "src/rtl/sha256_w_mem.v"]
+testbenches = ["src/tb/tb_sha256.v"]
+specification = "README.md"

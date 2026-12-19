@@ -1,0 +1,11 @@
+[design]
+id = "secworks_uart"
+source = "secworks/uart"
+source_kind = "open_source"
+top_module = "uart"
+revision = "fc8797324c7ef20dc3937eb57d7a7731a9a9a903"
+
+[files]
+rtl = ["src/rtl/uart.v", "src/rtl/uart_core.v"]
+testbenches = ["src/tb/tb_uart.v"]
+specification = "README.md"

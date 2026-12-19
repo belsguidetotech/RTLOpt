@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_synchronizer"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_synchronizer"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_synchronizer.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "a05982371d0c673c86bec90895ac21eb033346764d0d59cd700417519f60811e"
+"testbench.v" = "0d20968418301ed61df89fe95dc3b76b9cc8bbc231cf4f03bd31546cfd92a7df"

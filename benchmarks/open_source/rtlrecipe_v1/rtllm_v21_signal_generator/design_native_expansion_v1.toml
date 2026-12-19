@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_signal_generator"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_signal_generator"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_signal_generator.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "c17ed8ddaeb49f76d38d9f520bdd789817f65230f6bd99ccceaed06862ed7c04"
+"testbench.v" = "53b6eadedabe49eb0db5d013de4e2efa68c3365d3936aa045fca8a450e004ed8"

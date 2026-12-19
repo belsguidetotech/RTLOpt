@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_multi_booth_8bit"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_multi_booth_8bit"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_booth4_mul.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "e431bbdd3c86c282b1980fe18eae6da0b7b6a77365458e15c7c66560851cd48f"
+"testbench.v" = "0d4abbb1fbc0775bd0241e147173979bedabfc01773f11f68d6dd674c29b3cdb"

@@ -51,7 +51,15 @@ def validate_pilot(
 ) -> dict | None:
     """Check reviewed inputs, not the candidate RTL replacing the golden path."""
     if manifest.name != MANIFEST:
-        return None
+        from rtlbaseline.native_expansion import validate_expansion
+
+        return validate_expansion(
+            manifest,
+            testbench_top=testbench_top,
+            success_marker=success_marker,
+            pins=pins,
+            root=root,
+        )
     lock = read_lock(root)
     matches = [row for row in lock["designs"] if root / row["manifest"] == manifest]
     if len(matches) != 1:

@@ -1,0 +1,64 @@
+{
+  "protocol": "rtllm-native-v2.1",
+  "sources": {
+    "rtl": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Multiplier/multi_16bit/verified_multi_16bit.v",
+      "git_blob": "717a0816aaf78666e7e99a7e256aafbb1e44d8e2",
+      "sha256": "e8f856d7b09ef1cbf301ae699b13954c1638ac8f57a53ffbd7783155e2d54ea9",
+      "size": 1981
+    },
+    "tb": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Multiplier/multi_16bit/testbench.v",
+      "git_blob": "5f3e8be70428b1cee13aab0ba0e9c91d95fd4563",
+      "sha256": "78e9b599707b0c5686ddd05266fe705015bec816297d5890061d97beea353b69",
+      "size": 1572
+    },
+    "spec": {
+      "source": "RTLLM",
+      "repository": "hkust-zhiyao/RTLLM",
+      "revision": "51ed553d0ffd32797a1a0a13e051656bf302c81f",
+      "path": "Arithmetic/Multiplier/multi_16bit/design_description.txt",
+      "git_blob": "af8f4082fc16eec97c4ee48dd5c5b5864a42b8c8",
+      "sha256": "47576648e3df1a57490f542571f6f15fb51f86674aaef98f363a7823b05c4aed",
+      "size": 3067
+    }
+  },
+  "infrastructure": {
+    "name_adapter.v": "9f407bb96cb2d14a7667f0e2d0d44141b222ff840e5951f0386ab5e8b1de2f9e",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "c1199ba19186362dcbfb73b429fe07a105f691709cc7c7bb8ff490e4caef11dd"
+  },
+  "testbench_top": "tb_multi_16bit",
+  "success_marker": "===========Your Design Passed===========",
+  "failure_markers": [
+    "========Failed========",
+    "===========Error===========",
+    "=========== Failed ===========",
+    "Test completed with",
+    "Test failed:",
+    "Failed at",
+    "Failed:",
+    "Error:",
+    "TIMEOUT",
+    "Unable to open",
+    "Invalid file descriptor",
+    "ERROR:",
+    "FATAL:"
+  ],
+  "frozen_sha256": {
+    "verified_multi_16bit.v": "e8f856d7b09ef1cbf301ae699b13954c1638ac8f57a53ffbd7783155e2d54ea9",
+    "testbench.v": "78e9b599707b0c5686ddd05266fe705015bec816297d5890061d97beea353b69",
+    "design_description.txt": "47576648e3df1a57490f542571f6f15fb51f86674aaef98f363a7823b05c4aed",
+    "name_adapter.v": "9f407bb96cb2d14a7667f0e2d0d44141b222ff840e5951f0386ab5e8b1de2f9e",
+    "oracle_entry.v": "76b316ff826f529e3da83aa6faacec8c4593713cb3e5a7f337ad4e68c5b459a0",
+    "design_native_v1.toml": "c1199ba19186362dcbfb73b429fe07a105f691709cc7c7bb8ff490e4caef11dd"
+  },
+  "physical_constraints_origin": null,
+  "physical_ppa": "NOT_MEASURED"
+}

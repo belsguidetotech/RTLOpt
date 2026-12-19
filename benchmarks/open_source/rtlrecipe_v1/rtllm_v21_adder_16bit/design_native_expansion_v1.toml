@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_adder_16bit"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_adder_16bit"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_adder_16bit.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "a1921d919b036ed64f46a6290c93fc0863568543e18428c6e8aea693df0f94b4"
+"testbench.v" = "5be2dc776570bcb1148ad08ff17612ecd198046eae3f8a45680be2701c478f39"

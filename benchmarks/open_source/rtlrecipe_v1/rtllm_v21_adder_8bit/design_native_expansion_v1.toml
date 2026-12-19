@@ -1,0 +1,15 @@
+[design]
+id = "rtllm_v21_adder_8bit"
+source = "RTLLM"
+source_kind = "open_source"
+top_module = "verified_adder_8bit"
+revision = "51ed553d0ffd32797a1a0a13e051656bf302c81f"
+
+[files]
+rtl = ["verified_adder_8bit.v"]
+testbenches = ["oracle_entry.v"]
+specification = "design_description.txt"
+
+[files.testbench_dependencies]
+"name_adapter.v" = "f200bb455c01b29bca64a8d54ee3648c67e91ecea533de8a3b6f05c0fdfd552b"
+"testbench.v" = "226c529e5e64eb272acb1ccb5ced70bdcd28e270f64a51b020f50a2adc7fa9f6"
