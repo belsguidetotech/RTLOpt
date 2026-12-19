@@ -206,3 +206,42 @@ def test_cdc_tcl_hook_mocked(tmp_path, mode):
     else:
         assert result.returncode != 0
         assert "F09" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "serialized",
+    [
+        "set_false_path -from [list [get_ports {src_rst_ni}] [get_ports {dst_rst_ni}]]",
+        "set_false_path -from [list [get_ports {dst_rst_ni}] [get_ports {src_rst_ni}]]",
+        "set_false_path -from [get_ports {src_rst_ni dst_rst_ni}]",
+        "set_false_path "
+        + chr(92)
+        + "\n    -from [list [get_ports {dst_rst_ni}] "
+        + chr(92)
+        + "\n    [get_ports {src_rst_ni}]]",
+    ],
+)
+def test_cdc_final_sdc_exact_coalesced_reset_inventory(serialized):
+    source = canonical_sdc().replace("set_false_path -from [get_ports src_rst_ni]\n", "")
+    source = source.replace("set_false_path -from [get_ports dst_rst_ni]\n", serialized + "\n")
+    assert validate_final_sdc(source) == CLOCKS
+
+
+@pytest.mark.parametrize(
+    "serialized",
+    [
+        "set_false_path -from [list [get_ports src_rst_ni] [get_ports src_rst_ni]]",
+        "set_false_path -from [list [get_ports src_rst_ni] [get_ports src_data_i*]]",
+        "set_false_path -from [get_ports {src_rst_ni dst_rst_ni src_valid_i}]",
+        "set_false_path -from [get_ports {src_rst_ni dst_rst_ni}] -to [all_registers]",
+        "set_false_path -setup -from [get_ports {src_rst_ni dst_rst_ni}]",
+        "set_false_path -from [get_pins {src_rst_ni dst_rst_ni}]",
+        "set_false_path -from [all_inputs]",
+        "set_false_path -from [get_ports {src_rst_ni dst_rst_ni}]\nset_false_path -from [get_ports dst_rst_ni]",
+    ],
+)
+def test_cdc_final_sdc_rejects_nonidentical_reset_inventory(serialized):
+    source = canonical_sdc().replace("set_false_path -from [get_ports src_rst_ni]\n", "")
+    source = source.replace("set_false_path -from [get_ports dst_rst_ni]\n", serialized + "\n")
+    with pytest.raises(ValueError, match="Unexpected reset or broad timing exception"):
+        validate_final_sdc(source)
