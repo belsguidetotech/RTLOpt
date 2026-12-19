@@ -1,0 +1,62 @@
+# RTLRecipe research log
+
+This is the versioned research notebook for RTLRecipe / RTLOpt, separate from the [runtime README](../../README.md). It connects experimental observations, root-cause analysis, implementation decisions, regression results, and paper-ready evidence. It is maintained alongside the code so that future experiments can be interpreted in the context of the changes that motivated them.
+
+## Versions
+
+| Version | Evidence cut-off | Contents | Status |
+|---|---|---|---|
+| [Version 1](v1.md) | 2026-12-19 | 20 findings (R01–R20), baseline qualification, five native pilot campaigns, F01–F15 evidence, F09 CDC qualification, two formal case studies, proposed F16, research questions and roadmap | Initial frozen snapshot |
+
+Latest: **[Version 1](v1.md)**. Its source records report 42 of 49 screened designs passed compilation, original simulation and generic synthesis; six of 15 optimization attempt slots reached physical comparison; no strict improvement was selected in the five pilots. The supplemental serial-to-parallel proof covered all nine external output bits. F16 integration and further routed results remain pending. See the snapshot for denominators, provenance and limits.
+
+## Research iteration procedure
+
+```mermaid
+flowchart LR
+    A[Experiment and frozen evidence] --> B[Finding and observed result]
+    B --> C[Reason and analysis]
+    C --> D[Proposed system change]
+    D --> E[Regression and matched experiment]
+    E --> F[Results, limits and new questions]
+    F --> G[Versioned research log and commit]
+    G --> A
+```
+
+1. Preserve observations before modifying the runtime, tools or inputs. Retain negative outcomes, duplicates, skips, absent measurements and errors.
+2. Give each finding a stable `Rxx` ID. Distinguish the symptom from its established cause or suspected explanation. Link implementation feature IDs (`Fxx`) separately.
+3. Record the proposed solution and its exact change/commit, then the actual regression and live experiment result. Do not label a proposal or passing unit test as proven optimization efficacy.
+4. Keep original design, specification, testbench, vectors and reference data frozen. Clearly distinguish reviewed infrastructure and tool-derived physical constraints from original data. Never generate or edit a benchmark oracle to help a candidate pass.
+5. At each research checkpoint, add `v2.md`, `v3.md`, etc. with a new evidence cut-off and a short changelog (new findings, changed conclusions, new evidence, remaining gaps). Carry forward stable IDs and link to the earlier snapshot. Update the version table and latest link here. Preserve earlier snapshots; record corrections in the next version rather than silently rewriting history. Commit the files together. Use a documentation-only commit or PR, avoiding active experiment branches and unrelated local changes.
+
+## Template for a new finding or follow-up
+
+Copy the following structure into the next version. A finding may have multiple follow-ups across versions.
+
+```markdown
+### Rxx — Short finding title
+- Date / version:
+- Status: OBSERVED | HYPOTHESIS | PROPOSED | IMPLEMENTED | REGRESSION_PASS | PROVED | PHYSICAL_QUALIFIED | MEASURED | BLOCKED
+- Finding / problem: What happened? Which expected behavior was not met?
+- Reason: Confirmed cause, or clearly labeled hypothesis.
+- Analysis: Relevant RTL, tool behavior, experimental conditions, alternatives and limits.
+- Solution: Proposed or implemented change, linked Fxx ID and exact code commit.
+- Experiment: Baseline/control, candidate, design ID, immutable source and oracle hashes,
+  runtime commit, tool/PDK/scenario, model/seed/budget, and method.
+- Result: Actual gate outcomes, before/after values, units, denominators, and verdict.
+  State NOT_RUN / NOT_MEASURED / UNKNOWN explicitly rather than inventing zero.
+- Data and evidence: Local evidence identifiers, candidate ID, GitHub workflow run ID,
+  proof coverage, recorded assumptions, and independent-replay status as applicable.
+- Diagram: Mermaid block or repository-relative diagram link when it explains the finding.
+- Limitations / paper claim: What the results support, and what remains unproven.
+- Next action: Regression, controlled evaluation, follow-up experiment or closeout.
+```
+
+For quantitative tables, distinguish candidate-level counts from design-level counts, identity controls, and screened baselines. Keep original evidence and derived summaries separate. Do not infer causality from chronology or claim hardware energy measurement from estimated power.
+
+## Evidence and publication policy
+
+- Commit research summaries, charts/diagrams, source provenance and references to run IDs; keep raw PPA artifacts, raw experiment directories, credentials, private endpoint tokens, and private local paths out of the repository. No workflow artifact uploads are introduced by this log.
+- Code and verification policy changes are separately reviewed. A successful hosted worker is not independent replay or candidate promotion. A supplemental proof must be admitted by the normal evaluator before physical dispatch.
+- Use [F09 qualification](../F09_QUALIFICATION.md), [F11–F15 closeout](../F11_F15_CLOSEOUT.md), [optimization framework](../OPTIMIZATION_V2.md), [native pilot instructions](../RTLLM_NATIVE_PILOT.md), and [historical evidence index](../HISTORICAL_MANIFEST.json) for implementation and earlier experiment context.
+- Before paper submission, verify raw evidence against the exact archived campaign and compute a separate, reproducible results table. This log is a working research record, not a peer-reviewed result or a replacement for the benchmark.

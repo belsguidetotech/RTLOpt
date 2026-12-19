@@ -58,3 +58,11 @@ promotion. Estimated power uses default activity; energy is not measured.
 See [runtime architecture](docs/ARCHITECTURE.md) and [historical evidence
 index](docs/HISTORICAL_MANIFEST.json). Historical experiments retain their
 original runtime revision, inputs, and evidence.
+
+## Research log
+
+See the [versioned research findings and experiment log](docs/research/README.md)
+for observations, causes, analysis, solutions, evidence, diagrams, and planned
+system improvements. The [initial research snapshot (v1)](docs/research/v1.md)
+records the December 19, 2026 findings; subsequent versions preserve historical
+results and link each new finding to its evidence.
