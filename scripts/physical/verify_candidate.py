@@ -10,6 +10,7 @@ from pathlib import Path
 
 from agents.candidate_validation import validate_bundle_candidate
 from rtlbaseline.backends.base import sha256_file
+from rtlbaseline.backends.cdc_physical import CLOCKS, MULTI_CLOCK, validate_identity
 from rtlbaseline.backends.orfs_pair import GATES, _relative_candidate, _root_file
 from rtlbaseline.backends.physical_profiles import get_profile, validate_sdc
 from rtlbaseline.config import load_design
@@ -52,10 +53,12 @@ def validate_design_contract(
     physical_design = pins["design"]
     golden = editable_path(design)
     if design.bundle is not None:
-        if len(design.bundle.clock_ports) != 1 or get_profile(pins) != "single_clock":
-            raise ValueError(
-                "F09 pending: bundle physical admission requires exactly one declared clock"
-            )
+        profile = get_profile(pins)
+        if profile == MULTI_CLOCK:
+            if set(design.bundle.clock_ports) != set(CLOCKS):
+                raise ValueError("CDC bundle clock ports differ from F09 qualification contract")
+        elif len(design.bundle.clock_ports) != 1 or profile != "single_clock":
+            raise ValueError("Bundle physical admission requires a supported clock contract")
         pinned_manifest, _ = _repo_path(root, physical_design["bundle_manifest"])
         if pinned_manifest != manifest:
             raise ValueError("Bundle manifest differs from physical pins")
@@ -86,6 +89,7 @@ def validate_design_contract(
     if design.bundle is not None:
         for relative, _ in design.bundle.pins:
             _repo_path(root, design.bundle.base / relative)
+    if design.bundle is not None and get_profile(pins) != MULTI_CLOCK:
         # Static single-clock admission checks: exact declared clock port must be bound.
         clock = design.bundle.clock_ports[0]
         clocks = [
@@ -153,6 +157,8 @@ def verify_candidate(
     manifest = _root_file(repo, contract["manifest"])
     reference = load_design(manifest)
     selected, candidate_rel = _relative_candidate(repo, candidate)
+    if contract["physical_profile"] == MULTI_CLOCK:
+        validate_identity(contract["golden_sha256"], sha256_file(selected))
     validate_bundle_candidate(reference, selected.read_bytes().decode("utf-8"))
     candidate_config = replace_editable(reference, selected)
     output = Path(output_dir).resolve()

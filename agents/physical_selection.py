@@ -150,6 +150,10 @@ def classify_worker_result(result: dict[str, Any]) -> dict[str, Any]:
     from scripts.physical.ppa_report import validate
 
     validate(result, {})
+    if result.get("qualification_only"):
+        raise ValueError(
+            "F09 identity qualification cannot enter autonomous optimization selection"
+        )
     metrics = result["metrics"]
     directions = directions_for_keys(set(metrics))
     if directions is None:

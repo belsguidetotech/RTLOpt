@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from rtlbaseline.backends.base import sha256_file
+from rtlbaseline.backends.cdc_physical import HOOK, MULTI_CLOCK, validate_identity
 from rtlbaseline.backends.openroad import parse_openroad_artifact
 from rtlbaseline.backends.physical_profiles import (
     COMBINATIONAL_IO,
@@ -121,6 +122,11 @@ def _pins(
         validate_design_contract(repo, manifest_path=bundle_manifest, pins_file=pins_path)
         hashes["bundle_manifest"] = sha256_file(bundle_manifest)
         hashes["bundle_backend"] = sha256_file(_root_file(repo, "rtlbaseline/sv_bundle.py"))
+    if profile == MULTI_CLOCK:
+        hashes["cdc_hook"] = sha256_file(_root_file(repo, HOOK))
+        hashes["cdc_backend"] = sha256_file(
+            _root_file(repo, "rtlbaseline/backends/cdc_physical.py")
+        )
     if profile == COMBINATIONAL_IO:
         adapter = _root_file(repo, "scripts/physical/combinational_cts.py")
         hashes["cts_adapter"] = sha256_file(adapter)
@@ -144,6 +150,16 @@ def _settings(pins: dict[str, Any], hashes: dict[str, str]) -> str:
             bundle_manifest=hashes["bundle_manifest"],
             bundle_backend=hashes["bundle_backend"],
             frontend="slang_rtlil_verilog_eqy_v1",
+        )
+    if get_profile(pins) == MULTI_CLOCK:
+        parameters.update(
+            physical_profile=MULTI_CLOCK,
+            clocks_ns=pins["physical"]["clocks_ns"],
+            cdc_max_delay_ns=pins["physical"]["cdc_max_delay_ns"],
+            clock_relationship=pins["physical"]["clock_relationship"],
+            qualification_policy=pins["physical"]["qualification_policy"],
+            cdc_hook_sha256=hashes["cdc_hook"],
+            cdc_backend_sha256=hashes["cdc_backend"],
         )
     if get_profile(pins) == COMBINATIONAL_IO:
         parameters["physical_profile"] = COMBINATIONAL_IO
@@ -177,6 +193,8 @@ def prepare_pair(
     selected, candidate_rel = _relative_candidate(repo, candidate)
     verification = _json(Path(verification_path).resolve(strict=True))
     candidate_hash = sha256_file(selected)
+    if get_profile(pins) == MULTI_CLOCK:
+        validate_identity(hashes["golden"], candidate_hash)
     if (
         verification.get("status") != "PASS"
         or verification.get("candidate_sha256") != candidate_hash
@@ -248,6 +266,10 @@ def prepare_pair(
         (config_dir / "config.mk").write_text(wrapper, encoding="utf-8")
 
     staged_inputs = [base_config / "config.mk", base_config / "constraint.sdc"]
+    if get_profile(pins) == MULTI_CLOCK:
+        hook = base_config / "cdc_post_route.tcl"
+        shutil.copyfile(repo / HOOK, hook)
+        staged_inputs.append(hook)
     for label in ("baseline", "candidate"):
         nickname = f"{design['id']}_{label}"
         staged_inputs.extend(
@@ -349,6 +371,16 @@ def compare_pair(
         or manifest["container_image"] != pins["container"]["image"]
     ):
         raise ValueError("Pinned paired-run inputs or verification evidence changed")
+    if profile == MULTI_CLOCK:
+        validate_identity(hashes["golden"], sha256_file(selected))
+        hook_rel = (
+            f"designs/{pins['physical']['platform']}/{pins['design']['id']}/cdc_post_route.tcl"
+        )
+        if (
+            manifest.get("staged_inputs_sha256", {}).get(hook_rel) != hashes["cdc_hook"]
+            or sha256_file(_root_file(flow, hook_rel)) != hashes["cdc_hook"]
+        ):
+            raise ValueError("Staged CDC timing hook differs from pinned source")
     for name, expected in manifest.get("staged_inputs_sha256", {}).items():
         if sha256_file(_root_file(flow, name)) != expected:
             raise ValueError("Staged physical configuration or RTL changed after preparation")
@@ -449,6 +481,31 @@ def compare_pair(
         "orfs_commit": manifest["source_commit"],
         "metrics": metrics,
         "physical_evidence": results,
+        **(
+            {
+                "qualification_only": True,
+                "clock_period_ns_by_port": pins["physical"]["clocks_ns"],
+                "cdc_qualification": {
+                    label: {
+                        "status": item["physical_ppa"]["cdc_qualification"]["status"],
+                        "register_bits_by_clock": item["physical_ppa"]["cdc_qualification"][
+                            "register_bits_by_clock"
+                        ],
+                        "crossing_bit_counts": {
+                            n: len(rows)
+                            for n, rows in item["physical_ppa"]["cdc_qualification"][
+                                "crossing_bits"
+                            ].items()
+                        },
+                        "sta_sha256": item["physical_ppa"]["evidence"]["cdc_sta"]["sha256"],
+                        "spef_sha256": item["physical_ppa"]["evidence"]["final_spef"]["sha256"],
+                    }
+                    for label, item in results.items()
+                },
+            }
+            if profile == MULTI_CLOCK
+            else {}
+        ),
         **({"bundle_bridge": manifest["bundle_bridge"]} if "bundle_manifest" in hashes else {}),
         "energy": {
             "status": "NOT_MEASURED",

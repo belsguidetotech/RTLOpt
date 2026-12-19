@@ -343,6 +343,10 @@ class PhysicalAutomation:
             remote_inputs.extend(design.bundle.base / name for name, _ in design.bundle.pins)
         # All revised stage files import this helper, including standalone paths.
         remote_inputs.append(self.repo / "rtlbaseline/sv_bundle.py")
+        if pins["physical"].get("profile") == "multi_clock":
+            remote_inputs.extend(
+                self.repo / name for name in ("scripts/physical/cdc_post_route.tcl",)
+            )
         if self.context.specification is not None:
             remote_inputs.append(Path(self.context.specification.path))
         if self.context.constraints is not None:
@@ -373,6 +377,7 @@ class PhysicalAutomation:
             "rtlbaseline/backends/orfs_pair.py",
             "rtlbaseline/backends/openroad.py",
             "rtlbaseline/backends/physical_profiles.py",
+            "rtlbaseline/backends/cdc_physical.py",
             "scripts/physical/combinational_cts.py",
             "agents/physical_selection.py",
             "rtlbaseline/stages/equivalence.py",
