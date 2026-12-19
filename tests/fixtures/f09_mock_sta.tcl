@@ -19,7 +19,13 @@ proc all_registers {args} {
   foreach c $clocks {
     set n [expr {$c eq "src_clk_i" ? 35 : 36}]
     if {$::mode eq "wrong_count" && $c eq "src_clk_i"} {incr n -1}
-    for {set j 0} {$j<$n} {incr j} {lappend r $c/$j/D}
+    for {set j 0} {$j<$n} {incr j} {
+      if {[lsearch -exact $args -data_pins] >= 0} {
+        lappend r $c/$j/D $c/$j/RESET_B
+      } else {
+        lappend r $c/$j
+      }
+    }
   }
   return $r
 }

@@ -51,24 +51,31 @@ proc rtlrecipe_cdc_report {} {
   rtlrecipe_cdc_write $fh {RTLRECIPE_CDC_STA_V1 rcx ns}
   array set clk {}
   array set regs {}
+  array set cells {}
   foreach {name period count} {src_clk_i 30 35 dst_clk_i 70 36} {
     set clk($name) [rtlrecipe_cdc_one [get_clocks $name] "clock $name"]
     set actual [get_property $clk($name) period]
     if {abs($actual - $period) > 1e-6} { error "F09 period mismatch for $name" }
     set regs($name) [rtlrecipe_cdc_names [all_registers -clock $clk($name) -data_pins]]
-    if {[llength $regs($name)] != $count || [llength [lsort -unique $regs($name)]] != $count} {
-      error "F09 mapped register inventory mismatch for $name: [llength $regs($name)]"
+    set cells($name) [rtlrecipe_cdc_names [all_registers -clock $clk($name)]]
+    if {[llength $cells($name)] != $count || [llength [lsort -unique $cells($name)]] != $count} {
+      error "F09 mapped register inventory mismatch for $name: [llength $cells($name)]"
     }
+    puts "F09 $name: [llength $cells($name)] register cells, [llength $regs($name)] data/control pins"
     rtlrecipe_cdc_write $fh [list CLOCK $name $actual $count]
     foreach {kind mode} {setup max hold min} {
       set row [rtlrecipe_cdc_path "$name/$kind" -from $clk($name) -to $clk($name) -path_delay $mode]
       rtlrecipe_cdc_write $fh [list INTRA $name $kind {*}$row]
     }
   }
-  foreach name $regs(src_clk_i) {
-    if {[lsearch -exact $regs(dst_clk_i) $name] >= 0} { error "F09 register belongs to both clocks" }
+  foreach name $cells(src_clk_i) {
+    if {[lsearch -exact $cells(dst_clk_i) $name] >= 0} { error "F09 register belongs to both clocks" }
   }
-  if {[llength [all_registers -data_pins]] != 71} { error "F09 unexpected mapped storage inventory" }
+  set all_cells [lsort -unique [rtlrecipe_cdc_names [all_registers]]]
+  set domain_cells [lsort -unique [concat $cells(src_clk_i) $cells(dst_clk_i)]]
+  if {[llength $all_cells] != 71 || $all_cells ne $domain_cells} {
+    error "F09 unexpected mapped storage inventory"
+  }
   foreach {launch capture} {src_clk_i dst_clk_i dst_clk_i src_clk_i} {
     set row [rtlrecipe_cdc_path "$launch/$capture" -from $clk($launch) -to $clk($capture) -path_delay max]
     rtlrecipe_cdc_write $fh [list DIRECTION $launch $capture {*}$row]
