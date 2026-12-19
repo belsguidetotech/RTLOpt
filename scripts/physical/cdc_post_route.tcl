@@ -106,48 +106,43 @@ proc rtlrecipe_cdc_report {} {
         foreach net [get_nets -quiet -regexp "^${regex}$"] { lappend nets $net }
       }
       set net [rtlrecipe_cdc_one [lsort -unique $nets] "$name/$i net"]
-      puts "F09 DEBUG crossing=$name/$i net=[get_full_name $net]"
-
       set connected [get_pins -of_objects $net]
       set drivers {}
       set receivers {}
 
       foreach pin $connected {
         set pname [get_full_name $pin]
-        puts "F09 DEBUG connected=$pname"
+        set cell [file dirname $pname]
 
-        if {[string match "*/Q" $pname]} {
+        if {[string match "*/Q" $pname] &&
+            [lsearch -exact $cells($launch) $cell] >= 0} {
           lappend drivers $pin
         }
 
         if {[string match "*/D" $pname] &&
-            [lsearch -exact $regs($capture) $pname] >= 0} {
+            [lsearch -exact $regs($capture) $pname] >= 0 &&
+            [lsearch -exact $cells($capture) $cell] >= 0} {
           lappend receivers $pin
         }
       }
 
-      foreach driver $drivers {
-        foreach receiver $receivers {
-          set dname [get_full_name $driver]
-          set rname [get_full_name $receiver]
+      set driver [rtlrecipe_cdc_one $drivers "$name/$i launching register"]
+      set receiver [rtlrecipe_cdc_one $receivers "$name/$i receiving register"]
 
-          foreach {label options} [list               pin_to_pin [list -from $driver -to $receiver]               clock_to_pin [list -from $clk($launch) -to $receiver]               pin_to_clock [list -from $driver -to $clk($capture)]               endpoint_only [list -to $receiver]] {
+      set dname [get_full_name $driver]
+      set rname [get_full_name $receiver]
 
-            set paths [find_timing_paths {*}$options -path_delay max]
+      set row [rtlrecipe_cdc_path "$name/$i" -from $driver -to $receiver -path_delay max]
 
-            puts "F09 DEBUG query=$label from=$dname to=$rname paths=[llength $paths]"
-
-            foreach path $paths {
-              puts "F09 DEBUG result start=[get_full_name [get_property $path startpoint]] end=[get_full_name [get_property $path endpoint]] slack=[get_property $path slack]"
-            }
-          }
-        }
+      if {[lindex $row 1] ne $dname || [lindex $row 2] ne $rname} {
+        error "F09 crossing $name/$i timing endpoint mismatch"
       }
 
-      set row [rtlrecipe_cdc_path "$name/$i" -from $clk($launch) -through $net -to $clk($capture) -path_delay max]
-      if {[lsearch -exact $regs($capture) [lindex $row 2]] < 0} {
-        error "F09 crossing $name/$i does not terminate at a receiving register data pin"
+      if {[lindex $row 0] < 0.0} {
+        error "F09 crossing $name/$i negative timing slack: [lindex $row 0]"
       }
+
+      puts "F09 CROSS PASS $name/$i from=$dname to=$rname slack=[lindex $row 0]"
       rtlrecipe_cdc_write $fh [list CROSS $name $i $launch $capture [get_full_name $net] {*}$row]
     }
   }

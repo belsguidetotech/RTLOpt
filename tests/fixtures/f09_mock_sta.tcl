@@ -37,29 +37,49 @@ proc get_nets {args} {
   foreach n $names {if {[regexp $pattern $n]} {lappend r $n}}
   return $r
 }
-# Mock connectivity for diagnostic queries only.
-# This does not model real OpenSTA timing behavior.
+# Mock connectivity and endpoint queries.
+# This tests hook behavior, not real STA.
 proc get_pins {args} {
   set i [lsearch -exact $args -of_objects]
   if {$i < 0} {
     error "F09 mock requires -of_objects"
   }
+
   set net [lindex $args [expr {$i+1}]]
-  return [list "$net/mock_driver" "$net/mock_receiver"]
+  set launch src_clk_i
+  set capture dst_clk_i
+  set index 0
+
+  if {$net eq "i_cdc.async_ack"} {
+    set launch dst_clk_i
+    set capture src_clk_i
+  } elseif {[regexp {async_data\[([0-9]+)\]} $net -> bit]} {
+    set index [expr {$bit+1}]
+  }
+
+  return [list "$launch/$index/Q" "$capture/$index/D"]
 }
 
 proc find_timing_paths {args} {
   set launch [lindex $args [expr {[lsearch -exact $args -from]+1}]]
   set capture [lindex $args [expr {[lsearch -exact $args -to]+1}]]
-  set i [lsearch -exact $args -through]
-  if {$i<0} {return [list [list 1.0 $launch/0/Q $capture/0/D]]}
-  set net [lindex $args [expr {$i+1}]]
-  set bit 0
-  if {[regexp {async_data\[([0-9]+)\]} $net -> bit]} {
-    if {$bit==31 && $::mode eq "missing_bit"} {return {}}
-    set index [expr {$bit+1}]
-  } else {set index 0}
-  return [list [list 3.0 $launch/$index/Q $capture/$index/D]]
+
+  if {[lsearch -exact $args -through] >= 0} {
+    error "F09 mock rejects legacy through query"
+  }
+
+  if {[string match "*/Q" $launch] &&
+      [string match "*/D" $capture]} {
+
+    if {$::mode eq "missing_bit" &&
+        $capture eq "dst_clk_i/32/D"} {
+      return {}
+    }
+
+    return [list [list 3.0 $launch $capture]]
+  }
+
+  return [list [list 1.0 $launch/0/Q $capture/0/D]]
 }
 proc get_property {obj prop} {
   switch -- $prop {
