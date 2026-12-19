@@ -106,24 +106,42 @@ proc rtlrecipe_cdc_report {} {
         foreach net [get_nets -quiet -regexp "^${regex}$"] { lappend nets $net }
       }
       set net [rtlrecipe_cdc_one [lsort -unique $nets] "$name/$i net"]
-      puts "F09 DEBUG crossing=$name/$i"
-      puts "F09 DEBUG net=[get_full_name $net]"
-      puts "F09 DEBUG launch=$launch capture=$capture"
+      puts "F09 DEBUG crossing=$name/$i net=[get_full_name $net]"
 
       set connected [get_pins -of_objects $net]
+      set drivers {}
+      set receivers {}
+
       foreach pin $connected {
-        puts "F09 DEBUG connected pin=[get_full_name $pin]"
+        set pname [get_full_name $pin]
+        puts "F09 DEBUG connected=$pname"
+
+        if {[string match "*/Q" $pname]} {
+          lappend drivers $pin
+        }
+
+        if {[string match "*/D" $pname] &&
+            [lsearch -exact $regs($capture) $pname] >= 0} {
+          lappend receivers $pin
+        }
       }
 
-      set paths [find_timing_paths -from $clk($launch) -to $clk($capture) -path_delay max]
-      puts "F09 DEBUG directional paths=[llength $paths]"
+      foreach driver $drivers {
+        foreach receiver $receivers {
+          set dname [get_full_name $driver]
+          set rname [get_full_name $receiver]
 
-      set paths [find_timing_paths -from $clk($launch) -through $net -to $clk($capture) -path_delay max]
-      puts "F09 DEBUG net-filtered paths=[llength $paths]"
+          foreach {label options} [list               pin_to_pin [list -from $driver -to $receiver]               clock_to_pin [list -from $clk($launch) -to $receiver]               pin_to_clock [list -from $driver -to $clk($capture)]               endpoint_only [list -to $receiver]] {
 
-      foreach pin $connected {
-        set paths [find_timing_paths -from $clk($launch) -through $pin -to $clk($capture) -path_delay max]
-        puts "F09 DEBUG pin=[get_full_name $pin] paths=[llength $paths]"
+            set paths [find_timing_paths {*}$options -path_delay max]
+
+            puts "F09 DEBUG query=$label from=$dname to=$rname paths=[llength $paths]"
+
+            foreach path $paths {
+              puts "F09 DEBUG result start=[get_full_name [get_property $path startpoint]] end=[get_full_name [get_property $path endpoint]] slack=[get_property $path slack]"
+            }
+          }
+        }
       }
 
       set row [rtlrecipe_cdc_path "$name/$i" -from $clk($launch) -through $net -to $clk($capture) -path_delay max]
