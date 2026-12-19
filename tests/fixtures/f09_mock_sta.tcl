@@ -57,7 +57,31 @@ proc get_pins {args} {
     set index [expr {$bit+1}]
   }
 
+  if {[string match "i_cdc.async_data*" $net]} {
+    return [list "$launch/$index/Q" "mux/$index/A"]
+  }
+
   return [list "$launch/$index/Q" "$capture/$index/D"]
+}
+
+proc get_fanout {args} {
+  set i [lsearch -exact $args -from]
+
+  if {$i < 0 ||
+      [lsearch -exact $args -flat] < 0 ||
+      [lsearch -exact $args -endpoints_only] < 0} {
+    error "F09 invalid fanout query"
+  }
+
+  set driver [lindex $args [expr {$i+1}]]
+
+  if {![regexp {^(src_clk_i|dst_clk_i)/([0-9]+)/Q$} $driver -> launch index]} {
+    error "F09 unexpected driver: $driver"
+  }
+
+  set capture [expr {$launch eq "src_clk_i" ? "dst_clk_i" : "src_clk_i"}]
+
+  return [list "$capture/$index/D"]
 }
 
 proc find_timing_paths {args} {
