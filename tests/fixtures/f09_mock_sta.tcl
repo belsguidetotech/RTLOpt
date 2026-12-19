@@ -37,6 +37,17 @@ proc get_nets {args} {
   foreach n $names {if {[regexp $pattern $n]} {lappend r $n}}
   return $r
 }
+# Mock connectivity for diagnostic queries only.
+# This does not model real OpenSTA timing behavior.
+proc get_pins {args} {
+  set i [lsearch -exact $args -of_objects]
+  if {$i < 0} {
+    error "F09 mock requires -of_objects"
+  }
+  set net [lindex $args [expr {$i+1}]]
+  return [list "$net/mock_driver" "$net/mock_receiver"]
+}
+
 proc find_timing_paths {args} {
   set launch [lindex $args [expr {[lsearch -exact $args -from]+1}]]
   set capture [lindex $args [expr {[lsearch -exact $args -to]+1}]]
