@@ -162,11 +162,15 @@ def classify_worker_result(result: dict[str, Any]) -> dict[str, Any]:
         tol = max(1e-12, 1e-9 * max(abs(base), abs(cand)))
         labels[name] = "IMPROVED" if delta > tol else "REGRESSED" if delta < -tol else "UNCHANGED"
         improvements[name] = 100 * delta / abs(base) if base else None
+    better = "IMPROVED" in labels.values()
+    worse = "REGRESSED" in labels.values()
     status = (
         "TRADEOFF"
-        if "REGRESSED" in labels.values()
+        if better and worse
         else "IMPROVEMENT"
-        if "IMPROVED" in labels.values()
+        if better
+        else "REGRESSION"
+        if worse
         else "NO_GAIN"
     )
     return {

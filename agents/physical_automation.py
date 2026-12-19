@@ -29,6 +29,7 @@ from agents.candidate_handoff import build_evaluation_request
 from agents.context import load_design_context, sha256_file
 from agents.physical_selection import classify_worker_result
 from agents.schemas import EvaluationPolicy
+from rtlbaseline.config import load_design
 from scripts.physical.ppa_report import parse_log, validate
 from scripts.physical.verify_candidate import GATES, validate_design_contract, verify_candidate
 
@@ -336,6 +337,7 @@ class PhysicalAutomation:
             *[Path(ref.path) for ref in self.context.golden_rtl_files],
             *[Path(ref.path) for ref in self.context.testbenches],
         ]
+        remote_inputs.extend(path for path, _ in load_design(self.manifest).testbench_dependencies)
         if self.context.specification is not None:
             remote_inputs.append(Path(self.context.specification.path))
         if self.context.constraints is not None:
@@ -356,6 +358,7 @@ class PhysicalAutomation:
             "agents/context.py",
             "agents/schemas.py",
             "rtlbaseline/config.py",
+            "rtlbaseline/oracle_dependencies.py",
             "rtlbaseline/backends/base.py",
             "scripts/physical/synth_compat.tcl",
             "scripts/physical/normalize_mapped_netlist.py",

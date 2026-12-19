@@ -8,4 +8,5 @@ revision = "bb9081bffe51b80175f9fdcba65550a7176120b4"
 [files]
 rtl = ["prim_secded_39_32_enc.sv"]
 testbenches = ["oracle.sv"]
+testbench_dependencies = { "prim_secded_39_32_dec.sv" = "7c52a0e3e707d826c16bbeb0c3518944957b5df46f95e83d80f941387ac9172b" }
 specification = "spec.md"

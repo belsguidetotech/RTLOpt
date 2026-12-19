@@ -297,6 +297,7 @@ class RTLOptCoordinator:
                 "repair_response.txt",
                 "inference_calls.json",
                 "run_metadata.json",
+                "optimization_context.json",
             ):
                 if (attempt / name).is_file():
                     paths[name] = attempt / name
@@ -329,6 +330,7 @@ class RTLOptCoordinator:
         evaluator: Any,
         learner: Any,
         feedback: str | None = None,
+        optimization_context: str | None = None,
     ) -> IterationOutcome:
         """Run at most one generated candidate through independent agents."""
         if self._iterations_run >= self.max_iterations:
@@ -336,6 +338,11 @@ class RTLOptCoordinator:
         self._iterations_run += 1
         feedback_digest = (
             hashlib.sha256(feedback.encode("utf-8")).hexdigest() if feedback is not None else None
+        )
+        context_digest = (
+            hashlib.sha256(optimization_context.encode("utf-8")).hexdigest()
+            if optimization_context is not None
+            else None
         )
         reservation = {"attempt_id": uuid4().hex[:12]} if self._experiment_sha256 else {}
         # Record the exact feedback fingerprint before inference. Never store
@@ -345,6 +352,11 @@ class RTLOptCoordinator:
                 "event": "STARTED",
                 **reservation,
                 "learner_feedback_sha256": feedback_digest,
+                **(
+                    {"optimization_context_sha256": context_digest}
+                    if context_digest is not None
+                    else {}
+                ),
                 "feedback_mode": getattr(self, "_research_feedback_mode", None),
             }
         )
@@ -356,6 +368,11 @@ class RTLOptCoordinator:
             report_path=self.context.baseline_report.path,
             output_dir=str(self.output_dir),
             learner_feedback=feedback,
+            **(
+                {"optimization_context": optimization_context}
+                if optimization_context is not None
+                else {}
+            ),
             **reservation,
         )
         if reservation and generated.get("candidate_id") != reservation["attempt_id"]:
@@ -390,6 +407,12 @@ class RTLOptCoordinator:
             raise CoordinatorError(
                 "Designer proposal does not bind the supplied Learner feedback SHA-256"
             )
+        if proposal.optimization_context_sha256 != context_digest:
+            raise CoordinatorError("Designer proposal does not bind optimization context")
+        if optimization_context is not None:
+            context_file = attempt_root / "optimization_context.json"
+            if context_file.is_symlink() or sha256_file(context_file) != context_digest:
+                raise CoordinatorError("Designer optimization context evidence changed")
         if proposal.status not in EVALUATABLE_STATUSES:
             outcome = IterationOutcome(proposal, None, None, "SKIPPED", proposal.status)
             self._record(outcome)
@@ -520,6 +543,7 @@ class RTLOptCoordinator:
         resume: bool = False,
         stop_after_feedback: Callable[[], bool] | None = None,
         fixed_budget: bool = False,
+        experience_factory: Callable[[], str] | None = None,
     ) -> list[IterationOutcome]:
         """Bounded run with explicit evidence visibility for DAC ablations.
 
@@ -547,8 +571,21 @@ class RTLOptCoordinator:
         outcomes: list[IterationOutcome] = []
         feedback: str | None = None if mode == "none" else initial_feedback
         while self._iterations_run < self.max_iterations:
+            if experience_factory is not None and mode != "physical":
+                raise CoordinatorError(
+                    "Experience context is permitted only in physical-feedback mode"
+                )
+            experience_kwargs = (
+                {"optimization_context": experience_factory()}
+                if experience_factory is not None
+                else {}
+            )
             outcome = await self.run_one(
-                designer=designer, evaluator=evaluator, learner=learner, feedback=feedback
+                designer=designer,
+                evaluator=evaluator,
+                learner=learner,
+                feedback=feedback,
+                **experience_kwargs,
             )
             outcomes.append(outcome)
             if stop_when is not None and stop_when(outcome):

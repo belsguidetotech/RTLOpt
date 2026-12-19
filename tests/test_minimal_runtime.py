@@ -292,6 +292,11 @@ def test_full_campaign_llm_physical_feedback_chain(design, monkeypatch):
     assert len(evaluations) == 2
     assert len(physical_calls) == 2
     assert result.selected_candidate_ids == ()  # results-only evidence cannot promote
+    assert result.schema_version == "rtlrecipe.result.v2"
+    assert result.campaign_status == "COMPLETE"
+    assert result.status == "NO_GAIN"
+    assert result.measured_candidate_count == 2
+    assert result.measured_summary["equal_metric_vectors"]
     receipts = list(root.rglob("*-physical.json"))
     assert len(receipts) == 2
     ledger = [json.loads(line) for line in Path(result.ledger.path).read_text().splitlines()]
@@ -302,6 +307,14 @@ def test_full_campaign_llm_physical_feedback_chain(design, monkeypatch):
     assert first["status"] == "REFLECTION_ACCEPTED"
     assert first["physical_result_sha256"]
     assert first["feedback_sha256"] == starts[1]["learner_feedback_sha256"]
+    second_context = root / starts[1]["attempt_id"] / "optimization_context.json"
+    assert (
+        run_campaign.artifact_ref(second_context).sha256 == starts[1]["optimization_context_sha256"]
+    )
+    context = json.loads(second_context.read_text())
+    assert context["latest_attempt"]["candidate_id"] == starts[0]["attempt_id"]
+    assert context["latest_attempt"]["physical_metrics"]
+    assert context["latest_attempt"]["strategy_unverified"]
     learner = [call for call in calls if call[0] == "mock/learner"]
     assert len(learner) == 2
     assert all(seed == 29 for _, seed, _ in learner)

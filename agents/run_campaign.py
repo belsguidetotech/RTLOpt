@@ -26,6 +26,7 @@ from agents.evaluator import EvaluatorAgent
 from agents.inference.client import sha256_text
 from agents.learner import LearnerAgent
 from agents.learning_engine import unscored_attempt_feedback
+from agents.optimization_experience import experience_bundle, summarize_measurements
 from agents.physical_automation import (
     PhysicalAutomation,
     PhysicalAutomationConfig,
@@ -33,7 +34,7 @@ from agents.physical_automation import (
 )
 from agents.provenance import REPO_ROOT, git_commit
 from agents.reflective_learner import ReflectiveConfig, ReflectiveLearner
-from agents.run_designer import load_designer_kwargs
+from agents.run_designer import load_designer_kwargs, load_learner_kwargs
 from agents.schemas import (
     ArtifactRef,
     BaselineReport,
@@ -44,9 +45,10 @@ from agents.schemas import (
 )
 from agents.toolchain_preflight import TOOLS, run_preflight, save_snapshot
 from rtlbaseline.backends.base import get_tool_version
+from rtlbaseline.backends.physical_profiles import PHYSICAL_DIRECTIONS
 from rtlbaseline.config import load_design
 from rtlbaseline.runner import run_baseline
-from scripts.physical.ppa_report import markdown
+from scripts.physical.ppa_report import markdown, validate
 from scripts.physical.verify_candidate import validate_design_contract
 
 GATES = ("compilation", "functional_simulation", "generic_synthesis")
@@ -57,6 +59,127 @@ def _read_ref(ref: ArtifactRef) -> Path:
     if path.is_symlink() or artifact_ref(path) != ref:
         raise ValueError(f"Evidence bytes changed: {path}")
     return path
+
+
+def _experience_record(outcome, receipt_path, report, root, *, include_rtl, failure_log_chars=4096):
+    proposal = outcome.proposal
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    if receipt.get("status") != "REFLECTION_ACCEPTED":
+        raise ValueError("Experience requires accepted reflection")
+    path = _read_ref(ArtifactRef(path=proposal.rtl_path, sha256=proposal.candidate_sha256))
+    if not path.is_relative_to(root / proposal.candidate_id):
+        raise ValueError("Experience candidate escapes its attempt directory")
+    evaluation = outcome.evaluation
+    record = {
+        "candidate_id": proposal.candidate_id,
+        "candidate_sha256": proposal.candidate_sha256,
+        "hypothesis_unverified": proposal.hypothesis,
+        "disposition": outcome.disposition,
+        "reason": outcome.reason,
+        "evaluation_status": evaluation.overall_status if evaluation else None,
+        "formal_status": evaluation.formal_equivalence.status if evaluation else None,
+        "stages": {name: stage.status for name, stage in evaluation.stages.items()}
+        if evaluation
+        else {},
+        "strategy_unverified": receipt.get("strategy"),
+        "physical_metrics": report["metrics"] if report else None,
+        "physical_evidence_level": report["evidence_level"] if report else None,
+        "physical_failure": receipt.get("physical_failure"),
+    }
+    if include_rtl:
+        record["rtl"] = path.read_text(encoding="utf-8")
+        if evaluation:
+            failures = {}
+            for name, stage in evaluation.stages.items():
+                if stage.status != "PASS" and stage.log is not None:
+                    log = _read_ref(stage.log)
+                    if not log.is_relative_to(root / proposal.candidate_id):
+                        raise ValueError("Experience log escapes its attempt directory")
+                    failures[name] = log.read_text(encoding="utf-8", errors="replace")[
+                        -failure_log_chars:
+                    ]
+            record["failure_log_tails"] = failures
+    return record
+
+
+def _load_historical_experience(settings):
+    """Opt-in reuse only. Historical results never enter current measurement selection."""
+    history = []
+    for source in settings.experience_sources:
+        result_file = _read_ref(source)
+        prior = ExperimentResult.model_validate_json(result_file.read_bytes())
+        if prior.schema_version == "rtlrecipe.result.v2" and prior.campaign_status != "COMPLETE":
+            raise ValueError("Historical experience must come from a completed campaign")
+        if prior.stop_reason != "BUDGET_EXHAUSTED":
+            raise ValueError("Historical experience requires a completed fixed-budget campaign")
+        old = ExperimentSettings.model_validate_json(_read_ref(prior.experiment).read_bytes())
+
+        def design_identity(design):
+            return (
+                design.design_id,
+                design.top_module,
+                design.manifest.sha256,
+                tuple(ref.sha256 for ref in design.golden_rtl_files),
+                tuple(ref.sha256 for ref in design.testbenches),
+                design.specification.sha256 if design.specification else None,
+            )
+
+        if (
+            design_identity(old.design) != design_identity(settings.design)
+            or old.testbench_top != settings.testbench_top
+            or old.success_marker != settings.success_marker
+            or old.physical is None
+            or settings.physical is None
+            or old.physical["contract"] != settings.physical["contract"]
+            or old.policy != settings.policy
+        ):
+            raise ValueError("Historical experience inputs, policy or physical contract differ")
+        ledger = _read_ref(prior.ledger)
+        evidence = {ref.sha256: _read_ref(ref) for ref in prior.evidence}
+        completed = {}
+        reflected = set()
+        for line in ledger.read_text().splitlines():
+            event = json.loads(line)
+            if event["event"] == "COMPLETED":
+                completed[event["candidate_id"]] = RTLOptCoordinator.read_outcome(event)
+            elif event["event"] == "REFLECTED":
+                cid = event["candidate_id"]
+                if cid in reflected:
+                    raise ValueError("Duplicate historical reflection")
+                reflected.add(cid)
+                outcome = completed[cid]
+                reflection_ref = ArtifactRef.model_validate(event["reflection"])
+                receipt = _read_ref(reflection_ref)
+                data = json.loads(receipt.read_text())
+                if data.get("feedback_sha256") != event["feedback_sha256"]:
+                    raise ValueError("Historical reflection differs from ledger")
+                digest = data.get("physical_result_sha256")
+                report = (
+                    validate(
+                        json.loads(evidence[digest].read_text()),
+                        {
+                            "candidate_rtl_sha256": outcome.proposal.candidate_sha256,
+                            "golden_rtl_sha256": old.design.golden_rtl_files[0].sha256,
+                            "design_manifest_sha256": old.design.manifest.sha256,
+                            "design_id": old.design.design_id,
+                        },
+                    )
+                    if digest
+                    else None
+                )
+                history.append(
+                    {
+                        "historical_campaign": prior.campaign_id,
+                        "historical_runtime_revision": old.runtime_revision,
+                        "prior_result_sha256": source.sha256,
+                        **_experience_record(
+                            outcome, receipt, report, result_file.parent, include_rtl=False
+                        ),
+                    }
+                )
+        if not len(reflected) == len(completed) == old.attempt_budget == prior.attempts_started:
+            raise ValueError("Historical campaign did not complete all required reflections")
+    return history
 
 
 def _source_identity() -> dict[str, str]:
@@ -104,6 +227,14 @@ def _admit_baseline(
         if baseline.design.get(name) != expected:
             raise ValueError(f"Baseline does not bind the current {name}")
     sim = baseline.functional_validation.get("testbench_result", {})
+    design = load_design(context.manifest.path)
+    if design.testbench_dependencies:
+        expected = {
+            str(path.relative_to(design.manifest_path.parent)): digest
+            for path, digest in design.testbench_dependencies
+        }
+        if sim.get("oracle_dependencies") != expected:
+            raise ValueError("Baseline does not bind frozen testbench dependencies")
     if (
         baseline.compilation.get("status") != "PASS"
         or baseline.generic_synthesis.get("status") != "PASS"
@@ -193,6 +324,19 @@ async def _locked_trial(
     reflector = ReflectiveLearner(ReflectiveConfig(**settings.model["reflective_learner"]))
     physical_results = {}
     physical_failures = {}
+    experience_history = []
+    measured_entries = []
+    historical_experience = _load_historical_experience(settings)
+
+    def build_experience():
+        return experience_bundle(
+            experience_history,
+            measured_entries,
+            PHYSICAL_DIRECTIONS,
+            parent_policy=settings.optimization_parent,
+            max_chars=settings.experience_chars,
+            historical_experience=historical_experience,
+        )
 
     async def reflect(outcome, feedback, physical):
         candidate = outcome.proposal.candidate_id
@@ -206,6 +350,7 @@ async def _locked_trial(
                 deterministic_feedback=feedback,
                 output_dir=root,
                 campaign_id=settings.campaign_id,
+                prior_experience=build_experience(),
             )
         else:
             phase = "physical" if physical else "local"
@@ -224,9 +369,40 @@ async def _locked_trial(
                 physical_result_path=result["result_path"] if result else None,
                 physical_result_sha256=result["result_sha256"] if result else None,
                 physical_failure=failure,
+                prior_experience=build_experience(),
             )
         receipt = root / candidate / "reflections" / f"{settings.campaign_id}-{phase}.json"
         coordinator.record_reflection(candidate, receipt, transformed)
+        physical_item = physical_results.get(candidate)
+        report = None
+        if physical_item:
+            report_path = _read_ref(
+                ArtifactRef(
+                    path=physical_item["result_path"], sha256=physical_item["result_sha256"]
+                )
+            )
+            report = validate(
+                json.loads(report_path.read_text()),
+                {
+                    "candidate_rtl_sha256": outcome.proposal.candidate_sha256,
+                    "golden_rtl_sha256": settings.design.golden_rtl_files[0].sha256,
+                    "design_manifest_sha256": settings.design.manifest.sha256,
+                    "design_id": settings.design.design_id,
+                },
+            )
+            measured_entries.append({"candidate_id": candidate, "report": report})
+        experience_history.append(
+            _experience_record(
+                outcome,
+                receipt,
+                report,
+                root,
+                include_rtl=True,
+                failure_log_chars=settings.model["reflective_learner"].get(
+                    "failure_log_chars", 4096
+                ),
+            )
+        )
         return transformed
 
     if (
@@ -310,6 +486,8 @@ async def _locked_trial(
             expected = sha256_text(feedback) if feedback is not None else None
             if event.get("learner_feedback_sha256") != expected:
                 raise ValueError("Recovered Designer feedback chain differs from LLM receipt")
+            if event.get("optimization_context_sha256") != sha256_text(build_experience()):
+                raise ValueError("Recovered Designer optimization context differs from ledger")
         elif event["event"] == "COMPLETED":
             recorded = any(
                 item["event"] == "REFLECTED" and item.get("candidate_id") == event["candidate_id"]
@@ -357,6 +535,7 @@ async def _locked_trial(
                     post_evaluation=physical,
                     fixed_budget=True,
                     feedback_transform=reflect,
+                    experience_factory=build_experience,
                 )
         if (
             outcomes
@@ -390,15 +569,21 @@ async def _locked_trial(
     if pending is not None:
         raise ValueError("Final attempt lacks required LLM reflection")
     complete = reflected == completed == coordinator.attempts_started == settings.attempt_budget
-    # Results-only evidence does not satisfy independent promotion policy.
-    selected = ()
+    # Promotion is not the measured objective. Preserve the independent replay
+    # policy but report worker-validated gains and exploration candidates.
+    selected = ()  # independent promotion IDs, intentionally separate
     objective = "ROUTED_PARETO"
+    measured_summary = summarize_measurements(measured_entries, PHYSICAL_DIRECTIONS)
     lines = [
         "# Campaign PPA report",
         "",
         f"Campaign status: {'COMPLETE' if complete else 'INCOMPLETE'}",
         f"Accepted LLM reflections: {reflected}/{settings.attempt_budget}",
         f"Physically measured candidates: {len(physical_results)}",
+        f"Measured optimization verdict: {measured_summary['verdict']}",
+        f"Measured strict improvements: {measured_summary['improved_ids']}",
+        f"Exploration frontier: {measured_summary['frontier_ids']}",
+        f"Equal metric vectors (not proof of equal netlists): {measured_summary['equal_metric_vectors']}",
         "Worker-validated results only; no independent promotion.",
         "",
     ]
@@ -440,7 +625,13 @@ async def _locked_trial(
         stop_reason=reason,
         objective=objective,
         selected_candidate_ids=selected,
-        status="IMPROVEMENT" if selected else "NO_ELIGIBLE_IMPROVEMENT",
+        schema_version="rtlrecipe.result.v2",
+        status=measured_summary["verdict"],
+        campaign_status="COMPLETE" if complete else "INCOMPLETE",
+        measured_candidate_count=len(measured_entries),
+        measured_improvement_candidate_ids=tuple(measured_summary["improved_ids"]),
+        exploration_candidate_ids=tuple(measured_summary["frontier_ids"]),
+        measured_summary=measured_summary,
         evidence=tuple(
             artifact_ref(path)
             for path in sorted(root.rglob("*"))
@@ -475,6 +666,20 @@ def _arguments() -> argparse.Namespace:
     )
     run.add_argument("--campaign-id", default="trial")
     run.add_argument("--max-iterations", type=int, default=2)
+    run.add_argument(
+        "--optimization-parent",
+        choices=("golden", "pareto"),
+        default="pareto",
+        help="Golden regeneration control, or refine a measured nondominated correct parent",
+    )
+    run.add_argument("--experience-chars", type=int, default=65536)
+    run.add_argument(
+        "--experience-from",
+        action="append",
+        type=Path,
+        default=[],
+        help="Explicit same-design completed prior result.json; advisory only",
+    )
     run.add_argument("--no-gain-patience", type=int, default=2)
     run.add_argument(
         "--stop-policy",
@@ -533,7 +738,13 @@ async def main() -> int:
         raise ValueError("A valid testbench top and a nonempty success marker are required")
     if args.command == "prepare":
         before = load_design(manifest)
-        paths = [manifest, *before.rtl_files, *before.testbenches, before.specification]
+        paths = [
+            manifest,
+            *before.rtl_files,
+            *before.testbenches,
+            before.specification,
+            *(path for path, _ in before.testbench_dependencies),
+        ]
         paths.extend(path for path in (before.constraints, before.workload, args.liberty) if path)
         refs = [artifact_ref(path) for path in paths]
         output.mkdir(parents=True, exist_ok=False)
@@ -563,18 +774,7 @@ async def main() -> int:
         raise ValueError(
             "Use a configured OpenAI-compatible endpoint and authorize remote inference explicitly"
         )
-    learner = {
-        "model": os.environ["RTLOPT_LEARNER_MODEL"],
-        "base_url": os.environ["RTLOPT_LEARNER_BASE_URL"],
-        "provider": os.environ.get("RTLOPT_LEARNER_OPENROUTER_PROVIDER"),
-        "max_tokens": int(os.environ["RTLOPT_LEARNER_MAX_TOKENS"]),
-        "timeout_seconds": float(os.environ["RTLOPT_LEARNER_TIMEOUT"]),
-        "key_env": "RTLOPT_LEARNER_API_KEY",
-        "send_seed": os.environ["RTLOPT_LEARNER_SEND_SEED"] == "1",
-        "temperature": float(os.environ["RTLOPT_LEARNER_TEMPERATURE"]),
-    }
-    if os.environ["RTLOPT_LEARNER_SEND_SEED"] not in {"0", "1"}:
-        raise ValueError("RTLOPT_LEARNER_SEND_SEED must be 0 or 1")
+    learner = load_learner_kwargs(kwargs)
     if args.feedback_mode != "auto" or args.stop_policy != "fixed_budget":
         raise ValueError("Required LLM learning uses auto feedback and a fixed attempt budget")
     if args.execute and (
@@ -603,7 +803,13 @@ async def main() -> int:
 
         def reference_identity() -> dict:
             design = load_design(manifest)
-            inputs = [manifest, *design.rtl_files, *design.testbenches, design.specification]
+            inputs = [
+                manifest,
+                *design.rtl_files,
+                *design.testbenches,
+                design.specification,
+                *(path for path, _ in design.testbench_dependencies),
+            ]
             inputs.extend(
                 path
                 for path in (
@@ -767,6 +973,9 @@ async def main() -> int:
             no_gain_patience=args.no_gain_patience,
             stop_policy=args.stop_policy,
             feedback_mode=args.feedback_mode,
+            optimization_parent=args.optimization_parent,
+            experience_chars=args.experience_chars,
+            experience_sources=tuple(artifact_ref(path) for path in args.experience_from),
         )
         if args.execute:
             result = await _trial(
@@ -784,6 +993,9 @@ async def main() -> int:
                         "status": result.status,
                         "stop_reason": result.stop_reason,
                         "selected_candidate_ids": result.selected_candidate_ids,
+                        "campaign_status": result.campaign_status,
+                        "measured_improvement_candidate_ids": result.measured_improvement_candidate_ids,
+                        "exploration_candidate_ids": result.exploration_candidate_ids,
                         "result": str(output / campaign_id / "result.json"),
                     }
                 )

@@ -94,8 +94,15 @@ class ReflectiveConfig:
     key_env: str = "RTLOPT_LEARNER_API_KEY"
     send_seed: bool = True
     temperature: float = 0.0
+    rtl_context_chars: int = 65536
+    failure_log_chars: int = 4096
 
     def __post_init__(self) -> None:
+        if (
+            not 4096 <= self.rtl_context_chars <= 1000000
+            or not 256 <= self.failure_log_chars <= 65536
+        ):
+            raise ValueError("Invalid Learner context budget")
         if not 256 <= self.max_tokens <= 16384:
             raise ValueError("Learner max_tokens must be 256..16384")
         if type(self.send_seed) is not bool:
@@ -175,6 +182,7 @@ class ReflectiveLearner:
         physical_result_path: str | Path | None = None,
         physical_result_sha256: str | None = None,
         physical_failure: dict | None = None,
+        prior_experience: str | None = None,
     ) -> str:
         """Return grounded feedback + one *unverified* LLM strategy; write audit receipt.
 
@@ -272,9 +280,15 @@ class ReflectiveLearner:
                     raise ReflectionError(f"Evaluation evidence log invalid: {stage_name}")
                 failure["hashed_log_excerpt"] = log_path.read_text(
                     encoding="utf-8", errors="replace"
-                )[-1600:]
+                )[-self.config.failure_log_chars :]
                 logs_used.append(stage_name)
             failures[stage_name] = failure
+        golden_text = reference.read_text(encoding="utf-8")
+        candidate_text = candidate.read_text(encoding="utf-8")
+        if max(len(golden_text), len(candidate_text)) > self.config.rtl_context_chars:
+            raise ReflectionError(
+                "RTL exceeds configured Learner context budget; increase RTLOPT_LEARNER_RTL_CONTEXT_CHARS"
+            )
         report = {
             "candidate_id": result.candidate_id,
             "failure_evidence": failures,
@@ -285,8 +299,9 @@ class ReflectiveLearner:
             "deterministic_feedback": deterministic_feedback[:1400],
             "designer_attempt": proposal_details,
             "prior_attempts": self._short_history(root, candidate, design.top_module),
-            "golden_rtl": reference.read_text(encoding="utf-8")[:16000],
-            "candidate_rtl": candidate.read_text(encoding="utf-8")[:16000],
+            "prior_experience_advisory": json.loads(prior_experience) if prior_experience else None,
+            "golden_rtl": golden_text,
+            "candidate_rtl": candidate_text,
         }
         if physical_result_path is not None:
             physical_path = Path(physical_result_path)
@@ -344,6 +359,7 @@ class ReflectiveLearner:
         deterministic_feedback: str,
         output_dir: Path,
         campaign_id: str,
+        prior_experience: str | None = None,
     ) -> str:
         if disposition not in {"SKIPPED", "REPEATED"}:
             raise ReflectionError("Invalid unscored disposition")
@@ -364,6 +380,7 @@ class ReflectiveLearner:
             "verdict": disposition,
             "reason": reason,
             "hypothesis_unverified": proposal.hypothesis,
+            "prior_experience_advisory": json.loads(prior_experience) if prior_experience else None,
             "deterministic_feedback": deterministic_feedback,
             "physical_ppa": "NOT_MEASURED",
         }

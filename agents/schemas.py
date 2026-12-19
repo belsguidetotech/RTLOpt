@@ -50,6 +50,7 @@ class CandidateProposal(BaseModel):
 
     # Optional immutable fingerprint of the Learner guidance used for this attempt.
     learning_feedback_sha256: SHA256 | None = None
+    optimization_context_sha256: SHA256 | None = None
 
     finish_reason: str | None
     repair_count: int = Field(ge=0)
@@ -467,13 +468,16 @@ class ExperimentSettings(BaseModel):
     no_gain_patience: int = Field(ge=1, le=100)
     stop_policy: Literal["fixed_budget", "adaptive_budget"] = "adaptive_budget"
     feedback_mode: Literal["auto", "none"] = "auto"
+    optimization_parent: Literal["golden", "pareto"] = "golden"
+    experience_chars: int = Field(default=65536, ge=4096, le=1000000)
+    experience_sources: tuple[ArtifactRef, ...] = ()
 
 
 class ExperimentResult(BaseModel):
     """Final decision and integrity references for a completed trial."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
-    schema_version: Literal["rtlrecipe.result.v1"] = "rtlrecipe.result.v1"
+    schema_version: Literal["rtlrecipe.result.v1", "rtlrecipe.result.v2"] = "rtlrecipe.result.v1"
     campaign_id: EvaluationID
     completed_at_utc: AwareDatetime
     experiment: ArtifactRef
@@ -482,13 +486,56 @@ class ExperimentResult(BaseModel):
     stop_reason: Literal["BUDGET_EXHAUSTED", "NO_IMPROVEMENT", "REPEATED", "INFERENCE_FAILED"]
     objective: Literal["GENERIC_CELL_COUNT", "MAPPED_CELL_AREA", "ROUTED_PARETO"]
     selected_candidate_ids: tuple[EvaluationID, ...]
-    status: Literal["IMPROVEMENT", "NO_ELIGIBLE_IMPROVEMENT"]
+    status: Literal[
+        "IMPROVEMENT",
+        "NO_ELIGIBLE_IMPROVEMENT",
+        "TRADEOFF",
+        "REGRESSION",
+        "NO_GAIN",
+        "NOT_MEASURED",
+    ]
+    campaign_status: Literal["COMPLETE", "INCOMPLETE"] | None = None
+    measured_candidate_count: int = Field(default=0, ge=0)
+    measured_improvement_candidate_ids: tuple[EvaluationID, ...] = ()
+    exploration_candidate_ids: tuple[EvaluationID, ...] = ()
+    measured_summary: dict[str, Any] | None = None
     evidence: tuple[ArtifactRef, ...]
 
     @model_validator(mode="after")
     def check_selection(self) -> Self:
-        if (self.status == "IMPROVEMENT") != bool(self.selected_candidate_ids):
-            raise ValueError("Result status and selected candidates disagree")
+        if self.schema_version == "rtlrecipe.result.v1":
+            if self.status not in {"IMPROVEMENT", "NO_ELIGIBLE_IMPROVEMENT"} or (
+                (self.status == "IMPROVEMENT") != bool(self.selected_candidate_ids)
+            ):
+                raise ValueError("Legacy result status and selected candidates disagree")
+        else:
+            if (
+                self.campaign_status is None
+                or self.measured_summary is None
+                or self.selected_candidate_ids
+            ):
+                raise ValueError(
+                    "Results-only v2 requires measured summary and no independent promotion"
+                )
+            if self.status != self.measured_summary.get("verdict") or (
+                (self.status == "IMPROVEMENT") != bool(self.measured_improvement_candidate_ids)
+            ):
+                raise ValueError("Measured verdict and measured candidates disagree")
+            if (
+                tuple(self.measured_summary.get("improved_ids", ()))
+                != self.measured_improvement_candidate_ids
+            ):
+                raise ValueError("Measured improvement IDs disagree")
+            if (
+                tuple(self.measured_summary.get("frontier_ids", ()))
+                != self.exploration_candidate_ids
+            ):
+                raise ValueError("Exploration IDs disagree")
+            if (
+                len(self.measured_summary.get("candidate_verdicts", {}))
+                != self.measured_candidate_count
+            ):
+                raise ValueError("Measured count disagrees")
         return self
 
 

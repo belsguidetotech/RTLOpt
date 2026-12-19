@@ -6,6 +6,7 @@ from pathlib import Path
 
 from rtlbaseline.backends.base import get_tool_version, run_tool, sha256_file
 from rtlbaseline.config import DesignConfig
+from rtlbaseline.oracle_dependencies import expand_oracle
 
 FAILURE_MARKERS = ("========Failed========",)
 
@@ -55,6 +56,15 @@ def simulate_rtl(
 
     executable = output_dir / "functional_sim.vvp"
     testbench = config.testbenches[0]
+    compiled_oracle = testbench
+    if config.testbench_dependencies:
+        compiled_oracle = output_dir / "oracle_expanded.sv"
+        if compiled_oracle.is_symlink():
+            raise ValueError("Unsafe materialized oracle path")
+        compiled_oracle.write_text(
+            expand_oracle(config.manifest_path.parent, testbench, config.testbench_dependencies),
+            encoding="utf-8",
+        )
 
     compile_command = [
         "iverilog",
@@ -65,7 +75,7 @@ def simulate_rtl(
         "-o",
         str(executable),
         *(str(path) for path in config.rtl_files),
-        str(testbench),
+        str(compiled_oracle),
     ]
 
     start = time.monotonic()
@@ -88,6 +98,17 @@ def simulate_rtl(
             "sha256": sha256_file(testbench),
             "top_module": testbench_top,
         },
+        **(
+            {
+                "oracle_dependencies": {
+                    str(path.relative_to(config.manifest_path.parent)): digest
+                    for path, digest in config.testbench_dependencies
+                },
+                "expanded_oracle_sha256": sha256_file(compiled_oracle),
+            }
+            if config.testbench_dependencies
+            else {}
+        ),
         "compilation": compiled.to_dict(),
         "execution": None,
         "success_marker": success_marker,

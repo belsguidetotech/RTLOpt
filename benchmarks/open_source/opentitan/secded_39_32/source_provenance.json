@@ -22,9 +22,10 @@
   "local_evaluation_materials": {
     "oracle.sv": "abad11ef1443521f3b87a193a489a9318cc88dd224c47e0f6827dbd32655cb24",
     "spec.md": "222ad15a2adb3a3342f8c7a37ddfcecf881eb92ff1ce0df6a4eb4f08b075a563",
-    "design.toml": "9c765e639e78059646aa5b6cbb50fe06d485e4ef3a9528b0b1c81e532b43f889"
+    "design.toml": "6a6dfec42d9589537fdc90a30dbb0edda1a1ee700934ccddd106ac1e908e25e4"
   },
   "golden_rtl_modified": false,
   "oracle_review": "PENDING_INDEPENDENT_REVIEW",
-  "admission_status": "PENDING_QUALIFICATION"
+  "admission_status": "PENDING_QUALIFICATION",
+  "local_dependency_change": "Explicit frozen testbench dependency; original encoder, decoder and oracle unchanged. Requires fresh qualification."
 }

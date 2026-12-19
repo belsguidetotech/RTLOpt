@@ -67,7 +67,11 @@ def validate_design_contract(
         constraints
     ):
         raise ValueError("Manifest constraints differ from pinned physical constraints")
-    for path in (*design.rtl_files, *design.testbenches):
+    for path in (
+        *design.rtl_files,
+        *design.testbenches,
+        *(p for p, _ in design.testbench_dependencies),
+    ):
         _repo_path(root, path)
     period = pins["physical"]["clock_period_ns"]
     if type(period) not in (int, float) or not math.isfinite(period) or period <= 0:
@@ -88,6 +92,16 @@ def validate_design_contract(
         "config_sha256": sha256_file(config),
         "sdc_sha256": sha256_file(constraints),
         "physical_profile": get_profile(pins),
+        **(
+            {
+                "oracle_dependencies": {
+                    str(path.relative_to(root)): digest
+                    for path, digest in design.testbench_dependencies
+                }
+            }
+            if design.testbench_dependencies
+            else {}
+        ),
     }
 
 

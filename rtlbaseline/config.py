@@ -5,6 +5,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from rtlbaseline.oracle_dependencies import read_pinned_dependencies
+
 
 @dataclass(frozen=True)
 class DesignConfig:
@@ -21,6 +23,7 @@ class DesignConfig:
     constraints: Path | None = None
     workload: Path | None = None
     source_revision: str | None = None
+    testbench_dependencies: tuple[tuple[Path, str], ...] = ()
 
 
 def _resolve_file(base: Path, relative_path: str) -> Path:
@@ -102,4 +105,7 @@ def load_design(manifest: str | Path) -> DesignConfig:
         constraints=_optional_file(base, files.get("constraints")),
         workload=_optional_file(base, files.get("workload")),
         source_revision=revision,
+        testbench_dependencies=read_pinned_dependencies(
+            base, files.get("testbench_dependencies", {})
+        ),
     )
