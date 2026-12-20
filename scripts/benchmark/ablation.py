@@ -19,10 +19,13 @@ from pathlib import Path
 from agents.ablation_control import (
     ARMS,
     PLAN,
+    SAMPLING_AMENDMENT,
+    SAMPLING_MODES,
     SOURCE_LOCK,
     job_name,
     scheduled_jobs,
     trial_path,
+    validate_seed_flags,
     write_new,
 )
 
@@ -52,16 +55,17 @@ def normalized_model(model):
     return data
 
 
-def configured_model():
+def configured_model(sampling_mode="seeded"):
     from agents.reflective_learner import ReflectiveConfig
     from agents.run_designer import load_designer_kwargs, load_learner_kwargs
 
     kwargs = load_designer_kwargs()
     learner = load_learner_kwargs(kwargs)
-    if kwargs.get("provider") != "openai_compatible" or not kwargs.get("send_seed"):
-        raise ValueError("Use the configured hosted Designer with RTLOPT_LLM_SEND_SEED=1")
-    if not learner["send_seed"] or os.environ.get("RTLOPT_LEARNER_SEED"):
-        raise ValueError("Enable Learner seed sending and unset RTLOPT_LEARNER_SEED")
+    if kwargs.get("provider") != "openai_compatible":
+        raise ValueError("Use the configured hosted Designer")
+    validate_seed_flags(sampling_mode, kwargs.get("send_seed"), learner["send_seed"])
+    if os.environ.get("RTLOPT_LEARNER_SEED"):
+        raise ValueError("Unset RTLOPT_LEARNER_SEED; the schedule owns replicate labels")
     for key in (kwargs["api_key_env"], learner["key_env"]):
         if not os.environ.get(key):
             raise ValueError("Both configured API credentials must be available")
@@ -94,12 +98,18 @@ def study_root(name):
 def read_study(path):
     path = path.resolve(strict=True)
     study = json.loads(path.read_text())
+    mode = study["sampling_mode"]
+    validate_seed_flags(
+        mode, study["model"]["send_seed"], study["model"]["reflective_learner"]["send_seed"]
+    )
+    amendment = sha(ROOT / SAMPLING_AMENDMENT) if mode == "unseeded" else None
     plan, rows = load_plan()
     if (
         path != study_root(study["name"]) / "study.json"
         or study["schema_version"] != SCHEMA
         or type(study["pilot"]) is not bool
         or study["plan_sha256"] != sha(ROOT / PLAN)
+        or study["sampling_amendment_sha256"] != amendment
         or study["source_lock_sha256"] != sha(ROOT / SOURCE_LOCK)
         or study["jobs"] != scheduled_jobs(plan, pilot=study["pilot"])
         or set(study["references"]) != {j["design_id"] for j in study["jobs"]}
@@ -122,7 +132,12 @@ def branch_name(study, job):
 
 
 def marker(study_path, arm):
-    return {"arm": arm, "study_sha256": sha(study_path), "study_name": study_path.parent.name}
+    return {
+        "arm": arm,
+        "study_sha256": sha(study_path),
+        "study_name": study_path.parent.name,
+        "sampling_mode": json.loads(study_path.read_text())["sampling_mode"],
+    }
 
 
 def admit_args(args):
@@ -269,14 +284,14 @@ def command(study_path, study, job, row):
     ]
 
 
-def create_study(name, pilot, pilot_path):
+def create_study(name, pilot, pilot_path, sampling_mode="seeded"):
     from agents.run_campaign import _source_identity
     from agents.toolchain_preflight import run_preflight
     from rtlbaseline.native_pilot import validate_pilot
 
     revision = clean_revision()
     plan, rows = load_plan()
-    model = configured_model()
+    model = configured_model(sampling_mode)
     toolchain = run_preflight(ROOT / PINS)
     source_files = _source_identity()
     root = study_root(name)
@@ -288,6 +303,7 @@ def create_study(name, pilot, pilot_path):
         report = collect(pilot_path)
         if (
             not qualification["pilot"]
+            or qualification["sampling_mode"] != sampling_mode
             or qualification["model"] != model
             or qualification["toolchain"] != toolchain
             or qualification["source_files"] != source_files
@@ -333,6 +349,10 @@ def create_study(name, pilot, pilot_path):
         "schema_version": SCHEMA,
         "name": name,
         "pilot": pilot,
+        "sampling_mode": sampling_mode,
+        "sampling_amendment_sha256": (
+            sha(ROOT / SAMPLING_AMENDMENT) if sampling_mode == "unseeded" else None
+        ),
         "runtime_revision": revision,
         "source_files": source_files,
         "source_lock_sha256": sha(ROOT / SOURCE_LOCK),
@@ -492,6 +512,12 @@ def collect(path):
         "schema_version": "rtlrecipe.ablation.study-report.v1",
         "study_sha256": sha(path),
         "pilot": study["pilot"],
+        "sampling_mode": study["sampling_mode"],
+        "seed_label_semantics": (
+            "Local repetition labels only; no seed sent to provider"
+            if study["sampling_mode"] == "unseeded"
+            else "Provider-directed seed requests; determinism not established"
+        ),
         "qualifies": study["pilot"]
         and all(r["status"] == "COMPLETE" for r in rows)
         and all(groups[a]["physical_measured"] > 0 for a in ARMS),
@@ -504,7 +530,13 @@ def collect(path):
             "Worker-validated PPA only, not independent replay.",
             "Missing/rejected/incomplete jobs retained in scheduled denominator.",
             "Previously evaluated six-design exploratory sample, not held out.",
-            "Paired requested seeds, not proven independent samples or equal token budgets.",
+            (
+                "Unseeded repetitions matched by design and repetition label; "
+                "not matched provider RNG streams or proven independent samples."
+                if study["sampling_mode"] == "unseeded"
+                else "Paired requested seeds, not proven independent samples."
+            ),
+            "Equal attempt budgets do not establish equal token budgets.",
         ],
     }
 
@@ -518,6 +550,7 @@ def main():
     run.add_argument("--name", required=True)
     run.add_argument("--pilot", action="store_true")
     run.add_argument("--qualification", type=Path)
+    run.add_argument("--sampling-mode", choices=SAMPLING_MODES, default="seeded")
     run.add_argument("--execute", action="store_true", required=True)
     report = sub.add_parser("collect")
     report.add_argument("--study", type=Path, required=True)
@@ -529,7 +562,7 @@ def main():
     elif args.action == "run":
         if args.pilot and args.qualification:
             p.error("A pilot does not use a prior qualification")
-        path = create_study(args.name, args.pilot, args.qualification)
+        path = create_study(args.name, args.pilot, args.qualification, args.sampling_mode)
         report = run_study(path)
         write_new(path.parent / "initial_report.json", report)
         print(json.dumps({k: v for k, v in report.items() if k != "grades"}, indent=2))

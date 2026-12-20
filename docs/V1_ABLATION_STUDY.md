@@ -154,3 +154,49 @@ uses completed improving trials over all scheduled trials; separately
 report observed improvements in incomplete trials and missingness. No
 independent promotion or hardware energy measurement is claimed. Do not
 combine any study receipts with the 33 historical runs or the recovery cohort.
+
+## Explicit unseeded replication option (provider capability amendment)
+
+The first user-local pilot on 2026-12-20 stopped at Group A's hypothesis
+request with HTTP 404 ("Filter by Parameters"). The endpoint inventory
+showed neither SiliconFlow FP8 nor Amazon Bedrock for the selected Qwen
+model advertising seed support. This was a failed qualification, not an
+optimization outcome. Preserve that directory.
+
+To retain Qwen/SiliconFlow, use the separately versioned, opt-in
+`ablation-sampling-amendment-v1.json`. In the unseeded protocol, the
+scheduled integers 11/23/37 (and derived Designer attempt integers) are
+local repetition identifiers only; **no seed is sent to the hosted provider**.
+A local `RTLOPT_LLM_SEED` does not control remote sampling. The same
+three A/B/C interventions, original oracles, gates, provider pin, no
+fallbacks, data-collection restriction and attempt budgets remain fixed.
+Compare within design/repetition-label blocks, not common provider RNG
+streams. No independence or determinism claim; never pool the seeded and
+unseeded protocols.
+
+After fetching this amendment and passing local tests, use:
+
+```sh
+export RTLOPT_LLM_SEND_SEED=0
+export RTLOPT_LEARNER_SEND_SEED=0
+unset RTLOPT_LEARNER_SEED
+PILOT="pilot-u-$(date -u +%Y%m%dT%H%M%SZ)"
+"$PY" -m scripts.benchmark.ablation run --name "$PILOT" \
+  --pilot --sampling-mode unseeded --execute
+```
+
+Only with the new unseeded pilot's `qualifies: true`:
+
+```sh
+PILOT_JSON="$BENCH/experiments/ablation-$PILOT/study.json"
+FULL="full-u-$(date -u +%Y%m%dT%H%M%SZ)"
+"$PY" -m scripts.benchmark.ablation run --name "$FULL" \
+  --qualification "$PILOT_JSON" --sampling-mode unseeded --execute
+```
+
+The default seeded protocol is unchanged and refuses unseeded
+configuration. A mismatch between the explicit protocol and either agent's
+seed-sending flag fails before baseline preparation. The study binds the
+amendment digest and trace/receipt audits check the actual
+`seed_parameter_sent` flags for both agents. A full study cannot qualify
+against a pilot of the other sampling protocol.

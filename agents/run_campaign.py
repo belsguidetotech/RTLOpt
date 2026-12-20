@@ -589,6 +589,7 @@ async def _locked_trial(
                 trace = await run_control(
                     arm=research["arm"],
                     seed=settings.model["seed"],
+                    sampling_mode=research["sampling_mode"],
                     coordinator=coordinator,
                     launch_designer=launch_designer,
                     evaluator=await manager.launch(EvaluatorAgent()),

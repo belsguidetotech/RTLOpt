@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agents.ablation_control import check_trace, digest
+from agents.ablation_control import check_trace, digest, sends_seed
 
 
 def audit_chain(root, result, exp, events, inventory, study_path):
@@ -23,6 +23,8 @@ def audit_chain(root, result, exp, events, inventory, study_path):
 
     job = validate_settings(exp, study_path)
     arm, seed = job["arm"], job["seed"]
+    sampling_mode = exp.model["research_ablation"]["sampling_mode"]
+    send_seed = sends_seed(sampling_mode)
     if exp.behavioral_contract != reference_contract(exp.design):
         raise ValueError("Behavioral contract drift")
     exp.behavioral_contract.validate_current()
@@ -51,7 +53,12 @@ def audit_chain(root, result, exp, events, inventory, study_path):
 
     initial = context()
     complete = check_trace(
-        trace, events, arm=arm, seed=seed, initial_context_sha256=digest(initial)
+        trace,
+        events,
+        arm=arm,
+        seed=seed,
+        initial_context_sha256=digest(initial),
+        sampling_mode=sampling_mode,
     )
     if (
         result.campaign_status != ("COMPLETE" if complete else "INCOMPLETE")
@@ -83,6 +90,7 @@ def audit_chain(root, result, exp, events, inventory, study_path):
                 failure["candidate_id"] != cid
                 or failure["error_code"] != failed[cid]["error_code"]
                 or failure["stage"] != failed[cid]["stage"]
+                or any(e.get("seed_parameter_sent") is not send_seed for e in failure["events"])
             ):
                 raise ValueError("Inference failure receipt mismatch")
             profiling["designer"].extend(failure["events"])
@@ -108,7 +116,7 @@ def audit_chain(root, result, exp, events, inventory, study_path):
         inference = json.loads(checked(event["artifacts"]["inference_calls.json"], root=attempt))
         if (
             metadata["candidate_id"] != cid
-            or metadata["seed"] != row["sampling_seed"]
+            or metadata["seed"] != row["designer_seed_label"]
             or metadata["git_commit"] != exp.runtime_revision
             or metadata["model"] != exp.model["model"]
             or metadata["inference_calls_sha256"]
@@ -116,7 +124,7 @@ def audit_chain(root, result, exp, events, inventory, study_path):
             or inference["candidate_id"] != cid
             or inference["candidate_sha256"] != proposal.candidate_sha256
             or not inference["events"]
-            or any(e.get("seed_parameter_sent") is not True for e in inference["events"])
+            or any(e.get("seed_parameter_sent") is not send_seed for e in inference["events"])
         ):
             raise ValueError("Designer seed, runtime or inference evidence mismatch")
         profiling["designer"].extend(inference["events"])
@@ -212,7 +220,7 @@ def audit_chain(root, result, exp, events, inventory, study_path):
                 or receipt["feedback_sha256"] != digest(row["feedback_out"])
                 or receipt["deterministic_feedback_sha256"] != digest(deterministic)
                 or receipt["seed"] != seed
-                or receipt["send_seed"] is not True
+                or receipt["send_seed"] is not send_seed
                 or receipt["model_requested"] != exp.model["reflective_learner"]["model"]
                 or receipt.get("physical_result_sha256") != worker_sha
                 or receipt.get("physical_failure") != failure
@@ -228,7 +236,7 @@ def audit_chain(root, result, exp, events, inventory, study_path):
                     and receipt.get("proposal_sha256") != event["artifacts"]["proposal"]["sha256"]
                 )
                 or not isinstance(receipt["inference"], dict)
-                or receipt["inference"].get("seed_parameter_sent") is not True
+                or receipt["inference"].get("seed_parameter_sent") is not send_seed
                 or ReflectiveLearner._feedback_text(deterministic, receipt["strategy"])
                 != row["feedback_out"]
             ):

@@ -13,6 +13,7 @@ from agents.ablation_control import (
     sampling_seed,
     scheduled_jobs,
     trial_path,
+    validate_seed_flags,
 )
 
 
@@ -52,7 +53,7 @@ class FakeCoordinator:
         )
 
 
-async def trace_for(arm, failure_at=None):
+async def trace_for(arm, failure_at=None, sampling_mode="seeded"):
     coord = FakeCoordinator(failure_at)
     history = []
     seeds = []
@@ -85,6 +86,7 @@ async def trace_for(arm, failure_at=None):
     trace = await run_control(
         arm=arm,
         seed=11,
+        sampling_mode=sampling_mode,
         coordinator=coord,
         launch_designer=launch,
         evaluator=object(),
@@ -134,6 +136,55 @@ class PlanTests(unittest.TestCase):
 
 
 class ControlTests(unittest.IsolatedAsyncioTestCase):
+    async def test_unseeded_repetitions_keep_labels_without_seed_requests(self):
+        for arm in ARMS:
+            trace, events, labels, scored, reflected = await trace_for(
+                arm, sampling_mode="unseeded"
+            )
+            self.assertEqual(labels, [33, 34, 35])
+            self.assertEqual(scored, ["000000000002"])
+            self.assertEqual(len(reflected), 3 if arm == "C" else 0)
+            self.assertEqual([r["designer_seed_label"] for r in trace["rows"]], labels)
+            self.assertTrue(all(r["sampling_seed"] is None for r in trace["rows"]))
+            self.assertTrue(all(r["seed_parameter_sent"] is False for r in trace["rows"]))
+            self.assertTrue(
+                check_trace(
+                    trace,
+                    events,
+                    arm=arm,
+                    seed=11,
+                    initial_context_sha256=digest("[]"),
+                    sampling_mode="unseeded",
+                )
+            )
+
+    async def test_unseeded_receipt_cannot_claim_seeded_results(self):
+        trace, events, *_ = await trace_for("A", sampling_mode="unseeded")
+        with self.assertRaises(ValueError):
+            check_trace(trace, events, arm="A", seed=11, initial_context_sha256=digest("[]"))
+        trace["rows"][0]["sampling_seed"] = 33
+        with self.assertRaises(ValueError):
+            check_trace(
+                trace,
+                events,
+                arm="A",
+                seed=11,
+                initial_context_sha256=digest("[]"),
+                sampling_mode="unseeded",
+            )
+
+    def test_seed_flags_must_match_explicit_protocol(self):
+        validate_seed_flags("seeded", True, True)
+        validate_seed_flags("unseeded", False, False)
+        for mode, designer, learner in (
+            ("seeded", False, False),
+            ("unseeded", True, True),
+            ("unseeded", False, True),
+            ("invalid", False, False),
+        ):
+            with self.subTest(mode=mode), self.assertRaises(ValueError):
+                validate_seed_flags(mode, designer, learner)
+
     async def test_all_arms_score_same_eligible_attempt(self):
         for arm in ARMS:
             with self.subTest(arm=arm):

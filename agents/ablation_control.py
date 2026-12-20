@@ -10,6 +10,25 @@ ARMS = ("A", "B", "C")
 SCHEMA = "rtlrecipe.ablation.trace.v1"
 PLAN = Path("datasets/rtlrecipe_v1/ablation-plan-v1.json")
 SOURCE_LOCK = Path("datasets/rtlrecipe_v1/source-lock.json")
+SAMPLING_AMENDMENT = Path("datasets/rtlrecipe_v1/ablation-sampling-amendment-v1.json")
+SAMPLING_MODES = ("seeded", "unseeded")
+
+
+def sends_seed(mode):
+    """The replicate label is not evidence that a hosted provider received a seed."""
+    if mode not in SAMPLING_MODES:
+        raise ValueError("Unknown sampling protocol")
+    return mode == "seeded"
+
+
+def validate_seed_flags(mode, designer, learner):
+    expected = sends_seed(mode)
+    if designer is not expected or learner is not expected:
+        value = int(expected)
+        raise ValueError(
+            f"Sampling protocol {mode} requires RTLOPT_LLM_SEND_SEED={value} "
+            f"and RTLOPT_LEARNER_SEND_SEED={value}"
+        )
 
 
 def digest(text):
@@ -76,6 +95,7 @@ async def run_control(
     reflect,
     observe,
     unscored,
+    sampling_mode="seeded",
 ):
     """A uses a frozen initial contract, B gets deterministic evidence, C adds reflection.
 
@@ -87,14 +107,15 @@ async def run_control(
         raise ValueError("Ablations require a valid arm and fresh trial")
     if coordinator.max_iterations != 3:
         raise ValueError("Ablations require exactly three reserved slots")
+    send_seed = sends_seed(sampling_mode)
     coordinator._research_feedback_mode = "none" if arm == "A" else "physical"
     initial = build_context()
     feedback = None
     rows = []
     for ordinal in range(1, 4):
         context = initial if arm == "A" else build_context()
-        requested_seed = sampling_seed(seed, ordinal)
-        designer = await launch_designer(requested_seed)
+        seed_label = sampling_seed(seed, ordinal)
+        designer = await launch_designer(seed_label)
         outcome = await coordinator.run_one(
             designer=designer,
             evaluator=evaluator,
@@ -104,7 +125,9 @@ async def run_control(
         )
         row = {
             "ordinal": ordinal,
-            "sampling_seed": requested_seed,
+            "designer_seed_label": seed_label,
+            "sampling_seed": seed_label if send_seed else None,
+            "seed_parameter_sent": send_seed,
             "feedback_in_sha256": digest(feedback),
             "context_in_sha256": digest(context),
             "disposition": outcome.disposition,
@@ -145,15 +168,25 @@ async def run_control(
             llm_reflected=arm == "C",
         )
         rows.append(row)
-    return {"schema_version": SCHEMA, "arm": arm, "seed": seed, "rows": rows}
+    return {
+        "schema_version": SCHEMA,
+        "arm": arm,
+        "seed": seed,
+        "sampling_mode": sampling_mode,
+        "rows": rows,
+    }
 
 
-def check_trace(trace, events, *, arm, seed, initial_context_sha256):
+def check_trace(
+    trace, events, *, arm, seed, initial_context_sha256, sampling_mode="seeded"
+):
     """Audit event order, sampling schedule, feedback binding and actual reflection count."""
+    send_seed = sends_seed(sampling_mode)
     if (
         trace.get("schema_version") != SCHEMA
         or trace.get("arm") != arm
         or trace.get("seed") != seed
+        or trace.get("sampling_mode") != sampling_mode
         or arm not in ARMS
     ):
         raise ValueError("Ablation trace identity mismatch")
@@ -172,7 +205,9 @@ def check_trace(trace, events, *, arm, seed, initial_context_sha256):
         if (
             cid in seen
             or row["ordinal"] != ordinal
-            or row["sampling_seed"] != sampling_seed(seed, ordinal)
+            or row["designer_seed_label"] != sampling_seed(seed, ordinal)
+            or row["sampling_seed"] != (sampling_seed(seed, ordinal) if send_seed else None)
+            or row["seed_parameter_sent"] is not send_seed
             or start["event"] != "STARTED"
             or start["iteration"] != ordinal
             or start["attempt_id"] != cid

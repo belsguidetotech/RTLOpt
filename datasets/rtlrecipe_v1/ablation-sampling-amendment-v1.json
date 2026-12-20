@@ -1,0 +1,23 @@
+{
+  "schema_version": "rtlrecipe.ablation.sampling-amendment.v1",
+  "date": "2026-12-20",
+  "original_plan": "datasets/rtlrecipe_v1/ablation-plan-v1.json",
+  "status": "opt-in alternative sampling protocol; requires fresh qualification",
+  "rationale": "User-local first pilot failed before any candidate, with HTTP 404 Filter by Parameters. OpenRouter's endpoint listing for qwen/qwen3-coder-30b-a3b-instruct showed neither siliconflow/fp8 nor amazon-bedrock/us-west-2 advertising seed support. Retain the original Qwen/SiliconFlow configuration rather than imply deterministic generation or silently substitute the model.",
+  "amendment": {
+    "sampling_mode": "unseeded",
+    "designer_seed_parameter_sent": false,
+    "learner_seed_parameter_sent": false,
+    "replicate_labels": [11, 23, 37],
+    "label_semantics": "The campaign seed and derived attempt integers are internal identifiers only, not API seeds. Exported local seed values do not control remote random sampling.",
+    "matching": "Compare A/B/C within design and repetition-label blocks. Rotate arm order as previously planned; do not claim matched provider RNG streams, deterministic outputs, or verified independent samples."
+  },
+  "unchanged": [
+    "Six designs, three arms, three repetitions, three reserved attempts per campaign; 54 campaigns and 162 slots.",
+    "Original RTL, specification, testbench, source lock and shared baseline per design.",
+    "Same pinned model/provider and other inference settings within a study; no automatic provider fallback; require supported parameters and deny data collection.",
+    "Identical compilation, simulation, formal proof, synthesis, and physical admission across arms.",
+    "Failed, duplicate and missing attempts retained; pilot separate from full study; original 33 historical campaigns unchanged."
+  ],
+  "analysis": "Report exploratory design-blocked comparisons with raw counts and dispersion across repetitions. Keep failures/missingness in scheduled denominator. Do not pool seeded and unseeded studies or claim determinism. A new unseeded pilot must pass the same qualification gate before full dispatch."
+}

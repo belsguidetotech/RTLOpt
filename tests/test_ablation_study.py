@@ -42,7 +42,7 @@ class StudyTests(unittest.TestCase):
             with (
                 patch(
                     "scripts.benchmark.ablation.read_study",
-                    return_value=({"pilot": True, "jobs": jobs}, {}),
+                    return_value=({"pilot": True, "jobs": jobs, "sampling_mode": "unseeded"}, {}),
                 ),
                 patch(
                     "scripts.benchmark.grade.audit", side_effect=[good, ValueError("bad receipt")]
@@ -50,6 +50,7 @@ class StudyTests(unittest.TestCase):
             ):
                 report = collect(study_path)
             self.assertEqual(report["scheduled"], 3)
+            self.assertEqual(report["sampling_mode"], "unseeded")
             self.assertEqual(report["groups"]["A"]["improvement_rate_all"], 1.0)
             self.assertEqual(report["groups"]["B"]["statuses"], {"REJECTED": 1})
             self.assertEqual(report["groups"]["C"]["statuses"], {"NOT_RUN": 1})
