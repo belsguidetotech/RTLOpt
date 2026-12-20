@@ -1,7 +1,7 @@
 """Deterministic 14-task benchmark over committed-source campaign receipts.
 
-This is an offline reporting tool, not an acceptance gate. No inference or EDA
-run is started. Missing evidence is never converted into a pass or a zero.
+Default is offline; supplemental EDA is explicit opt-in and writes separately.
+No inference or production gate changes. Missing evidence is never a pass or zero.
 """
 
 from __future__ import annotations
@@ -120,6 +120,34 @@ def grade_attempt(evaluation, worker, *, provenance, budget, disposition, reason
             area=metrics["final_stdcell_area_um2"],
             evidence_level=worker["evidence_level"],
         )
+        if "physical_checks" in worker:
+            checks = worker["physical_checks"]
+            result["T10"] = task(
+                "PASS",
+                "Explicit detailed-route/timing/antenna counts and implementation LEC; not signoff",
+                checks=checks,
+                area=metrics["final_stdcell_area_um2"],
+                evidence_level=worker["evidence_level"],
+            )
+            if result["T08"]["status"] == "NOT_MEASURED":
+                base, cand = (
+                    checks[label]["synthesis_cell_area_um2"] for label in ("baseline", "candidate")
+                )
+                result["T08"] = task(
+                    "MEASURED",
+                    "ORFS synthesis-stage standard-cell area, worker only",
+                    metric={
+                        "status": "COMPARABLE",
+                        "unit": "um2",
+                        "endpoint": "orfs_synthesis",
+                        "baseline": base,
+                        "candidate": cand,
+                        "absolute_change": cand - base,
+                        "relative_change_pct": 100 * (cand - base) / base,
+                        "settings_sha256": worker["settings_sha256"],
+                    },
+                    evidence_level=worker["evidence_level"],
+                )
         result["T11"] = task(
             "MEASURED",
             "Default-activity estimate, not measured hardware power",
@@ -177,7 +205,7 @@ def inference_totals(events):
     }
 
 
-def audit(path: Path, repo: Path):
+def audit(path: Path, repo: Path, supplement=None):
     """Use existing typed contracts, source lock validator and receipt digests."""
     from agents.candidate_validation import validate_candidate
     from agents.context import optimization_target
@@ -283,6 +311,7 @@ def audit(path: Path, repo: Path):
     )
     attempts = []
     measured_entries = []
+    supplemental_requests = []
     for event in completed:
         for ref in event["artifacts"].values():
             checked(ref, root=root)
@@ -351,6 +380,13 @@ def audit(path: Path, repo: Path):
             disposition=out.disposition,
             reason=out.reason,
         )
+        if (
+            supplement is not None
+            and out.evaluation
+            and out.evaluation.stages.get("input_validation")
+            and out.evaluation.stages["input_validation"].status == "PASS"
+        ):
+            supplemental_requests.append((out.evaluation.request, grade["tasks"]))
         attempts.append(
             {
                 "candidate_id": cid,
@@ -367,6 +403,12 @@ def audit(path: Path, repo: Path):
         summary != result.measured_summary
     ):
         raise ValueError("Recomputed routed verdict differs from campaign summary")
+    for request, grades in supplemental_requests:
+        extra = supplement(request, exp, path, contract, native, grades)
+        for tid, row in extra.items():
+            if tid not in {"T03", "T05", "T08"} or grades[tid]["status"] != "NOT_MEASURED":
+                raise ValueError("Supplemental measurement cannot replace historical evidence")
+            grades[tid].update(row)
     return {
         "schema_version": "rtlrecipe.benchmark.grade.v1",
         "design_id": ctx.design_id,
@@ -397,8 +439,22 @@ def main():
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--expected-campaigns", type=int)
     p.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[2])
+    p.add_argument("--measurement-policy", type=Path)
+    p.add_argument("--measurement-dir", type=Path)
     args = p.parse_args()
     repo = args.repo.resolve(strict=True)
+    supplement = None
+    if bool(args.measurement_policy) != bool(args.measurement_dir):
+        p.error("--measurement-policy and --measurement-dir must be supplied together")
+    if args.measurement_policy:
+        from scripts.benchmark.measurements import MeasurementPass
+
+        target = args.measurement_dir.resolve()
+        for root in args.campaign_root:
+            root = root.resolve(strict=True)
+            if target.is_relative_to(root) or root.is_relative_to(target):
+                p.error("Supplemental directory must be disjoint from all campaign roots")
+        supplement = MeasurementPass(args.measurement_policy, target, repo)
     reports, rejected = [], []
     seen = set()
     for root in args.campaign_root:
@@ -407,7 +463,7 @@ def main():
             rejected.append({"result": str(root), "reason": "No campaign results found"})
         for path in paths:
             try:
-                report = audit(path, repo)
+                report = audit(path, repo, supplement=supplement)
                 if report["campaign_id"] in seen:
                     raise ValueError("Duplicate campaign ID")
                 seen.add(report["campaign_id"])
@@ -419,6 +475,7 @@ def main():
     output = {
         "schema_version": "rtlrecipe.benchmark.cohort.v1",
         "tasks": [{"id": i, "family": f, "task": n} for i, f, n in TASKS],
+        **({"supplemental_measurement_policy_sha256": supplement.policy_sha} if supplement else {}),
         "campaigns": reports,
         "rejected": rejected,
         "design_campaign_counts": dict(Counter(r["status"] for r in reports)),
