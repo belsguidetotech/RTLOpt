@@ -45,14 +45,16 @@ def fixture():
         tasks["T04"]["status"] = "PASS" if idx == 1 else "FAIL"
         tasks["T13"]["status"] = "PARTIAL"
         tasks["T13"]["recorded_cost_usd"] = 0
-        attempts.append({
-            "candidate_id": str(idx),
-            "candidate_sha256": "a" * 64,
-            "disposition": "EVALUATED",
-            "reason": None,
-            "learner_reflected": True,
-            "tasks": tasks,
-        })
+        attempts.append(
+            {
+                "candidate_id": str(idx),
+                "candidate_sha256": "a" * 64,
+                "disposition": "EVALUATED",
+                "reason": None,
+                "learner_reflected": True,
+                "tasks": tasks,
+            }
+        )
     campaign = {
         "design_id": "test_design",
         "status": "NOT_MEASURED",
@@ -65,9 +67,7 @@ def fixture():
         "attempts": attempts,
         "measured_candidates": 0,
         "independently_promoted": [],
-        "task_counts": {
-            tid: {"NOT_MEASURED": 3} for tid in TASK_IDS
-        },
+        "task_counts": {tid: {"NOT_MEASURED": 3} for tid in TASK_IDS},
     }
     campaign["task_counts"]["T04"] = {"PASS": 1, "FAIL": 2}
     campaign["task_counts"]["T13"] = {"PARTIAL": 3}
@@ -101,9 +101,11 @@ class CloseoutTests(unittest.TestCase):
         self.assertEqual(set(plan["arms"]), {"A", "B", "C"})
         for row in plan["selected_designs"]:
             pool = [
-                r for r in included(cohort).values()
+                r
+                for r in included(cohort).values()
                 if (r["level"], r["domain"]) == (row["level"], row["domain"])
             ]
+
             def rank(r):
                 value = plan["selection_salt"] + ":" + r["design_id"]
                 return hashlib.sha256(value.encode()).hexdigest()
@@ -119,20 +121,33 @@ class CloseoutTests(unittest.TestCase):
                 row.update(metadata, registry_admission="FIXTURE")
                 row.setdefault("level", "L1")
                 row.setdefault("domain", "Control")
-            registry = {"designs": [
-                {"id": row["design_id"], "admission": "FIXTURE", **metadata,
-                 "level": row["level"], "domain": row["domain"]}
-                for row in cohort["designs"]
-            ]}
+            registry = {
+                "designs": [
+                    {
+                        "id": row["design_id"],
+                        "admission": "FIXTURE",
+                        **metadata,
+                        "level": row["level"],
+                        "domain": row["domain"],
+                    }
+                    for row in cohort["designs"]
+                ]
+            }
             lock = active / "lock.json"
             lock.write_text(json.dumps(registry))
-            cohort.update(source_lock="lock.json", source_lock_sha256=hashlib.sha256(lock.read_bytes()).hexdigest(),
-                          cohort_roots=["native-test"])
+            cohort.update(
+                source_lock="lock.json",
+                source_lock_sha256=hashlib.sha256(lock.read_bytes()).hexdigest(),
+                cohort_roots=["native-test"],
+            )
             result = active / "experiments/native-test/test_design/test-campaign/result.json"
             result.parent.mkdir(parents=True)
             result.write_text(json.dumps(grades["campaigns"][0]))
             _, bound = preflight(cohort, active)
-            self.assertEqual(bound["test_design"]["result_sha256"], hashlib.sha256(result.read_bytes()).hexdigest())
+            self.assertEqual(
+                bound["test_design"]["result_sha256"],
+                hashlib.sha256(result.read_bytes()).hexdigest(),
+            )
             grades["campaigns"][0]["status"] = "NO_GAIN"
             result.write_text(json.dumps(grades["campaigns"][0]))
             with self.assertRaises(ValueError):
@@ -175,9 +190,11 @@ class CloseoutTests(unittest.TestCase):
     def test_result_binding(self):
         cohort, grades = fixture()
         with self.assertRaises(ValueError):
-            validate_grades(cohort, grades, {
-                "test_design": {"campaign_id": "test-campaign", "result_sha256": "wrong"}
-            })
+            validate_grades(
+                cohort,
+                grades,
+                {"test_design": {"campaign_id": "test-campaign", "result_sha256": "wrong"}},
+            )
 
     def test_transitions_descriptive_and_in_order(self):
         cohort, grades = fixture()
