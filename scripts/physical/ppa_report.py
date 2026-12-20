@@ -47,6 +47,56 @@ def api(path):
     return json.loads(cmd("gh", "api", path))
 
 
+PHYSICAL_CHECK_COUNTS = (
+    "setup_violations",
+    "hold_violations",
+    "detailed_route_drc_violations",
+    "antenna_net_violations",
+    "antenna_pin_violations",
+)
+
+
+def compact_physical_checks(report):
+    """Retain numeric worker measurements, never raw layout or netlist artifacts."""
+    return {
+        label: {
+            **{key: row["physical_ppa"][key] for key in PHYSICAL_CHECK_COUNTS},
+            "implementation_equivalence": row["physical_ppa"]["implementation_equivalence"][
+                "status"
+            ],
+            "synthesis_cell_area_um2": row["physical_ppa"]["synthesis_cell_area_um2"],
+            "synthesis_cell_count": row["physical_ppa"]["synthesis_cell_count"],
+            "synthesis_sha256": row["physical_ppa"]["evidence"]["synthesis"]["sha256"],
+            "routing_metrics_sha256": row["physical_ppa"]["evidence"]["routing_metrics"]["sha256"],
+            "final_metrics_sha256": row["physical_ppa"]["evidence"]["final_metrics"]["sha256"],
+        }
+        for label, row in report["physical_evidence"].items()
+    }
+
+
+def validate_physical_checks(checks):
+    if not isinstance(checks, dict) or set(checks) != {"baseline", "candidate"}:
+        raise ValueError("Missing paired physical checks")
+    for row in checks.values():
+        if any(type(row.get(k)) is not int or row[k] != 0 for k in PHYSICAL_CHECK_COUNTS):
+            raise ValueError("Physical check did not pass or lacks an explicit count")
+        if row.get("implementation_equivalence") != "PASS":
+            raise ValueError("Missing final implementation equivalence")
+        area = row.get("synthesis_cell_area_um2")
+        count = row.get("synthesis_cell_count")
+        if (
+            type(area) not in (int, float)
+            or not math.isfinite(area)
+            or area <= 0
+            or type(count) is not int
+            or count < 0
+        ):
+            raise ValueError("Invalid synthesis area/count")
+        for key in ("synthesis_sha256", "routing_metrics_sha256", "final_metrics_sha256"):
+            if not re.fullmatch(r"[0-9a-f]{64}", str(row.get(key))):
+                raise ValueError("Missing physical evidence digest")
+
+
 def validate(result, expected):
     for key, value in expected.items():
         if result.get(key) != value:
@@ -66,6 +116,8 @@ def validate(result, expected):
     for key in ("settings_sha256", "verification_sha256", "manifest_sha256"):
         if not re.fullmatch(r"[0-9a-f]{64}", str(result.get(key))):
             raise ValueError(f"Invalid {key}")
+    if "physical_checks" in result:
+        validate_physical_checks(result["physical_checks"])
     metrics = result.get("metrics", {})
     required = PROFILES.get(result.get("physical_profile"))
     if required is None or set(metrics) != required:
@@ -169,6 +221,8 @@ def emit(comparison, verification):
         if sha(verification.read_bytes()) != report["verification_sha256"]:
             raise ValueError("Verification file hash mismatch")
         result = {key: value for key, value in report.items() if key != "physical_evidence"}
+        if report["status"] == "PASS" and "physical_evidence" in report:
+            result["physical_checks"] = compact_physical_checks(report)
         result.update(
             schema_version="rtlrecipe.ppa_result.v1",
             evidence_level="worker_validated_results_only",
@@ -335,3 +389,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
