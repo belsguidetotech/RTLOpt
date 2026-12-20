@@ -31,8 +31,10 @@ def scheduled_jobs(plan, pilot=False):
         raise ValueError("Unexpected preregistered design or arm population")
     expected = {(d, seed, a) for d in designs for seed in plan["seeds"] for a in ARMS}
     actual = {(j["design_id"], j["seed"], j["arm"]) for j in plan["jobs"]}
-    if expected != actual or len(plan["jobs"]) != len(expected) or any(
-        j["attempt_budget"] != 3 for j in plan["jobs"]
+    if (
+        expected != actual
+        or len(plan["jobs"]) != len(expected)
+        or any(j["attempt_budget"] != 3 for j in plan["jobs"])
     ):
         raise ValueError("Preregistered job population drift")
     # Rotate within paired blocks, rather than running an entire arm first.
@@ -131,7 +133,9 @@ async def run_control(
         else:
             physical_record = observe(outcome, arm == "B", already_reflected=False)
             feedback = deterministic if arm == "B" else None
-        if feedback is not None and (not isinstance(feedback, str) or not 0 < len(feedback) <= 2048):
+        if feedback is not None and (
+            not isinstance(feedback, str) or not 0 < len(feedback) <= 2048
+        ):
             raise ValueError("Invalid feedback budget")
         row.update(
             physical_eligible=routed,
@@ -181,7 +185,11 @@ def check_trace(trace, events, *, arm, seed, initial_context_sha256):
             raise ValueError("Unexpected attempt identity, seed, feedback or context")
         seen.add(cid)
         if row["disposition"] == "INFERENCE_FAILED":
-            if end["event"] != "INFERENCE_FAILED" or end["attempt_id"] != cid or ordinal != len(rows):
+            if (
+                end["event"] != "INFERENCE_FAILED"
+                or end["attempt_id"] != cid
+                or ordinal != len(rows)
+            ):
                 raise ValueError("Invalid inference failure sequence")
             break
         if (

@@ -12,8 +12,7 @@ from scripts.benchmark.ablation import collect
 class StudyTests(unittest.TestCase):
     def test_missing_and_rejected_jobs_stay_in_denominator(self):
         jobs = [
-            {"design_id": "example", "seed": 11, "arm": arm, "attempt_budget": 3}
-            for arm in ARMS
+            {"design_id": "example", "seed": 11, "arm": arm, "attempt_budget": 3} for arm in ARMS
         ]
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -30,15 +29,24 @@ class StudyTests(unittest.TestCase):
                 "recorded_latency_seconds": None,
             }
             good = {
-                "campaign_status": "COMPLETE", "status": "IMPROVEMENT",
-                "attempts_started": 3, "task_counts": {"T06": {"PROVED": 1}},
-                "measured_candidates": 1, "result_sha256": "a" * 64,
+                "campaign_status": "COMPLETE",
+                "status": "IMPROVEMENT",
+                "attempts_started": 3,
+                "task_counts": {"T06": {"PROVED": 1}},
+                "measured_candidates": 1,
+                "result_sha256": "a" * 64,
                 "resource_totals": {"designer": resource, "learner": resource},
-                "inference_routes": {}, "attempts": [],
+                "inference_routes": {},
+                "attempts": [],
             }
             with (
-                patch("scripts.benchmark.ablation.read_study", return_value=({"pilot": True, "jobs": jobs}, {})),
-                patch("scripts.benchmark.grade.audit", side_effect=[good, ValueError("bad receipt")]),
+                patch(
+                    "scripts.benchmark.ablation.read_study",
+                    return_value=({"pilot": True, "jobs": jobs}, {}),
+                ),
+                patch(
+                    "scripts.benchmark.grade.audit", side_effect=[good, ValueError("bad receipt")]
+                ),
             ):
                 report = collect(study_path)
             self.assertEqual(report["scheduled"], 3)

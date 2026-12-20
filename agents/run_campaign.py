@@ -74,7 +74,11 @@ def _experience_record(outcome, receipt_path, report, root, *, include_rtl, fail
     if receipt.get("status") != "REFLECTION_ACCEPTED":
         raise ValueError("Experience requires accepted reflection")
     return _experience_observation(
-        outcome, receipt, report, root, include_rtl=include_rtl,
+        outcome,
+        receipt,
+        report,
+        root,
+        include_rtl=include_rtl,
         failure_log_chars=failure_log_chars,
     )
 
@@ -336,7 +340,9 @@ async def _locked_trial(
 ) -> ExperimentResult:
     research = settings.model.get("research_ablation")
     if research and (root / "experiment.json").exists():
-        raise ValueError("Ablation trial already started; preserve the incomplete or complete evidence")
+        raise ValueError(
+            "Ablation trial already started; preserve the incomplete or complete evidence"
+        )
     contract = settings.behavioral_contract
     if contract is not None:
         if contract != reference_contract(settings.design):
@@ -539,7 +545,9 @@ async def _locked_trial(
         from agents.ablation_control import run_control, write_new
 
         if adopt_run_id is not None or historical_experience or coordinator.events:
-            raise ValueError("Ablation requires a fresh isolated trial with no historical experience")
+            raise ValueError(
+                "Ablation requires a fresh isolated trial with no historical experience"
+            )
 
         def observe(outcome, include_history, *, already_reflected):
             candidate = outcome.proposal.candidate_id
@@ -574,6 +582,7 @@ async def _locked_trial(
             async with await Manager.from_exchange_factory(
                 factory=LocalExchangeFactory(), executors=executor
             ) as manager:
+
                 async def launch_designer(seed):
                     return await manager.launch(DesignerAgent(**{**designer_kwargs, "seed": seed}))
 
@@ -614,11 +623,14 @@ async def _locked_trial(
                     raise ValueError("Recovered Designer optimization context differs from ledger")
             elif event["event"] == "COMPLETED":
                 recorded = any(
-                    item["event"] == "REFLECTED" and item.get("candidate_id") == event["candidate_id"]
+                    item["event"] == "REFLECTED"
+                    and item.get("candidate_id") == event["candidate_id"]
                     for item in events
                 )
                 if not recorded and any(item["event"] == "STARTED" for item in events[index + 1 :]):
-                    raise ValueError("Historical Designer attempt lacks required preceding reflection")
+                    raise ValueError(
+                        "Historical Designer attempt lacks required preceding reflection"
+                    )
                 outcome = coordinator.read_outcome(event)
                 if outcome.learning:
                     feedback = outcome.learning.feedback_for_designer
@@ -702,8 +714,11 @@ async def _locked_trial(
         "# Campaign PPA report",
         "",
         f"Campaign status: {'COMPLETE' if complete else 'INCOMPLETE'}",
-        (f"Research ablation arm {research['arm']}; accepted LLM reflections: {reflected}"
-         if research else f"Accepted LLM reflections: {reflected}/{settings.attempt_budget}"),
+        (
+            f"Research ablation arm {research['arm']}; accepted LLM reflections: {reflected}"
+            if research
+            else f"Accepted LLM reflections: {reflected}/{settings.attempt_budget}"
+        ),
         f"Physically measured candidates: {len(physical_results)}",
         f"Measured optimization verdict: {measured_summary['verdict']}",
         f"Measured strict improvements: {measured_summary['improved_ids']}",
@@ -1155,9 +1170,11 @@ async def main() -> int:
                         "campaign_status": result.campaign_status,
                         "measured_improvement_candidate_ids": result.measured_improvement_candidate_ids,
                         "exploration_candidate_ids": result.exploration_candidate_ids,
-                        "result": str(output / campaign_id / (
-                            "ablation_result.json" if research else "result.json"
-                        )),
+                        "result": str(
+                            output
+                            / campaign_id
+                            / ("ablation_result.json" if research else "result.json")
+                        ),
                     }
                 )
             )

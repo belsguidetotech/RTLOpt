@@ -431,17 +431,28 @@ def audit(path: Path, repo: Path, supplement=None, *, ablation_study=None):
         "attempts_started": result.attempts_started,
         "measured_candidates": len(measured_entries),
         "attempts": attempts,
-        **({
-            "ablation": research,
-            "resource_totals": {name: inference_totals(calls) for name, calls in profiling.items()},
-            "inference_routes": {
-                name: [dict(route=dict(zip(("model_returned", "provider_actual"), pair)), count=count)
-                       for pair, count in Counter(
-                           (e.get("model_returned"), e.get("provider_actual")) for e in calls
-                       ).items()]
-                for name, calls in profiling.items()
-            },
-        } if profiling is not None else {}),
+        **(
+            {
+                "ablation": research,
+                "resource_totals": {
+                    name: inference_totals(calls) for name, calls in profiling.items()
+                },
+                "inference_routes": {
+                    name: [
+                        dict(
+                            route=dict(zip(("model_returned", "provider_actual"), pair)),
+                            count=count,
+                        )
+                        for pair, count in Counter(
+                            (e.get("model_returned"), e.get("provider_actual")) for e in calls
+                        ).items()
+                    ]
+                    for name, calls in profiling.items()
+                },
+            }
+            if profiling is not None
+            else {}
+        ),
         "uncompleted_attempt_events": [
             {k: e.get(k) for k in ("event", "attempt_id", "reason", "error_code", "stage")}
             for e in events

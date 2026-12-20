@@ -41,13 +41,18 @@ def audit_chain(root, result, exp, events, inventory, study_path):
 
     def context():
         return experience_bundle(
-            history, measured, PHYSICAL_DIRECTIONS,
-            parent_policy=exp.optimization_parent, max_chars=exp.experience_chars,
+            history,
+            measured,
+            PHYSICAL_DIRECTIONS,
+            parent_policy=exp.optimization_parent,
+            max_chars=exp.experience_chars,
             behavioral_contract=exp.behavioral_contract,
         )
 
     initial = context()
-    complete = check_trace(trace, events, arm=arm, seed=seed, initial_context_sha256=digest(initial))
+    complete = check_trace(
+        trace, events, arm=arm, seed=seed, initial_context_sha256=digest(initial)
+    )
     if (
         result.campaign_status != ("COMPLETE" if complete else "INCOMPLETE")
         or len(trace["rows"]) != result.attempts_started
@@ -106,7 +111,8 @@ def audit_chain(root, result, exp, events, inventory, study_path):
             or metadata["seed"] != row["sampling_seed"]
             or metadata["git_commit"] != exp.runtime_revision
             or metadata["model"] != exp.model["model"]
-            or metadata["inference_calls_sha256"] != event["artifacts"]["inference_calls.json"]["sha256"]
+            or metadata["inference_calls_sha256"]
+            != event["artifacts"]["inference_calls.json"]["sha256"]
             or inference["candidate_id"] != cid
             or inference["candidate_sha256"] != proposal.candidate_sha256
             or not inference["events"]
@@ -122,7 +128,9 @@ def audit_chain(root, result, exp, events, inventory, study_path):
         failure = None
         worker_sha = None
         if eligible:
-            session = evidence(attempt / "physical_automation" / (exp.campaign_id + "-physical") / "session.json")
+            session = evidence(
+                attempt / "physical_automation" / (exp.campaign_id + "-physical") / "session.json"
+            )
             if physical["status"] == "MEASURED":
                 report_path = Path(physical["result_path"])
                 if not report_path.is_relative_to(attempt):
@@ -130,24 +138,32 @@ def audit_chain(root, result, exp, events, inventory, study_path):
                 worker_sha = physical["result_sha256"]
                 report = evidence(report_path, worker_sha)
                 contract = exp.physical["contract"]
-                validate_worker(report, {
-                    "candidate_rtl_sha256": proposal.candidate_sha256,
-                    "golden_rtl_sha256": optimization_target(exp.design).sha256,
-                    "design_manifest_sha256": exp.design.manifest.sha256,
-                    "design_id": exp.design.design_id,
-                    "pins_sha256": contract["pins_sha256"],
-                    "testbench_top": exp.testbench_top,
-                    "success_marker": exp.success_marker,
-                    "physical_profile": contract["physical_profile"],
-                })
-                if session["stage"] != "RESULTS_COLLECTED" or session["result_sha256"] != worker_sha:
+                validate_worker(
+                    report,
+                    {
+                        "candidate_rtl_sha256": proposal.candidate_sha256,
+                        "golden_rtl_sha256": optimization_target(exp.design).sha256,
+                        "design_manifest_sha256": exp.design.manifest.sha256,
+                        "design_id": exp.design.design_id,
+                        "pins_sha256": contract["pins_sha256"],
+                        "testbench_top": exp.testbench_top,
+                        "success_marker": exp.success_marker,
+                        "physical_profile": contract["physical_profile"],
+                    },
+                )
+                if (
+                    session["stage"] != "RESULTS_COLLECTED"
+                    or session["result_sha256"] != worker_sha
+                ):
                     raise ValueError("Worker result not bound to physical session")
                 selection = classify_worker_result(report)
                 deterministic = (
                     "WORKER-VALIDATED ROUTED PPA (not independent replay): "
-                    + selection["status"] + "; "
+                    + selection["status"]
+                    + "; "
                     + "; ".join(f"{k}: {v}" for k, v in selection["metric_verdicts"].items())
-                    + ". " + observed.learning.feedback_for_designer
+                    + ". "
+                    + observed.learning.feedback_for_designer
                 )[:2048]
             elif physical["status"] == "UNAVAILABLE":
                 terminal = session["terminal_run"]
@@ -167,12 +183,14 @@ def audit_chain(root, result, exp, events, inventory, study_path):
         else:
             if physical != {"status": "NOT_ADMITTED"} or any(
                 p.is_relative_to(attempt / "physical_automation")
-                for paths in inventory.values() for p in paths
+                for paths in inventory.values()
+                for p in paths
             ):
                 raise ValueError("Physical evidence on unqualified candidate")
             deterministic = (
-                observed.learning.feedback_for_designer if observed.learning else
-                unscored_attempt_feedback(proposal, observed.disposition, observed.reason)
+                observed.learning.feedback_for_designer
+                if observed.learning
+                else unscored_attempt_feedback(proposal, observed.disposition, observed.reason)
             )
         if row["deterministic_feedback"] != deterministic:
             raise ValueError("Deterministic feedback does not reproduce from evidence")
@@ -200,8 +218,10 @@ def audit_chain(root, result, exp, events, inventory, study_path):
                 or receipt.get("physical_failure") != failure
                 or (
                     observed.evaluation is not None
-                    and (receipt.get("evaluation_sha256") != binding["evaluation_sha256"]
-                         or receipt.get("candidate_sha256") != proposal.candidate_sha256)
+                    and (
+                        receipt.get("evaluation_sha256") != binding["evaluation_sha256"]
+                        or receipt.get("candidate_sha256") != proposal.candidate_sha256
+                    )
                 )
                 or (
                     observed.evaluation is None
@@ -209,7 +229,8 @@ def audit_chain(root, result, exp, events, inventory, study_path):
                 )
                 or not isinstance(receipt["inference"], dict)
                 or receipt["inference"].get("seed_parameter_sent") is not True
-                or ReflectiveLearner._feedback_text(deterministic, receipt["strategy"]) != row["feedback_out"]
+                or ReflectiveLearner._feedback_text(deterministic, receipt["strategy"])
+                != row["feedback_out"]
             ):
                 raise ValueError("Invalid or unbound reflective strategy receipt")
             observation = receipt
@@ -219,8 +240,16 @@ def audit_chain(root, result, exp, events, inventory, study_path):
         if report is not None:
             measured.append({"candidate_id": cid, "report": report})
         if arm != "A":
-            history.append(_experience_observation(
-                observed, observation, report, root, include_rtl=True,
-                failure_log_chars=exp.model["reflective_learner"].get("failure_log_chars", 4096),
-            ))
+            history.append(
+                _experience_observation(
+                    observed,
+                    observation,
+                    report,
+                    root,
+                    include_rtl=True,
+                    failure_log_chars=exp.model["reflective_learner"].get(
+                        "failure_log_chars", 4096
+                    ),
+                )
+            )
     return refs, profiling

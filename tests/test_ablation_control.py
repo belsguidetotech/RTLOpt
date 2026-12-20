@@ -28,21 +28,27 @@ class FakeCoordinator:
         self.attempts_started += 1
         i = self.attempts_started
         cid = f"{i:012x}"
-        self.events.append({
-            "event": "STARTED", "iteration": i, "attempt_id": cid,
-            "feedback_mode": self._research_feedback_mode,
-            "learner_feedback_sha256": digest(feedback),
-            "optimization_context_sha256": digest(optimization_context),
-        })
+        self.events.append(
+            {
+                "event": "STARTED",
+                "iteration": i,
+                "attempt_id": cid,
+                "feedback_mode": self._research_feedback_mode,
+                "learner_feedback_sha256": digest(feedback),
+                "optimization_context_sha256": digest(optimization_context),
+            }
+        )
         if self.failure_at == i:
             self.events.append({"event": "INFERENCE_FAILED", "attempt_id": cid})
             return SimpleNamespace(proposal=None, disposition="INFERENCE_FAILED")
         disposition = "REPEATED" if i == 3 else "EVALUATED"
         self.events.append({"event": "COMPLETED", "candidate_id": cid, "disposition": disposition})
         return SimpleNamespace(
-            proposal=SimpleNamespace(candidate_id=cid), disposition=disposition,
+            proposal=SimpleNamespace(candidate_id=cid),
+            disposition=disposition,
             learning=SimpleNamespace(feedback_for_designer=f"local-{i}") if i < 3 else None,
-            reason=None, eligible=i == 2,
+            reason=None,
+            eligible=i == 2,
         )
 
 
@@ -66,9 +72,9 @@ async def trace_for(arm, failure_at=None):
         reflected.append(cid)
         history.append(cid + ":strategy")
         output = feedback + "+LLM"
-        coord.events.append({
-            "event": "REFLECTED", "candidate_id": cid, "feedback_sha256": digest(output)
-        })
+        coord.events.append(
+            {"event": "REFLECTED", "candidate_id": cid, "feedback_sha256": digest(output)}
+        )
         return output
 
     def observe(outcome, include_history, *, already_reflected):
@@ -77,15 +83,26 @@ async def trace_for(arm, failure_at=None):
         return {"status": "MEASURED" if outcome.eligible else "NOT_ADMITTED"}
 
     trace = await run_control(
-        arm=arm, seed=11, coordinator=coord, launch_designer=launch,
-        evaluator=object(), learner=object(), build_context=lambda: json.dumps(history),
-        verified=lambda out: out.eligible, physical=physical, reflect=reflect,
-        observe=observe, unscored=lambda *args: "duplicate-feedback",
+        arm=arm,
+        seed=11,
+        coordinator=coord,
+        launch_designer=launch,
+        evaluator=object(),
+        learner=object(),
+        build_context=lambda: json.dumps(history),
+        verified=lambda out: out.eligible,
+        physical=physical,
+        reflect=reflect,
+        observe=observe,
+        unscored=lambda *args: "duplicate-feedback",
     )
-    coord.events.append({
-        "event": "DECISION",
-        "reason": "INFERENCE_FAILED" if failure_at else "BUDGET_EXHAUSTED", "candidates": [],
-    })
+    coord.events.append(
+        {
+            "event": "DECISION",
+            "reason": "INFERENCE_FAILED" if failure_at else "BUDGET_EXHAUSTED",
+            "candidates": [],
+        }
+    )
     return trace, coord.events, seeds, scored, reflected
 
 
@@ -124,7 +141,11 @@ class ControlTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(seeds, [33, 34, 35])
                 self.assertEqual(scored, ["000000000002"])
                 self.assertEqual(len(reflected), 3 if arm == "C" else 0)
-                self.assertTrue(check_trace(trace, events, arm=arm, seed=11, initial_context_sha256=digest("[]")))
+                self.assertTrue(
+                    check_trace(
+                        trace, events, arm=arm, seed=11, initial_context_sha256=digest("[]")
+                    )
+                )
 
     async def test_blind_arm_cannot_see_feedback_or_history(self):
         trace, _, *_ = await trace_for("A")
@@ -150,13 +171,17 @@ class ControlTests(unittest.IsolatedAsyncioTestCase):
             trace, events, seeds, *_ = await trace_for(arm, failure_at=2)
             self.assertEqual(seeds, [33, 34])
             self.assertEqual(len(trace["rows"]), 2)
-            self.assertFalse(check_trace(trace, events, arm=arm, seed=11, initial_context_sha256=digest("[]")))
+            self.assertFalse(
+                check_trace(trace, events, arm=arm, seed=11, initial_context_sha256=digest("[]"))
+            )
 
     async def test_trace_rejects_leakage(self):
         trace, events, *_ = await trace_for("A")
         for field, value in (
-            ("feedback_out", "leak"), ("sampling_seed", 999),
-            ("context_in_sha256", digest("history")), ("llm_reflected", True),
+            ("feedback_out", "leak"),
+            ("sampling_seed", 999),
+            ("context_in_sha256", digest("history")),
+            ("llm_reflected", True),
         ):
             broken = copy.deepcopy(trace)
             broken["rows"][0][field] = value

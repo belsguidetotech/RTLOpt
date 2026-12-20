@@ -108,7 +108,11 @@ def read_study(path):
         raise ValueError("Study no longer matches its frozen plan or runtime")
     for design, ref in study["references"].items():
         expected = path.parent / "references" / design / "baseline_report.json"
-        if ref["path"] != str(expected) or expected.resolve(strict=True) != expected or sha(expected) != ref["sha256"]:
+        if (
+            ref["path"] != str(expected)
+            or expected.resolve(strict=True) != expected
+            or sha(expected) != ref["sha256"]
+        ):
             raise ValueError("Frozen shared baseline changed")
     return study, rows
 
@@ -128,7 +132,8 @@ def admit_args(args):
     path = args.research_study.resolve(strict=True)
     study, rows = read_study(path)
     candidates = [
-        job for job in study["jobs"]
+        job
+        for job in study["jobs"]
         if args.research_ablation_arm == job["arm"]
         and args.seeds == [job["seed"]]
         and args.campaign_id == job_name(job)
@@ -198,7 +203,8 @@ def validate_settings(settings, path):
         or settings.source_files != study["source_files"]
         or settings.toolchain != study["toolchain"]
         or settings.policy != fixed_policy
-        or settings.design.baseline_report.model_dump(mode="json") != study["references"][job["design_id"]]
+        or settings.design.baseline_report.model_dump(mode="json")
+        != study["references"][job["design_id"]]
         or settings.design.manifest.path != str(ROOT / row["manifest"])
         or settings.testbench_top != row["testbench_top"]
         or settings.success_marker != row["success_marker"]
@@ -220,25 +226,46 @@ def validate_settings(settings, path):
 
 def command(study_path, study, job, row):
     return [
-        sys.executable, "-m", "agents.run_campaign", "run",
-        "--manifest", row["manifest"],
-        "--output-dir", str(study_path.parent / job_name(job)),
-        "--testbench-top", row["testbench_top"],
-        "--success-marker", row["success_marker"],
-        "--toolchain-config", PINS,
-        "--baseline-report", study["references"][job["design_id"]]["path"],
-        "--campaign-id", job_name(job),
-        "--seeds", str(job["seed"]),
-        "--max-iterations", "3",
-        "--stop-policy", "fixed_budget",
-        "--feedback-mode", "auto",
-        "--execute", "--allow-remote-model",
-        "--physical-pins", row["pins"],
-        "--physical-github-repo", REPO,
-        "--physical-branch", branch_name(study, job),
-        "--physical-create-branch", "--physical-allow-git-push",
-        "--research-study", str(study_path),
-        "--research-ablation-arm", job["arm"],
+        sys.executable,
+        "-m",
+        "agents.run_campaign",
+        "run",
+        "--manifest",
+        row["manifest"],
+        "--output-dir",
+        str(study_path.parent / job_name(job)),
+        "--testbench-top",
+        row["testbench_top"],
+        "--success-marker",
+        row["success_marker"],
+        "--toolchain-config",
+        PINS,
+        "--baseline-report",
+        study["references"][job["design_id"]]["path"],
+        "--campaign-id",
+        job_name(job),
+        "--seeds",
+        str(job["seed"]),
+        "--max-iterations",
+        "3",
+        "--stop-policy",
+        "fixed_budget",
+        "--feedback-mode",
+        "auto",
+        "--execute",
+        "--allow-remote-model",
+        "--physical-pins",
+        row["pins"],
+        "--physical-github-repo",
+        REPO,
+        "--physical-branch",
+        branch_name(study, job),
+        "--physical-create-branch",
+        "--physical-allow-git-push",
+        "--research-study",
+        str(study_path),
+        "--research-ablation-arm",
+        job["arm"],
     ]
 
 
@@ -272,25 +299,48 @@ def create_study(name, pilot, pilot_path):
     for design in dict.fromkeys(j["design_id"] for j in jobs):
         row = rows[design]
         if not validate_pilot(
-            ROOT / row["manifest"], root=ROOT, testbench_top=row["testbench_top"],
-            success_marker=row["success_marker"], pins=ROOT / row["pins"],
+            ROOT / row["manifest"],
+            root=ROOT,
+            testbench_top=row["testbench_top"],
+            success_marker=row["success_marker"],
+            pins=ROOT / row["pins"],
         ):
             raise ValueError("Original source contract missing")
         destination = root / "references" / design
         subprocess.run(
-            [sys.executable, "-m", "agents.run_campaign", "prepare",
-             "--manifest", row["manifest"], "--output-dir", str(destination),
-             "--testbench-top", row["testbench_top"], "--success-marker", row["success_marker"],
-             "--toolchain-config", PINS],
-            cwd=ROOT, check=True,
+            [
+                sys.executable,
+                "-m",
+                "agents.run_campaign",
+                "prepare",
+                "--manifest",
+                row["manifest"],
+                "--output-dir",
+                str(destination),
+                "--testbench-top",
+                row["testbench_top"],
+                "--success-marker",
+                row["success_marker"],
+                "--toolchain-config",
+                PINS,
+            ],
+            cwd=ROOT,
+            check=True,
         )
         report = destination / "baseline_report.json"
         refs[design] = {"path": str(report), "sha256": sha(report)}
     study = {
-        "schema_version": SCHEMA, "name": name, "pilot": pilot,
-        "runtime_revision": revision, "source_files": source_files,
-        "source_lock_sha256": sha(ROOT / SOURCE_LOCK), "plan_sha256": sha(ROOT / PLAN),
-        "model": model, "toolchain": toolchain, "jobs": jobs, "references": refs,
+        "schema_version": SCHEMA,
+        "name": name,
+        "pilot": pilot,
+        "runtime_revision": revision,
+        "source_files": source_files,
+        "source_lock_sha256": sha(ROOT / SOURCE_LOCK),
+        "plan_sha256": sha(ROOT / PLAN),
+        "model": model,
+        "toolchain": toolchain,
+        "jobs": jobs,
+        "references": refs,
         "qualification_study_sha256": sha(pilot_path) if pilot_path else None,
     }
     study_path = root / "study.json"
@@ -325,15 +375,20 @@ def collect(path):
         result = trial_path(path.parent, job) / "ablation_result.json"
         receipt_path = path.parent / "dispatch" / f"{result.parent.name}.json"
         item = {
-            **job, "status": "NOT_RUN", "verdict": "NOT_MEASURED",
-            "attempts_started": 0, "formal_proved": 0, "physical_measured": 0,
+            **job,
+            "status": "NOT_RUN",
+            "verdict": "NOT_MEASURED",
+            "attempts_started": 0,
+            "formal_proved": 0,
+            "physical_measured": 0,
         }
         if result.is_file():
             try:
                 grade = audit(result, ROOT, ablation_study=path)
                 grades.append(grade)
                 item.update(
-                    status=grade["campaign_status"], verdict=grade["status"],
+                    status=grade["campaign_status"],
+                    verdict=grade["status"],
                     attempts_started=grade["attempts_started"],
                     formal_proved=grade["task_counts"]["T06"].get("PROVED", 0),
                     physical_measured=grade["measured_candidates"],
@@ -352,7 +407,8 @@ def collect(path):
                     ),
                     runtime_seconds=(
                         grade["attempts"][0]["tasks"]["T13"].get("runtime_seconds")
-                        if grade["attempts"] else None
+                        if grade["attempts"]
+                        else None
                     ),
                 )
             except (OSError, ValueError, KeyError, RuntimeError) as exc:
@@ -364,28 +420,32 @@ def collect(path):
     for arm in ARMS:
         selected = [r for r in rows if r["arm"] == arm]
         counts = Counter(r["status"] for r in selected)
-        improved = sum(r["status"] == "COMPLETE" and r["verdict"] == "IMPROVEMENT" for r in selected)
+        improved = sum(
+            r["status"] == "COMPLETE" and r["verdict"] == "IMPROVEMENT" for r in selected
+        )
         observed = [r for r in selected if "resource_totals" in r]
         resources = {}
         for agent in ("designer", "learner"):
             totals = [r["resource_totals"][agent] for r in observed]
             resources[agent] = {"audited_jobs": len(totals)}
             for metric in (
-                "recorded_inference_calls", "recorded_total_tokens",
-                "recorded_cost_usd", "recorded_latency_seconds",
+                "recorded_inference_calls",
+                "recorded_total_tokens",
+                "recorded_cost_usd",
+                "recorded_latency_seconds",
             ):
                 # A/B's zero recorded Learner calls are real; missing cost/tokens
                 # are not zero unless the audited call count is explicitly zero.
-                values = [
-                    0 if t["recorded_inference_calls"] == 0 else t[metric]
-                    for t in totals
-                ]
+                values = [0 if t["recorded_inference_calls"] == 0 else t[metric] for t in totals]
                 resources[agent][metric] = (
                     sum(values) if values and all(v is not None for v in values) else None
                 )
         groups[arm] = {
-            "scheduled": len(selected), "statuses": dict(counts),
-            "complete_verdicts": dict(Counter(r["verdict"] for r in selected if r["status"] == "COMPLETE")),
+            "scheduled": len(selected),
+            "statuses": dict(counts),
+            "complete_verdicts": dict(
+                Counter(r["verdict"] for r in selected if r["status"] == "COMPLETE")
+            ),
             "completed_improved": improved,
             "improvement_rate_all": improved / len(selected),
             "formal_proved": sum(r["formal_proved"] for r in selected),
@@ -394,8 +454,12 @@ def collect(path):
                 r["verdict"] == "IMPROVEMENT" for r in selected
             ),
             "resources_from_audited_jobs": resources,
-            "functional_recovery_transitions": sum(r.get("functional_recovery_transitions", 0) for r in observed),
-            "formal_recovery_transitions": sum(r.get("formal_recovery_transitions", 0) for r in observed),
+            "functional_recovery_transitions": sum(
+                r.get("functional_recovery_transitions", 0) for r in observed
+            ),
+            "formal_recovery_transitions": sum(
+                r.get("formal_recovery_transitions", 0) for r in observed
+            ),
         }
     by_pair = {}
     for row in rows:
@@ -403,26 +467,38 @@ def collect(path):
         by_pair.setdefault(key, {})[row["arm"]] = row
     paired = []
     for key, arms in by_pair.items():
-        paired.append({
-            "pair": key, "all_complete": all(arms[a]["status"] == "COMPLETE" for a in ARMS),
-            "verdicts": {a: arms[a]["verdict"] for a in ARMS},
-            "formal_proved": {a: arms[a]["formal_proved"] for a in ARMS},
-            "physical_measured": {a: arms[a]["physical_measured"] for a in ARMS},
-            "complete_improvement_delta_B_minus_A": (
-                int(arms["B"]["verdict"] == "IMPROVEMENT") - int(arms["A"]["verdict"] == "IMPROVEMENT")
-                if all(arms[a]["status"] == "COMPLETE" for a in ("A", "B")) else None
-            ),
-            "complete_improvement_delta_C_minus_B": (
-                int(arms["C"]["verdict"] == "IMPROVEMENT") - int(arms["B"]["verdict"] == "IMPROVEMENT")
-                if all(arms[a]["status"] == "COMPLETE" for a in ("B", "C")) else None
-            ),
-        })
+        paired.append(
+            {
+                "pair": key,
+                "all_complete": all(arms[a]["status"] == "COMPLETE" for a in ARMS),
+                "verdicts": {a: arms[a]["verdict"] for a in ARMS},
+                "formal_proved": {a: arms[a]["formal_proved"] for a in ARMS},
+                "physical_measured": {a: arms[a]["physical_measured"] for a in ARMS},
+                "complete_improvement_delta_B_minus_A": (
+                    int(arms["B"]["verdict"] == "IMPROVEMENT")
+                    - int(arms["A"]["verdict"] == "IMPROVEMENT")
+                    if all(arms[a]["status"] == "COMPLETE" for a in ("A", "B"))
+                    else None
+                ),
+                "complete_improvement_delta_C_minus_B": (
+                    int(arms["C"]["verdict"] == "IMPROVEMENT")
+                    - int(arms["B"]["verdict"] == "IMPROVEMENT")
+                    if all(arms[a]["status"] == "COMPLETE" for a in ("B", "C"))
+                    else None
+                ),
+            }
+        )
     return {
         "schema_version": "rtlrecipe.ablation.study-report.v1",
-        "study_sha256": sha(path), "pilot": study["pilot"],
-        "qualifies": study["pilot"] and all(r["status"] == "COMPLETE" for r in rows)
+        "study_sha256": sha(path),
+        "pilot": study["pilot"],
+        "qualifies": study["pilot"]
+        and all(r["status"] == "COMPLETE" for r in rows)
         and all(groups[a]["physical_measured"] > 0 for a in ARMS),
-        "scheduled": len(rows), "groups": groups, "pairs": paired, "jobs": rows,
+        "scheduled": len(rows),
+        "groups": groups,
+        "pairs": paired,
+        "jobs": rows,
         "grades": grades,
         "limitations": [
             "Worker-validated PPA only, not independent replay.",
