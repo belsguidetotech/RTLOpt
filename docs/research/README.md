@@ -8,7 +8,11 @@ This is the versioned research notebook for RTLRecipe / RTLOpt, separate from th
 |---|---|---|---|
 | [Version 1](v1.md) | 2026-12-19 | 20 findings (R01–R20), baseline qualification, five native pilot campaigns, F01–F15 evidence, F09 CDC qualification, two formal case studies, proposed F16, research questions and roadmap | Initial frozen snapshot |
 
-Latest: **[Version 1](v1.md)**. Its source records report 42 of 49 screened designs passed compilation, original simulation and generic synthesis; six of 15 optimization attempt slots reached physical comparison; no strict improvement was selected in the five pilots. The supplemental serial-to-parallel proof covered all nine external output bits. F16 integration and further routed results remain pending. See the snapshot for denominators, provenance and limits.
+| [Version 2](v2.md) | 2026-12-20 | R21–R26, 19 campaigns and 17 worker receipts, three formal and four physical holds, benchmark task specification | Evidence update; no independent replay |
+
+Latest: **[Version 2](v2.md)**. Nine of 19 campaigns were not measured; two measured improvements remain worker-level only. Version 1 remains immutable.
+
+Version 1: Its source records report 42 of 49 screened designs passed compilation, original simulation and generic synthesis; six of 15 optimization attempt slots reached physical comparison; no strict improvement was selected in the five pilots. The supplemental serial-to-parallel proof covered all nine external output bits. F16 integration and further routed results remain pending. See the snapshot for denominators, provenance and limits.
 
 ## Research iteration procedure
 
@@ -60,3 +64,4 @@ For quantitative tables, distinguish candidate-level counts from design-level co
 - Code and verification policy changes are separately reviewed. A successful hosted worker is not independent replay or candidate promotion. A supplemental proof must be admitted by the normal evaluator before physical dispatch.
 - Use [F09 qualification](../F09_QUALIFICATION.md), [F11–F15 closeout](../F11_F15_CLOSEOUT.md), [optimization framework](../OPTIMIZATION_V2.md), [native pilot instructions](../RTLLM_NATIVE_PILOT.md), and [historical evidence index](../HISTORICAL_MANIFEST.json) for implementation and earlier experiment context.
 - Before paper submission, verify raw evidence against the exact archived campaign and compute a separate, reproducible results table. This log is a working research record, not a peer-reviewed result or a replacement for the benchmark.
+
