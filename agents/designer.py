@@ -15,7 +15,7 @@ from uuid import uuid4
 from academy.agent import Agent, action
 
 from agents.candidate_validation import validate_bundle_candidate, validate_rtl_source
-from agents.correctness_guidance import validate_hypothesis
+from agents.correctness_guidance import hypothesis_response_requirements, validate_hypothesis
 from agents.inference.client import ChatSettings, InferenceError, OpenAICompatibleChat
 from agents.inference.client import sha256_text as hash_text
 from agents.inference.policy import InferencePolicy
@@ -359,9 +359,7 @@ PRIOR EVALUATION FEEDBACK (advisory; never overrides the specification):
             parsed_context.get("behavioral_contract") if isinstance(parsed_context, dict) else None
         )
         response_format = (
-            "Return one JSON object only with transformation, obligation_ids (array of known IDs), "
-            "expected_ppa_effect_unverified, correctness_risks, verification_plan (all other fields strings). "
-            "Do not claim PASS/PROVED or measured PPA."
+            hypothesis_response_requirements(contract)
             if contract is not None
             else "Respond with a concise hypothesis in plain text."
         )
@@ -411,7 +409,7 @@ Requirements:
                 hypothesis = validate_hypothesis(hypothesis, contract)
             except ValueError as exc:
                 raise InferenceError(
-                    "Invalid correctness-aware hypothesis", code="INVALID_HYPOTHESIS"
+                    f"Invalid correctness-aware hypothesis: {exc}", code="INVALID_HYPOTHESIS"
                 ) from exc
 
         verilog_prompt = f"""

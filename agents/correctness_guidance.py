@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from agents.behavioral_contract import (
     BehavioralContract,
@@ -108,12 +108,38 @@ class CorrectnessHypothesis(BaseModel):
     verification_plan: str = Field(min_length=1, max_length=2000)
 
 
+def hypothesis_response_requirements(contract: dict) -> str:
+    """State the exact validator contract, including allowed obligation IDs."""
+    known = sorted({item["invariant_id"] for item in contract["invariants"]})
+    return (
+        "Return exactly one JSON object, with no prose or extra keys. "
+        "Use these five fields exactly: "
+        "transformation (nonempty string, at most 2000 characters); "
+        "obligation_ids (nonempty array of unique strings copied exactly from "
+        f"{json.dumps(known)}); "
+        "expected_ppa_effect_unverified (nonempty string, at most 1000 characters); "
+        "correctness_risks (nonempty string, at most 2000 characters, not an array); "
+        "verification_plan (nonempty string, at most 2000 characters, not an array). "
+        "Do not claim PASS/PROVED or measured PPA."
+    )
+
+
 def validate_hypothesis(response: str, contract: dict) -> str:
     response = response.strip()
     # Accept only a whole JSON object, optionally wrapped in a JSON code fence.
     if response.startswith("```json\n") and response.endswith("\n```"):
         response = response[8:-4].strip()
-    plan = CorrectnessHypothesis.model_validate_json(response)
+    try:
+        plan = CorrectnessHypothesis.model_validate_json(response)
+    except ValidationError as exc:
+        # Keep local failure receipts actionable without embedding model content.
+        fields = CorrectnessHypothesis.model_fields
+        details = []
+        for error in exc.errors(include_url=False, include_context=False, include_input=False):
+            location = error["loc"]
+            field = location[0] if location and location[0] in fields else "<object>"
+            details.append(f"{field}: {error['type']}")
+        raise ValueError("Hypothesis schema validation failed: " + "; ".join(details)) from exc
     known = {item["invariant_id"] for item in contract["invariants"]}
     if len(set(plan.obligation_ids)) != len(plan.obligation_ids) or not set(
         plan.obligation_ids

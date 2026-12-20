@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from agents.correctness_guidance import (
+    hypothesis_response_requirements,
     next_attempt_guidance,
     reference_contract,
     validate_hypothesis,
@@ -69,6 +70,31 @@ class CorrectnessGuidanceTest(unittest.TestCase):
         for key, value in (("obligation_ids", ["invented"]), ("formal_status", "PROVED")):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 validate_hypothesis(json.dumps({**hypothesis, key: value}), contract)
+
+    def test_hypothesis_requirements_and_safe_validation_diagnostics(self):
+        contract = reference_contract(self.context).model_dump(mode="json")
+        prompt = hypothesis_response_requirements(contract)
+        for invariant in contract["invariants"]:
+            self.assertIn(f'"{invariant["invariant_id"]}"', prompt)
+        self.assertIn("nonempty array of unique strings", prompt)
+        hypothesis = {
+            "transformation": "Share identical logic",
+            "obligation_ids": ["BEHAVIOR"],
+            "expected_ppa_effect_unverified": "Possibly less area",
+            "correctness_risks": "Reset semantics",
+            "verification_plan": "Run frozen simulation and EQY",
+        }
+        invalid = {**hypothesis, "correctness_risks": ["PRIVATE_RESPONSE_CONTENT"]}
+        with self.assertRaisesRegex(ValueError, "correctness_risks: string_type") as failure:
+            validate_hypothesis(json.dumps(invalid), contract)
+        self.assertNotIn("PRIVATE_RESPONSE_CONTENT", str(failure.exception))
+        with self.assertRaisesRegex(ValueError, "<object>: json_invalid"):
+            validate_hypothesis("PRIVATE_RESPONSE_CONTENT", contract)
+        for ids in (["BEHAVIOR", "BEHAVIOR"], ["INVENTED"]):
+            with self.assertRaisesRegex(ValueError, "Unknown or duplicate"):
+                validate_hypothesis(json.dumps({**hypothesis, "obligation_ids": ids}), contract)
+        with self.assertRaisesRegex(ValueError, "obligation_ids: too_short"):
+            validate_hypothesis(json.dumps({**hypothesis, "obligation_ids": []}), contract)
 
     def test_f13_failure_and_inconclusive_are_distinct(self):
         for latest, expected in (

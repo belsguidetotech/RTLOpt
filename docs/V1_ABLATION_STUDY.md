@@ -200,3 +200,17 @@ seed-sending flag fails before baseline preparation. The study binds the
 amendment digest and trace/receipt audits check the actual
 `seed_parameter_sent` flags for both agents. A full study cannot qualify
 against a pilot of the other sampling protocol.
+
+## Seeded provider qualification: hypothesis response validation
+
+A second local qualification on 2026-12-20 used Qwen3-Coder-Next via Parasail
+with provider-directed seeds. The hypothesis call returned normally (583
+completion tokens, 2709 prompt tokens, seed transmitted) but the strict F12
+validator rejected its response. The original failure receipt does not identify
+the violated field. This is not evidence of truncation or a physical failure.
+The shared hypothesis prompt now enumerates the exact fields, types, bounds
+and allowed obligation IDs. Rejections retain sanitized validation details
+without raw response content. No shape rule, verification gate or attempt
+budget was relaxed; there is no automatic hypothesis retry. Preserve both
+failed qualification studies and start a fresh seeded pilot at the new commit.
+The full study must use that same qualified commit and provider configuration.
