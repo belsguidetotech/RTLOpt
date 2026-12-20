@@ -2,7 +2,7 @@
 
 ## Reported results, 2026-12-20
 
-The terminal inventory contains exactly six cohort roots, 33 complete campaigns and 49 registered original designs. These are **reported campaign verdicts**, awaiting a fresh complete local receipt audit. The inventory is frozen in `datasets/rtlrecipe_v1/closeout-cohort-20261220.json`. Its source lock remains unchanged.
+The terminal inventory contains exactly six cohort roots, 33 complete campaigns and 49 registered original designs. The local receipt audit and supplemental grading both completed successfully on the original Mac evidence (user-reported terminal results, 2026-12-20). The inventory is frozen in `datasets/rtlrecipe_v1/closeout-cohort-20261220.json`. Its source lock remains unchanged.
 
 | Campaign verdict | Count |
 |---|---:|
@@ -22,7 +22,53 @@ The earlier user-provided 19-campaign graded subset (57 attempts, 798 task recor
 | 16-bit adder | 24a38a249a27 | [50566173928](https://github.com/belsguidetotech/RTLOpt/actions/runs/50566173928) | unchanged | -0.5511% | +0.0424 ns |
 | 8-bit adder | 93c05282794e | [50566713030](https://github.com/belsguidetotech/RTLOpt/actions/runs/50566713030) | unchanged | -1.4137% | +0.0145 ns |
 
-These are default-activity power estimates and timing slack, not measured silicon energy or Fmax improvements. Small effects warrant an independently pinned rerun/noise assessment before promotion. The earlier receipts say no independent promotion. The full 33-campaign attempt-level analysis remains pending.
+These are default-activity power estimates and timing slack, not measured silicon energy or Fmax improvements. Small effects warrant an independently pinned rerun/noise assessment before promotion. The earlier receipts say no independent promotion. The full 33-campaign receipt audit now passes. The two reported gains still require independent replay.
+
+## Audited historical cohort — supplemental closeout, 2026-12-20
+
+Evidence: user-provided terminal output from `scripts.benchmark.closeout grade` at runtime revision `7b307a7`. The Mac reported 26 regression tests and 4 subtests passing. Both offline and supplemental receipt audits accepted all 33 campaigns with zero rejected receipts. Raw data remain local; the checksums below identify the reported files, not a second independent audit.
+
+- Registered: 49 designs; included: 33; native qualification failed: 7; identity qualification failed: 5; physical contract held: 4.
+- 99 scheduled/recorded attempts: 66 evaluated, 18 repeated, 15 skipped.
+- 1,386/1,386 task records (100% record coverage); no implication of 100% measured coverage.
+- 19 routed campaigns, 32 routed candidates. 2/33 worker-reported improved campaigns (6.06%), 2/19 measured campaigns (10.53%), 2/32 measured candidates (6.25%).
+- Independent promotion: 0.
+- Offline grades SHA-256: `cc6ec4fc842b4262b0010493349a44d8ef6ee86e1edc01059a7690d37142530a`.
+- Supplemental grades SHA-256: `fa764d6a86e6e7c998b55e605abc947f7e98b1547f7563d3810d3e74dc752bd2`.
+- Supplemental policy SHA-256: `4dfc2b996399de91dfb67ab812a8d8c7057374d649739ca2143ca36b0e2b0ebf`.
+
+| Task | Status counts (99 attempts per row) |
+|---|---|
+| T01 | PASS 32; PARTIAL 34; NOT_RUN 33 |
+| T02 | PASS 66; NOT_RUN 33 |
+| T03 | MEASURED 65; PARTIAL 1; NOT_MEASURED 33 |
+| T04 | PASS 48; FAIL 18; NOT_RUN 33 |
+| T05 | NOT_MEASURED 99 |
+| T06 | PROVED 32; ERROR 6; INCONCLUSIVE 10; NOT_RUN 51 |
+| T07 | PASS 48; NOT_RUN 51 |
+| T08 | MEASURED 29; NOT_MEASURED 70 |
+| T09 | PASS 32; NOT_MEASURED 67 |
+| T10 | PARTIAL 32; NOT_MEASURED 67 |
+| T11 | MEASURED 32; NOT_MEASURED 67 |
+| T12 | NOT_MEASURED 99 |
+| T13 | PARTIAL 99 |
+| T14 | IMPROVEMENT 2; TRADEOFF 7; NO_GAIN 19; REGRESSION 4; NOT_MEASURED 67 |
+
+### Research findings and next actions
+
+| Observation | Interpretation | Next action |
+|---|---|---|
+| 33/99 attempts repeated or skipped | Only 66 attempts reached evaluation; novelty/search efficiency is a bottleneck, not a correctness failure by itself. | Compare matched search/feedback arms and track dispositions. |
+| 18/66 evaluated candidates failed original native simulation | Compilation alone is not functional correctness. | Audit failure reasons and evaluate correctness-aware repair with unchanged original testbenches. |
+| 16/48 proof attempts were ERROR or INCONCLUSIVE | Unproved is not inequivalent. 32/48 were proved. | Separate infrastructure errors from proof unknowns; test interface-only matching and sound PDR fallback on retained candidates. Do not admit unproved candidates. |
+| 32/99 candidates reached routed evaluation | Physical results are conditional on admission gates. | Report both all-attempt and admitted-candidate denominators. |
+| 2/32 routed candidates improved; 7 tradeoffs, 19 no-gains, 4 regressions | Functional/formal success alone does not ensure PPA gain. | Replay both small gains independently and evaluate exploration policy using paired experiments. |
+| T03 improved from zero to 65 measured, one partial; T08 from zero to 29 measured | Supplemental measurements improve coverage without changing T14 outcomes. | Inspect partial/unavailable reasons. |
+| T05 and T12 remain unmeasured; T10 and T13 partial | Missing assertion/coverage, activity/energy, full physical-rule or resource evidence prevents complete numeric scoring. Cause of T05 failure must be diagnosed from local logs, not assumed. | Continue tool qualification, keep status/reason explicit, never backfill generated verification data. |
+
+Historical runtime stratification: 28 campaigns on `6eedb92d97c23bf17b59750676a16acfecf45c58` (2 improved, 5 tradeoff, 8 no gain, 1 regression, 12 not measured); 5 campaigns on `cf79d819bf65c42e4856d473751a74d6c2433a55` (0 improved, 1 tradeoff, 2 no gain, 0 regression, 2 not measured). The 18 L1 and 15 L2 campaigns span all five functional domains; no completed L3–L5 campaign in this cohort. These are descriptive historical results, not randomized comparisons.
+
+Freeze these counts and evidence identities before any new experiment. Ablation runs and recovery runs are new cohorts, with independent result directories and explicitly named runtime versions. Do not pool them with the historical 33 or revise the original denominators.
 
 ## Run on the Mac, using an existing separate benchmark checkout
 
@@ -41,7 +87,7 @@ OUT="$DATASET/experiments/v1-closeout-$(date -u +%Y%m%dT%H%M%SZ)"
 "$PY" -m scripts.benchmark.closeout grade --active "$ACTIVE" --output-dir "$OUT"
 ```
 
-This is offline. It validates the original source lock, exact cohort paths, individual campaign statuses, three-attempt budget, all 14 task records per attempt, candidate uniqueness, rejected receipts and raw result hashes. It refuses partial or changed populations. It runs the existing deterministic grader without inference or hosted physical dispatch. Expected: 33 valid campaigns, 99 attempt records, 1,386 task records. Do not assert those last two counts until the audit passes.
+This is offline. It validates the original source lock, exact cohort paths, individual campaign statuses, three-attempt budget, all 14 task records per attempt, candidate uniqueness, rejected receipts and raw result hashes. It refuses partial or changed populations. It runs the existing deterministic grader without inference or hosted physical dispatch. Expected: 33 valid campaigns, 99 attempt records, 1,386 task records. The local audit passed all these counts on 2026-12-20.
 
 ### Supplemental measurements
 
