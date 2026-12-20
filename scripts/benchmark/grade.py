@@ -386,8 +386,7 @@ def audit(path: Path, repo: Path):
             if e["event"] in {"INTERRUPTED", "INFERENCE_FAILED"}
         ],
         "task_counts": {
-            tid: dict(Counter(a["tasks"][tid]["status"] for a in attempts))
-            for tid, _, _ in TASKS
+            tid: dict(Counter(a["tasks"][tid]["status"] for a in attempts)) for tid, _, _ in TASKS
         },
     }
 

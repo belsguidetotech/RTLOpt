@@ -119,9 +119,8 @@ def verify_identity_row(repo, row, output, timeout):
     interfaces = formal.get("interface_validation") or {}
     execution = interfaces.get("execution") or {}
     comparison = {"status": "NOT_RUN", "admission": False}
-    if (
-        execution.get("status") == "PASS"
-        and interfaces.get("golden") == interfaces.get("candidate")
+    if execution.get("status") == "PASS" and interfaces.get("golden") == interfaces.get(
+        "candidate"
     ):
         proof_input = Path(interfaces["script"]["path"]).parent
         gold, gate = proof_input / "gold.json", proof_input / "gate.json"
