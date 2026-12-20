@@ -12,7 +12,11 @@ This is the versioned research notebook for RTLRecipe / RTLOpt, separate from th
 
 | [Version 3](v3.md) | 2026-12-20 | R27–R28, live L2 batch 1 identity results, ALU formal and Booth mapping blocks | Interim identity checkpoint |
 
-Latest: **[Version 3](v3.md)**. Three L2 batch 1 identities qualified; two remain blocked.
+| [Version 4](v4.md) | 2026-12-20 | R29–R33, audited 19 campaigns and 57 attempts, failure taxonomy, all 14 task grades, recorded resource use and F16–F18 plan | Historical evidence audit; no independent replay |
+
+Latest: **[Version 4](v4.md)**. Historical grading accepted 19 campaigns with zero rejected records; 17 candidates received routed comparisons.
+
+Version 3: Three L2 batch 1 identities qualified; two remain blocked.
 
 Version 2: Nine of 19 campaigns were not measured; two measured improvements remain worker-level only. Version 1 remains immutable.
 
