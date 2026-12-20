@@ -1,0 +1,451 @@
+{
+  "schema_version": "rtlrecipe.v1.ablation-plan.v1",
+  "status": "PREREGISTERED_PROPOSAL_RUNNER_NOT_YET_QUALIFIED",
+  "selection_method": "Small stratified convenience sample from admitted designs; lexicographic minimum SHA256(salt + ':' + design_id) in each declared stratum. No outcome-based selection. Cohort is publicly available and previously evaluated, not held-out.",
+  "selection_salt": "rtlrecipe-v1-ablation-20261220",
+  "strata": [
+    {
+      "level": "L1",
+      "domain": "Computation"
+    },
+    {
+      "level": "L1",
+      "domain": "Control"
+    },
+    {
+      "level": "L2",
+      "domain": "Computation"
+    },
+    {
+      "level": "L2",
+      "domain": "Storage"
+    },
+    {
+      "level": "L2",
+      "domain": "Communication"
+    },
+    {
+      "level": "L2",
+      "domain": "Support"
+    }
+  ],
+  "selected_designs": [
+    {
+      "design_id": "rtllm_v21_adder_8bit",
+      "level": "L1",
+      "domain": "Computation",
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_adder_8bit/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_adder_8bit_expansion_orfs.toml"
+    },
+    {
+      "design_id": "rtllm_v21_up_down_counter",
+      "level": "L1",
+      "domain": "Control",
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_up_down_counter/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_up_down_counter_expansion_orfs.toml"
+    },
+    {
+      "design_id": "rtllm_v21_pe",
+      "level": "L2",
+      "domain": "Computation",
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_pe/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_pe_expansion_orfs.toml"
+    },
+    {
+      "design_id": "rtllm_v21_rom",
+      "level": "L2",
+      "domain": "Storage",
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_rom/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_rom_expansion_orfs.toml"
+    },
+    {
+      "design_id": "rtllm_v21_parallel2serial",
+      "level": "L2",
+      "domain": "Communication",
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_parallel2serial/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_parallel2serial_expansion_orfs.toml"
+    },
+    {
+      "design_id": "rtllm_v21_signal_generator",
+      "level": "L2",
+      "domain": "Support",
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_signal_generator/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_signal_generator_expansion_orfs.toml"
+    }
+  ],
+  "arms": {
+    "A": {
+      "name": "blinded repeated Designer",
+      "tool_feedback_visible": false,
+      "experience_visible": false,
+      "llm_reflection": false
+    },
+    "B": {
+      "name": "deterministic tool-feedback search",
+      "tool_feedback_visible": true,
+      "experience_visible": true,
+      "llm_reflection": false
+    },
+    "C": {
+      "name": "full RTLRecipe",
+      "tool_feedback_visible": true,
+      "experience_visible": true,
+      "llm_reflection": true
+    }
+  },
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "attempts_per_campaign": 3,
+  "seed_policy": "Derive distinct per-attempt sampling seeds from paired campaign seed and attempt index, identically in all arms; record actual provider behavior. Do not claim independent pass@k if provider/novelty state violates independence.",
+  "fixed_controls": [
+    "same reviewed runtime revision across arms",
+    "same frozen original source/spec/oracle/scenario/EDA pins",
+    "same model/provider snapshot and Designer prompt/behavioral contract",
+    "same fixed 3-attempt budget",
+    "same compilation/simulation/formal/synthesis/physical gates",
+    "same scoring including duplicates and failures",
+    "same deterministic experience state construction B vs C; only C adds LLM reflection",
+    "no historical outcomes or cross-campaign memories provided to any arm",
+    "same predeclared improvement threshold and independent replay policy",
+    "record calls/tokens/cost/wall time; fixed attempts are not an equal-token or equal-cost comparison"
+  ],
+  "primary_endpoint": "Fraction of scheduled paired trials with worker-gated routed improvement; report independently replayed improvement separately. Incomplete/failed trials remain in intention-to-evaluate denominator, with separate missingness.",
+  "secondary_endpoints": [
+    "formal proof success per attempt and design",
+    "physically measured rate",
+    " paired PPA delta distribution with endpoint/method pinned",
+    "failure-to-pass transitions by stage",
+    "inference calls/tokens/cost and wall time"
+  ],
+  "analysis": "Paired per-design/seed comparisons; cluster by design, report raw counts and limitations for six-design exploratory sample; no causal inference from historical F01-F15 campaign trajectories.",
+  "execution_blocker": "Production full runner and original grader require REFLECTED LLM receipts for all completed attempts. Implement evidence-bound separate control modes, ledger schema/auditor and regression tests before dispatch; do not label deterministic feedback as LLM reflection or weaken gates.",
+  "jobs": [
+    {
+      "design_id": "rtllm_v21_adder_8bit",
+      "seed": 11,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_adder_8bit",
+      "seed": 11,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_adder_8bit",
+      "seed": 11,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_adder_8bit",
+      "seed": 23,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_adder_8bit",
+      "seed": 23,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_adder_8bit",
+      "seed": 23,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_adder_8bit",
+      "seed": 37,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_adder_8bit",
+      "seed": 37,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_adder_8bit",
+      "seed": 37,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_up_down_counter",
+      "seed": 11,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_up_down_counter",
+      "seed": 11,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_up_down_counter",
+      "seed": 11,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_up_down_counter",
+      "seed": 23,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_up_down_counter",
+      "seed": 23,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_up_down_counter",
+      "seed": 23,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_up_down_counter",
+      "seed": 37,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_up_down_counter",
+      "seed": 37,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_up_down_counter",
+      "seed": 37,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_pe",
+      "seed": 11,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_pe",
+      "seed": 11,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_pe",
+      "seed": 11,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_pe",
+      "seed": 23,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_pe",
+      "seed": 23,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_pe",
+      "seed": 23,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_pe",
+      "seed": 37,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_pe",
+      "seed": 37,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_pe",
+      "seed": 37,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_rom",
+      "seed": 11,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_rom",
+      "seed": 11,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_rom",
+      "seed": 11,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_rom",
+      "seed": 23,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_rom",
+      "seed": 23,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_rom",
+      "seed": 23,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_rom",
+      "seed": 37,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_rom",
+      "seed": 37,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_rom",
+      "seed": 37,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_parallel2serial",
+      "seed": 11,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_parallel2serial",
+      "seed": 11,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_parallel2serial",
+      "seed": 11,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_parallel2serial",
+      "seed": 23,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_parallel2serial",
+      "seed": 23,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_parallel2serial",
+      "seed": 23,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_parallel2serial",
+      "seed": 37,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_parallel2serial",
+      "seed": 37,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_parallel2serial",
+      "seed": 37,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_signal_generator",
+      "seed": 11,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_signal_generator",
+      "seed": 11,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_signal_generator",
+      "seed": 11,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_signal_generator",
+      "seed": 23,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_signal_generator",
+      "seed": 23,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_signal_generator",
+      "seed": 23,
+      "arm": "C",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_signal_generator",
+      "seed": 37,
+      "arm": "A",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_signal_generator",
+      "seed": 37,
+      "arm": "B",
+      "attempt_budget": 3
+    },
+    {
+      "design_id": "rtllm_v21_signal_generator",
+      "seed": 37,
+      "arm": "C",
+      "attempt_budget": 3
+    }
+  ]
+}

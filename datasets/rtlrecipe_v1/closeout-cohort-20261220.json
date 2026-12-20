@@ -1,0 +1,889 @@
+{
+  "schema_version": "rtlrecipe.v1.closeout-cohort.v1",
+  "date": "2026-12-20",
+  "evidence": "User-supplied terminal campaign inventory; verify against local receipt audit before publishing.",
+  "source_lock": "datasets/rtlrecipe_v1/source-lock.json",
+  "source_lock_sha256": "724adcbad5cc0bd3846271a4dbc22139a90bea1d443158f63c45b1e1b4c63812",
+  "expected_attempts_per_campaign": 3,
+  "cohort_roots": [
+    "native-pilot-campaign-20261219T224626Z",
+    "native-expansion-campaign-20261220T012858Z",
+    "native-expansion-campaign-20261220T151556ZB1",
+    "native-expansion-campaign-20261220T160903ZB2",
+    "native-expansion-campaign-20261220T161725ZB3",
+    "native-expansion-campaign-20261220T192538ZB4"
+  ],
+  "designs": [
+    {
+      "design_id": "rtllm_v21_adder_32bit",
+      "level": "L1",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_adder_32bit/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_adder_32bit_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_div_16bit",
+      "level": "L1",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_div_16bit/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_div_16bit_expansion_orfs.toml",
+      "closeout_admission": "IDENTITY_FAILED",
+      "reason": "FORMAL_TIMEOUT",
+      "recovery_run_id": 50670069430
+    },
+    {
+      "design_id": "rtllm_v21_adder_16bit",
+      "level": "L1",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_adder_16bit/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_adder_16bit_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "IMPROVEMENT"
+    },
+    {
+      "design_id": "rtllm_v21_adder_8bit",
+      "level": "L1",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_adder_8bit/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_adder_8bit_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "IMPROVEMENT"
+    },
+    {
+      "design_id": "rtllm_v21_barrel_shifter",
+      "level": "L1",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_barrel_shifter/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_barrel_shifter_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_comparator_3bit",
+      "level": "L1",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_comparator_3bit/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_comparator_3bit_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "TRADEOFF"
+    },
+    {
+      "design_id": "rtllm_v21_comparator_4bit",
+      "level": "L1",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_comparator_4bit/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_comparator_4bit_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_fixed_point_adder",
+      "level": "L1",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_fixed_point_adder/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_fixed_point_adder_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_fixed_point_substractor",
+      "level": "L1",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_fixed_point_substractor/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_fixed_point_substractor_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_multi_8bit",
+      "level": "L1",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_multi_8bit/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_multi_8bit_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_sub_64bit",
+      "level": "L1",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_sub_64bit/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_sub_64bit_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "NO_GAIN"
+    },
+    {
+      "design_id": "rtllm_v21_adder_bcd",
+      "level": "L1",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "EXISTING_PILOT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtllm_v21/adder_bcd/design_native_pilot_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_adder_bcd_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-pilot-campaign-20261219T224626Z",
+      "reported_verdict": "NO_GAIN"
+    },
+    {
+      "design_id": "rtllm_v21_right_shifter",
+      "level": "L1",
+      "domain": "Storage",
+      "source": "RTLLM",
+      "registry_admission": "EXISTING_PILOT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtllm_v21/right_shifter/design_native_pilot_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_right_shifter_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-pilot-campaign-20261219T224626Z",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_pulse_detect",
+      "level": "L1",
+      "domain": "Control",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_pulse_detect/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_pulse_detect_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "NO_GAIN"
+    },
+    {
+      "design_id": "rtllm_v21_jc_counter",
+      "level": "L1",
+      "domain": "Control",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_jc_counter/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_jc_counter_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "TRADEOFF"
+    },
+    {
+      "design_id": "rtllm_v21_ring_counter",
+      "level": "L1",
+      "domain": "Control",
+      "source": "RTLLM",
+      "registry_admission": "NATIVE_FAILED",
+      "native_status": "BASELINE_NOT_QUALIFIED",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "FAIL",
+        "synthesis": "PASS"
+      },
+      "manifest": "NOT_APPLICABLE",
+      "pins": "NOT_APPLICABLE",
+      "closeout_admission": "NATIVE_FAILED",
+      "reason": "FROZEN_NATIVE_BASELINE_NOT_QUALIFIED"
+    },
+    {
+      "design_id": "rtllm_v21_up_down_counter",
+      "level": "L1",
+      "domain": "Control",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_up_down_counter/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_up_down_counter_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "NO_GAIN"
+    },
+    {
+      "design_id": "counter_12",
+      "level": "L1",
+      "domain": "Control",
+      "source": "RTLLM",
+      "registry_admission": "EXISTING_PILOT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtllm/counter_12/design_native_pilot_v1.toml",
+      "pins": "configs/toolchains/openroad_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-pilot-campaign-20261219T224626Z",
+      "reported_verdict": "TRADEOFF"
+    },
+    {
+      "design_id": "rtllm_v21_edge_detect",
+      "level": "L1",
+      "domain": "Control",
+      "source": "RTLLM",
+      "registry_admission": "EXISTING_PILOT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtllm_v21/edge_detect/design_native_pilot_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_edge_detect_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-pilot-campaign-20261219T224626Z",
+      "reported_verdict": "NO_GAIN"
+    },
+    {
+      "design_id": "rtllm_v21_lfsr",
+      "level": "L1",
+      "domain": "Support",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_lfsr/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_lfsr_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T012858Z",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_clkgenerator",
+      "level": "L1",
+      "domain": "Support",
+      "source": "RTLLM",
+      "registry_admission": "NATIVE_FAILED",
+      "native_status": "BASELINE_NOT_QUALIFIED",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "FAIL",
+        "synthesis": "PASS"
+      },
+      "manifest": "NOT_APPLICABLE",
+      "pins": "NOT_APPLICABLE",
+      "closeout_admission": "NATIVE_FAILED",
+      "reason": "FROZEN_NATIVE_BASELINE_NOT_QUALIFIED"
+    },
+    {
+      "design_id": "rtllm_v21_freq_divbyeven",
+      "level": "L1",
+      "domain": "Support",
+      "source": "RTLLM",
+      "registry_admission": "NATIVE_FAILED",
+      "native_status": "BASELINE_NOT_QUALIFIED",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "FAIL",
+        "synthesis": "PASS"
+      },
+      "manifest": "NOT_APPLICABLE",
+      "pins": "NOT_APPLICABLE",
+      "closeout_admission": "NATIVE_FAILED",
+      "reason": "FROZEN_NATIVE_BASELINE_NOT_QUALIFIED"
+    },
+    {
+      "design_id": "rtllm_v21_float_multi",
+      "level": "L2",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "NATIVE_FAILED",
+      "native_status": "BASELINE_NOT_QUALIFIED",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "FAIL"
+      },
+      "manifest": "NOT_APPLICABLE",
+      "pins": "NOT_APPLICABLE",
+      "closeout_admission": "NATIVE_FAILED",
+      "reason": "FROZEN_NATIVE_BASELINE_NOT_QUALIFIED"
+    },
+    {
+      "design_id": "rtllm_v21_multi_16bit",
+      "level": "L2",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_multi_16bit/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_multi_16bit_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T151556ZB1",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_pe",
+      "level": "L2",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_pe/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_pe_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T151556ZB1",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_accu",
+      "level": "L2",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_accu/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_accu_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T151556ZB1",
+      "reported_verdict": "NO_GAIN"
+    },
+    {
+      "design_id": "rtllm_v21_alu",
+      "level": "L2",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_alu/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_alu_expansion_orfs.toml",
+      "closeout_admission": "IDENTITY_FAILED",
+      "reason": "FORMAL_ERROR",
+      "recovery_run_id": 50670069429
+    },
+    {
+      "design_id": "rtllm_v21_multi_booth_8bit",
+      "level": "L2",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_multi_booth_8bit/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_multi_booth_8bit_expansion_orfs.toml",
+      "closeout_admission": "IDENTITY_FAILED",
+      "reason": "ORFS_SYNTHESIS_UNMAPPED_ASYNC_LOAD",
+      "recovery_run_id": 50670218216
+    },
+    {
+      "design_id": "rtllm_v21_radix2_div",
+      "level": "L2",
+      "domain": "Computation",
+      "source": "RTLLM",
+      "registry_admission": "NATIVE_FAILED",
+      "native_status": "BASELINE_NOT_QUALIFIED",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "FAIL",
+        "synthesis": "PASS"
+      },
+      "manifest": "NOT_APPLICABLE",
+      "pins": "NOT_APPLICABLE",
+      "closeout_admission": "NATIVE_FAILED",
+      "reason": "FROZEN_NATIVE_BASELINE_NOT_QUALIFIED"
+    },
+    {
+      "design_id": "rtllm_v21_lifobuffer",
+      "level": "L2",
+      "domain": "Storage",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_lifobuffer/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_lifobuffer_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T160903ZB2",
+      "reported_verdict": "TRADEOFF"
+    },
+    {
+      "design_id": "rtllm_v21_ram",
+      "level": "L2",
+      "domain": "Storage",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_ram/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_ram_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T160903ZB2",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_rom",
+      "level": "L2",
+      "domain": "Storage",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_rom/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_rom_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T160903ZB2",
+      "reported_verdict": "NO_GAIN"
+    },
+    {
+      "design_id": "rtllm_v21_instr_reg",
+      "level": "L2",
+      "domain": "Storage",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_instr_reg/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_instr_reg_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T160903ZB2",
+      "reported_verdict": "TRADEOFF"
+    },
+    {
+      "design_id": "rtllm_v21_parallel2serial",
+      "level": "L2",
+      "domain": "Communication",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_parallel2serial/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_parallel2serial_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T160903ZB2",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_width_8to16",
+      "level": "L2",
+      "domain": "Communication",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_width_8to16/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_width_8to16_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T160903ZB2",
+      "reported_verdict": "NO_GAIN"
+    },
+    {
+      "design_id": "rtllm_v21_serial2parallel",
+      "level": "L2",
+      "domain": "Communication",
+      "source": "RTLLM",
+      "registry_admission": "EXISTING_PILOT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtllm_v21/serial2parallel/design_native_pilot_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_serial2parallel_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-pilot-campaign-20261219T224626Z",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_fsm",
+      "level": "L2",
+      "domain": "Control",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_fsm/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_fsm_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T161725ZB3",
+      "reported_verdict": "REGRESSION"
+    },
+    {
+      "design_id": "rtllm_v21_traffic_light",
+      "level": "L2",
+      "domain": "Control",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_traffic_light/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_traffic_light_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T161725ZB3",
+      "reported_verdict": "NO_GAIN"
+    },
+    {
+      "design_id": "rtllm_v21_calendar",
+      "level": "L2",
+      "domain": "Control",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_calendar/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_calendar_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T161725ZB3",
+      "reported_verdict": "TRADEOFF"
+    },
+    {
+      "design_id": "rtllm_v21_sequence_detector",
+      "level": "L2",
+      "domain": "Control",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_sequence_detector/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_sequence_detector_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T161725ZB3",
+      "reported_verdict": "NOT_MEASURED"
+    },
+    {
+      "design_id": "rtllm_v21_freq_div",
+      "level": "L2",
+      "domain": "Support",
+      "source": "RTLLM",
+      "registry_admission": "HELD_PHYSICAL_CONTRACT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_freq_div/design_native_expansion_v1.toml",
+      "pins": "NOT_APPLICABLE",
+      "closeout_admission": "HELD_PHYSICAL_CONTRACT",
+      "reason": "PHYSICAL_CONTRACT_PENDING"
+    },
+    {
+      "design_id": "rtllm_v21_synchronizer",
+      "level": "L2",
+      "domain": "Support",
+      "source": "RTLLM",
+      "registry_admission": "NATIVE_FAILED",
+      "native_status": "BASELINE_NOT_QUALIFIED",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "FAIL"
+      },
+      "manifest": "NOT_APPLICABLE",
+      "pins": "NOT_APPLICABLE",
+      "closeout_admission": "NATIVE_FAILED",
+      "reason": "FROZEN_NATIVE_BASELINE_NOT_QUALIFIED"
+    },
+    {
+      "design_id": "rtllm_v21_freq_divbyfrac",
+      "level": "L2",
+      "domain": "Support",
+      "source": "RTLLM",
+      "registry_admission": "HELD_PHYSICAL_CONTRACT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_freq_divbyfrac/design_native_expansion_v1.toml",
+      "pins": "NOT_APPLICABLE",
+      "closeout_admission": "HELD_PHYSICAL_CONTRACT",
+      "reason": "PHYSICAL_CONTRACT_PENDING"
+    },
+    {
+      "design_id": "rtllm_v21_freq_divbyodd",
+      "level": "L2",
+      "domain": "Support",
+      "source": "RTLLM",
+      "registry_admission": "HELD_PHYSICAL_CONTRACT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_freq_divbyodd/design_native_expansion_v1.toml",
+      "pins": "NOT_APPLICABLE",
+      "closeout_admission": "HELD_PHYSICAL_CONTRACT",
+      "reason": "PHYSICAL_CONTRACT_PENDING"
+    },
+    {
+      "design_id": "rtllm_v21_signal_generator",
+      "level": "L2",
+      "domain": "Support",
+      "source": "RTLLM",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_signal_generator/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/rtllm_v21_signal_generator_expansion_orfs.toml",
+      "closeout_admission": "INCLUDED",
+      "campaign_root": "native-expansion-campaign-20261220T192538ZB4",
+      "reported_verdict": "NO_GAIN"
+    },
+    {
+      "design_id": "rtllm_v21_square_wave",
+      "level": "L2",
+      "domain": "Support",
+      "source": "RTLLM",
+      "registry_admission": "HELD_PHYSICAL_CONTRACT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/rtllm_v21_square_wave/design_native_expansion_v1.toml",
+      "pins": "NOT_APPLICABLE",
+      "closeout_admission": "HELD_PHYSICAL_CONTRACT",
+      "reason": "PHYSICAL_CONTRACT_PENDING"
+    },
+    {
+      "design_id": "secworks_aes",
+      "level": "L3",
+      "domain": "Computation",
+      "source": "secworks/aes",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/secworks_aes/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/secworks_aes_expansion_orfs.toml",
+      "closeout_admission": "IDENTITY_FAILED",
+      "reason": "FORMAL_TIMEOUT",
+      "recovery_run_id": 50670550177
+    },
+    {
+      "design_id": "secworks_sha256",
+      "level": "L3",
+      "domain": "Computation",
+      "source": "secworks/sha256",
+      "registry_admission": "READY_IDENTITY_ATTEMPT",
+      "native_status": "BASELINE_NATIVE_PASS",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "PASS",
+        "synthesis": "PASS"
+      },
+      "manifest": "benchmarks/open_source/rtlrecipe_v1/secworks_sha256/design_native_expansion_v1.toml",
+      "pins": "configs/toolchains/secworks_sha256_expansion_orfs.toml",
+      "closeout_admission": "IDENTITY_FAILED",
+      "reason": "FORMAL_ERROR",
+      "recovery_run_id": 50670710124
+    },
+    {
+      "design_id": "secworks_uart",
+      "level": "L3",
+      "domain": "Communication",
+      "source": "secworks/uart",
+      "registry_admission": "NATIVE_FAILED",
+      "native_status": "BASELINE_NOT_QUALIFIED",
+      "native_stages": {
+        "compilation": "PASS",
+        "simulation": "FAIL",
+        "synthesis": "PASS"
+      },
+      "manifest": "NOT_APPLICABLE",
+      "pins": "NOT_APPLICABLE",
+      "closeout_admission": "NATIVE_FAILED",
+      "reason": "FROZEN_NATIVE_BASELINE_NOT_QUALIFIED"
+    }
+  ]
+}
