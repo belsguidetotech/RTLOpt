@@ -14,7 +14,11 @@ This is the versioned research notebook for RTLRecipe / RTLOpt, separate from th
 
 | [Version 4](v4.md) | 2026-12-20 | R29–R33, audited 19 campaigns and 57 attempts, failure taxonomy, all 14 task grades, recorded resource use and F16–F18 plan | Historical evidence audit; no independent replay |
 
-Latest: **[Version 4](v4.md)**. Historical grading accepted 19 campaigns with zero rejected records; 17 candidates received routed comparisons.
+| [Version 5](v5.md) | 2026-12-20 | R34–R36, supplemental measurements, coverage compiler mismatch, mapping failures and layout-based energy protocol | Partial evaluation; live coverage fix pending |
+
+Latest: **[Version 5](v5.md)**. Added 38 lint and 14 paired mapping measurements; coverage build and mapping failures remain under diagnosis.
+
+Version 4: Historical grading accepted 19 campaigns with zero rejected records; 17 candidates received routed comparisons.
 
 Version 3: Three L2 batch 1 identities qualified; two remain blocked.
 
