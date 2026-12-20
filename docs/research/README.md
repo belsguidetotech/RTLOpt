@@ -10,7 +10,11 @@ This is the versioned research notebook for RTLRecipe / RTLOpt, separate from th
 
 | [Version 2](v2.md) | 2026-12-20 | R21–R26, 19 campaigns and 17 worker receipts, three formal and four physical holds, benchmark task specification | Evidence update; no independent replay |
 
-Latest: **[Version 2](v2.md)**. Nine of 19 campaigns were not measured; two measured improvements remain worker-level only. Version 1 remains immutable.
+| [Version 3](v3.md) | 2026-12-20 | R27–R28, live L2 batch 1 identity results, ALU formal and Booth mapping blocks | Interim identity checkpoint |
+
+Latest: **[Version 3](v3.md)**. Three L2 batch 1 identities qualified; two remain blocked.
+
+Version 2: Nine of 19 campaigns were not measured; two measured improvements remain worker-level only. Version 1 remains immutable.
 
 Version 1: Its source records report 42 of 49 screened designs passed compilation, original simulation and generic synthesis; six of 15 optimization attempt slots reached physical comparison; no strict improvement was selected in the five pilots. The supplemental serial-to-parallel proof covered all nine external output bits. F16 integration and further routed results remain pending. See the snapshot for denominators, provenance and limits.
 
