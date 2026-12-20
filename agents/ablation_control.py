@@ -177,9 +177,7 @@ async def run_control(
     }
 
 
-def check_trace(
-    trace, events, *, arm, seed, initial_context_sha256, sampling_mode="seeded"
-):
+def check_trace(trace, events, *, arm, seed, initial_context_sha256, sampling_mode="seeded"):
     """Audit event order, sampling schedule, feedback binding and actual reflection count."""
     send_seed = sends_seed(sampling_mode)
     if (
