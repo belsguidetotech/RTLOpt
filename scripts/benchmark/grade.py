@@ -167,11 +167,10 @@ def inference_totals(events):
             return sum(values)
         return None
 
+    tokens = [(e.get("usage") or {}).get("total_tokens") for e in events]
     return {
         "recorded_inference_calls": len(events),
-        "recorded_total_tokens": total(
-            [(e.get("usage") or {}).get("total_tokens") for e in events]
-        ),
+        "recorded_total_tokens": total(tokens),
         "recorded_cost_usd": total([e.get("cost_usd") for e in events]),
         "recorded_latency_seconds": total([e.get("latency_seconds") for e in events]),
         "resource_scope": "Recorded calls only; retries or unrecorded calls may be missing",
@@ -182,8 +181,8 @@ def audit(path: Path, repo: Path):
     """Use existing typed contracts, source lock validator and receipt digests."""
     from agents.candidate_validation import validate_candidate
     from agents.context import optimization_target
-    from agents.optimization_experience import summarize_measurements
     from agents.coordinator import RTLOptCoordinator
+    from agents.optimization_experience import summarize_measurements
     from agents.schemas import CampaignEvent, ExperimentResult, ExperimentSettings
     from rtlbaseline.backends.physical_profiles import PHYSICAL_DIRECTIONS
     from rtlbaseline.native_pilot import validate_pilot
@@ -357,13 +356,15 @@ def audit(path: Path, repo: Path):
                 "candidate_id": cid,
                 "candidate_sha256": event["candidate_sha256"],
                 "learner_reflected": cid in refs,
+                "generic_cell_count_comparison": (
+                    evaluation.get("generic_cell_count") if evaluation else None
+                ),
                 **grade,
             }
         )
     summary = summarize_measurements(measured_entries, PHYSICAL_DIRECTIONS)
-    if (
-        len(measured_entries) != result.measured_candidate_count
-        or summary != result.measured_summary
+    if len(measured_entries) != result.measured_candidate_count or (
+        summary != result.measured_summary
     ):
         raise ValueError("Recomputed routed verdict differs from campaign summary")
     return {
@@ -427,9 +428,11 @@ def main():
     with args.output.open("x", encoding="utf-8") as handle:
         json.dump(output, handle, indent=2, allow_nan=False)
         handle.write("\n")
-    print(json.dumps({
-        "campaigns": len(reports), "rejected": len(rejected), "output": str(args.output)
-    }))
+    print(
+        json.dumps(
+            {"campaigns": len(reports), "rejected": len(rejected), "output": str(args.output)}
+        )
+    )
     return 1 if rejected or not reports else 0
 
 

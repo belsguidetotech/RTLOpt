@@ -62,8 +62,15 @@ def compare_netlists(gold, gate, top):
             for cell in mod.get("cells", {}).values():
                 kind = cell["type"]
                 special = (
-                    "$any", "$all", "$initstate", "$equiv", "$assert",
-                    "$assume", "$live", "$fair", "$cover",
+                    "$any",
+                    "$all",
+                    "$initstate",
+                    "$equiv",
+                    "$assert",
+                    "$assume",
+                    "$live",
+                    "$fair",
+                    "$cover",
                 )
                 if kind.startswith(special):
                     raise ValueError(f"Special formal cell: {kind}")
