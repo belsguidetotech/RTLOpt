@@ -80,6 +80,38 @@ class SupplementalTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "identity changed"):
                     measure.check_tool("verilator", root)
 
+    def test_pin_coverage_compiler_and_linker(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            repo = root / "repo"
+            repo.mkdir()
+
+            def identity(path, cwd):
+                return {"path": str(path), "version": "unit", "executable_sha256": "a" * 64}
+
+            with (
+                patch("scripts.benchmark.measurements.tool_identity", return_value=None),
+                patch("scripts.benchmark.measurements.build_tool_identity", side_effect=identity),
+            ):
+                freeze(root / "old.json", None)
+                old = MeasurementPass(root / "old.json", root / "old-out", repo)
+                self.assertIsNone(old.coverage_build_command(root))
+                freeze(
+                    root / "pins.json",
+                    None,
+                    cxx=Path("/usr/bin/clang++"),
+                    make=Path("/usr/bin/make"),
+                )
+                measure = MeasurementPass(root / "pins.json", root / "out", repo)
+                cmd = measure.coverage_build_command(root)
+                self.assertIn("CXX=/usr/bin/clang++", cmd)
+                self.assertIn("LINK=/usr/bin/clang++", cmd)
+                self.assertIn("MAKE=/usr/bin/make", cmd)
+                self.assertIn("MAKEFLAGS", cmd)
+            with patch("scripts.benchmark.measurements.build_tool_identity", return_value=None):
+                with self.assertRaisesRegex(ValueError, "identity changed"):
+                    measure.coverage_build_command(root)
+
     def test_explicit_paired_worker_checks_enrich_t08_t10_not_t14(self):
         report = worker()
         report["physical_checks"] = physical_checks()

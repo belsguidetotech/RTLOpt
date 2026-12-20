@@ -35,8 +35,11 @@ production gate changes, changes to original inputs, or PPA artifact uploads.
 - Standalone native RTL only for the local supplement. Bundles need separate
   pinned frontend/tool adapters. Do not score unsupported designs as zero.
 
-New policy files bind the observed executable hashes, reported versions and
-optional Liberty sha. This freezes a separate evaluation environment; it does
+New policy files bind the observed executable hashes, reported versions,
+optional Liberty sha and explicit coverage host C++ compiler and Make. The
+supplement passes pinned CXX and LINK to Verilator make and clears inherited
+Make flags. Without explicit compiler pins T05 remains unavailable. A failed
+build is not evidence that the original testbench is unsupported. This freezes a separate evaluation environment; it does
 not certify the complete EDA dependency closure. For scientific comparison,
 reuse the same pinned OSS CAD release and measurement policy across the
 cohort. No additional cost/runtime threshold is imposed retrospectively.
@@ -74,7 +77,12 @@ campaigns.
 ```sh
 OUT="$DATASET/experiments/benchmark-measurements-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$OUT"
-python -m scripts.benchmark.measurements freeze --output "$OUT/policy.json"
+# On macOS the OSS CAD build uses Clang-specific flags; use the selected
+# Xcode command-line compiler, not a Homebrew GNU g++.
+CXX_PIN="$(xcrun --find clang++)"
+MAKE_PIN="$(command -v make)"
+python -m scripts.benchmark.measurements freeze --output "$OUT/policy.json" \
+  --cxx "$CXX_PIN" --make "$MAKE_PIN"
 # If using an existing pinned Liberty, include --liberty /absolute/path/to/the.lib
 # in the freeze command instead, before writing the policy (never overwrite).
 python -m scripts.benchmark.grade \

@@ -39,7 +39,20 @@ def tool_identity(name, cwd):
     return {"version": version, "executable_sha256": sha256_file(Path(exe).resolve())}
 
 
-def freeze(output: Path, liberty: Path | None):
+def build_tool_identity(path, cwd):
+    # Preserve the invocation name (clang++ may be a symlink to clang).
+    exe = Path(path).absolute()
+    if not exe.is_file() or not re.fullmatch(r"/[A-Za-z0-9_./+@-]+", str(exe)):
+        raise ValueError("Coverage build tool must be an absolute, Make-safe executable path")
+    version = get_tool_version([str(exe), "--version"], cwd=cwd)
+    if not version:
+        raise ValueError(f"Cannot identify coverage build tool: {exe}")
+    return {"path": str(exe), "version": version, "executable_sha256": sha256_file(exe)}
+
+
+def freeze(
+    output: Path, liberty: Path | None, *, cxx: Path | None = None, make: Path | None = None
+):
     output = output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     pins = {
@@ -48,6 +61,16 @@ def freeze(output: Path, liberty: Path | None):
         "tools": {name: tool_identity(name, output.parent) for name in TOOLS},
         "liberty": None,
     }
+    if cxx is not None:
+        make = make or shutil.which("make")
+        if make is None:
+            raise ValueError("Coverage build requires GNU make")
+        pins["coverage_build"] = {
+            "cxx": build_tool_identity(cxx, output.parent),
+            "make": build_tool_identity(make, output.parent),
+        }
+    elif make is not None:
+        raise ValueError("--make requires --cxx")
     if liberty is not None:
         liberty = liberty.resolve(strict=True)
         pins["liberty"] = {"path": str(liberty), "sha256": sha256_file(liberty)}
@@ -148,6 +171,36 @@ class MeasurementPass:
             raise ValueError("Supplemental policy changed")
         return True
 
+    def coverage_build_command(self, cwd):
+        if sha256_file(self.policy_path) != self.policy_sha:
+            raise ValueError("Supplemental policy changed")
+        pins = self.policy.get("coverage_build")
+        if pins is None:
+            return None
+        if set(pins) != {"cxx", "make"}:
+            raise ValueError("Invalid coverage build policy")
+        for role in ("cxx", "make"):
+            expected = pins[role]
+            if build_tool_identity(expected["path"], cwd) != expected:
+                raise ValueError(f"Coverage build tool identity changed: {role}")
+        cxx = pins["cxx"]["path"]
+        make = pins["make"]["path"]
+        return [
+            "/usr/bin/env",
+            "-u",
+            "MAKEFLAGS",
+            "-u",
+            "MFLAGS",
+            "-u",
+            "GNUMAKEFLAGS",
+            f"MAKE={make}",
+            "verilator",
+            "-MAKEFLAGS",
+            f"CXX={cxx}",
+            "-MAKEFLAGS",
+            f"LINK={cxx}",
+        ]
+
     def lint(self, cfg, directory):
         if not self.check_tool("verilator", directory):
             return task("NOT_MEASURED", "Verilator absent at measurement policy freeze")
@@ -186,6 +239,9 @@ class MeasurementPass:
             self.check_tool(name, directory) for name in ("verilator", "verilator_coverage")
         ):
             return task("NOT_MEASURED", "Pinned Verilator/coverage tools unavailable")
+        build_command = self.coverage_build_command(directory)
+        if build_command is None:
+            return task("NOT_MEASURED", "Coverage build C++ compiler and make are not pinned")
         if len(cfg.testbenches) != 1 or suppressed_quality(cfg):
             return task("NOT_MEASURED", "Unsupported oracle or RTL coverage suppression")
         testbench = cfg.testbenches[0]
@@ -215,7 +271,7 @@ class MeasurementPass:
         obj = directory / "obj_dir"
         result = run_tool(
             [
-                "verilator",
+                *build_command,
                 "--binary",
                 "--timing",
                 "--assert",
@@ -235,11 +291,15 @@ class MeasurementPass:
             name="coverage_build",
             timeout=300,
         )
-        evidence = {"build": execution_evidence(result)}
+        self.coverage_build_command(directory)
+        evidence = {
+            "build": execution_evidence(result),
+            "pinned_host_build": self.policy["coverage_build"],
+        }
         if result.status != "PASS":
             return task(
                 "NOT_MEASURED",
-                "Original oracle not supported by coverage build",
+                "Supplemental coverage build failed; inspect tool/compiler log",
                 evidence=evidence,
             )
         data = directory / "coverage.dat"
@@ -445,8 +505,12 @@ def main():
     parser.add_argument("command", choices=["freeze"])
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--liberty", type=Path)
+    parser.add_argument("--cxx", type=Path, help="Explicit compatible C++ compiler for Verilator")
+    parser.add_argument(
+        "--make", type=Path, help="Explicit GNU make (defaults to PATH make when --cxx is set)"
+    )
     args = parser.parse_args()
-    print(json.dumps(freeze(args.output, args.liberty), indent=2))
+    print(json.dumps(freeze(args.output, args.liberty, cxx=args.cxx, make=args.make), indent=2))
 
 
 if __name__ == "__main__":
