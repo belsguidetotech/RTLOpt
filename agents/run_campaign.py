@@ -70,10 +70,18 @@ def _read_ref(ref: ArtifactRef) -> Path:
 
 
 def _experience_record(outcome, receipt_path, report, root, *, include_rtl, failure_log_chars=4096):
-    proposal = outcome.proposal
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     if receipt.get("status") != "REFLECTION_ACCEPTED":
         raise ValueError("Experience requires accepted reflection")
+    return _experience_observation(
+        outcome, receipt, report, root, include_rtl=include_rtl,
+        failure_log_chars=failure_log_chars,
+    )
+
+
+def _experience_observation(outcome, evidence, report, root, *, include_rtl, failure_log_chars):
+    """Shared observation schema. Deterministic controls provide no LLM strategy."""
+    proposal = outcome.proposal
     path = _read_ref(ArtifactRef(path=proposal.rtl_path, sha256=proposal.candidate_sha256))
     if not path.is_relative_to(root / proposal.candidate_id):
         raise ValueError("Experience candidate escapes its attempt directory")
@@ -89,10 +97,10 @@ def _experience_record(outcome, receipt_path, report, root, *, include_rtl, fail
         "stages": {name: stage.status for name, stage in evaluation.stages.items()}
         if evaluation
         else {},
-        "strategy_unverified": receipt.get("strategy"),
+        "strategy_unverified": evidence.get("strategy"),
         "physical_metrics": report["metrics"] if report else None,
         "physical_evidence_level": report["evidence_level"] if report else None,
-        "physical_failure": receipt.get("physical_failure"),
+        "physical_failure": evidence.get("physical_failure"),
     }
     if include_rtl:
         if evaluation and evaluation.formal_equivalence.counterexample:
@@ -326,13 +334,16 @@ async def _locked_trial(
     physical_options: dict,
     adopt_run_id: int | None,
 ) -> ExperimentResult:
+    research = settings.model.get("research_ablation")
+    if research and (root / "experiment.json").exists():
+        raise ValueError("Ablation trial already started; preserve the incomplete or complete evidence")
     contract = settings.behavioral_contract
     if contract is not None:
         if contract != reference_contract(settings.design):
             raise ValueError("Experiment behavioral contract differs from frozen inputs")
         contract.validate_current()
     experiment = _same_record(root / "experiment.json", settings)
-    result_path = root / "result.json"
+    result_path = root / ("ablation_result.json" if research else "result.json")
     if result_path.exists():
         result = ExperimentResult.model_validate_json(result_path.read_bytes())
         if result.experiment != experiment:
@@ -355,7 +366,11 @@ async def _locked_trial(
         inference_policy_sha256=inference.sha256 if inference else None,
         experiment_sha256=experiment.sha256,
     )
-    reflector = ReflectiveLearner(ReflectiveConfig(**settings.model["reflective_learner"]))
+    reflector = (
+        ReflectiveLearner(ReflectiveConfig(**settings.model["reflective_learner"]))
+        if not research or research["arm"] == "C"
+        else None
+    )
     physical_results = {}
     physical_failures = {}
     experience_history = []
@@ -375,7 +390,30 @@ async def _locked_trial(
             behavioral_contract=contract,
         )
 
+    def record_measurement(candidate, outcome):
+        physical_item = physical_results.get(candidate)
+        report = None
+        if physical_item:
+            report_path = _read_ref(
+                ArtifactRef(
+                    path=physical_item["result_path"], sha256=physical_item["result_sha256"]
+                )
+            )
+            report = validate(
+                json.loads(report_path.read_text()),
+                {
+                    "candidate_rtl_sha256": outcome.proposal.candidate_sha256,
+                    "golden_rtl_sha256": optimization_target(settings.design).sha256,
+                    "design_manifest_sha256": settings.design.manifest.sha256,
+                    "design_id": settings.design.design_id,
+                },
+            )
+            measured_entries.append({"candidate_id": candidate, "report": report})
+        return report
+
     async def reflect(outcome, feedback, physical):
+        if reflector is None:
+            raise ValueError("LLM reflection forbidden in this control")
         candidate = outcome.proposal.candidate_id
         if outcome.evaluation is None:
             phase = "unscored"
@@ -410,24 +448,7 @@ async def _locked_trial(
             )
         receipt = root / candidate / "reflections" / f"{settings.campaign_id}-{phase}.json"
         coordinator.record_reflection(candidate, receipt, transformed)
-        physical_item = physical_results.get(candidate)
-        report = None
-        if physical_item:
-            report_path = _read_ref(
-                ArtifactRef(
-                    path=physical_item["result_path"], sha256=physical_item["result_sha256"]
-                )
-            )
-            report = validate(
-                json.loads(report_path.read_text()),
-                {
-                    "candidate_rtl_sha256": outcome.proposal.candidate_sha256,
-                    "golden_rtl_sha256": optimization_target(settings.design).sha256,
-                    "design_manifest_sha256": settings.design.manifest.sha256,
-                    "design_id": settings.design.design_id,
-                },
-            )
-            measured_entries.append({"candidate_id": candidate, "report": report})
+        report = record_measurement(candidate, outcome)
         experience_history.append(
             _experience_record(
                 outcome,
@@ -514,98 +535,164 @@ async def _locked_trial(
             )[:2048]
         return feedback
 
-    feedback = None
-    stopped = False
-    coordinator.record_interrupted_attempt()
-    events = list(coordinator.events)
-    for index, event in enumerate(events):
-        if event["event"] == "STARTED":
-            expected = sha256_text(feedback) if feedback is not None else None
-            if event.get("learner_feedback_sha256") != expected:
-                raise ValueError("Recovered Designer feedback chain differs from LLM receipt")
-            if event.get("optimization_context_sha256") != sha256_text(build_experience()):
-                raise ValueError("Recovered Designer optimization context differs from ledger")
-        elif event["event"] == "COMPLETED":
-            recorded = any(
-                item["event"] == "REFLECTED" and item.get("candidate_id") == event["candidate_id"]
-                for item in events
-            )
-            if not recorded and any(item["event"] == "STARTED" for item in events[index + 1 :]):
-                raise ValueError("Historical Designer attempt lacks required preceding reflection")
-            outcome = coordinator.read_outcome(event)
-            if outcome.learning:
-                feedback = outcome.learning.feedback_for_designer
-            elif outcome.disposition in {"SKIPPED", "REPEATED"}:
-                if outcome.proposal is None:
-                    raise ValueError("Unscored attempt lacks its persisted proposal")
-                # read_outcome verified artifact hashes; reconstruct deterministic advice.
-                feedback = unscored_attempt_feedback(
-                    outcome.proposal, outcome.disposition, outcome.reason
-                )
-            routed = _verified(outcome)
-            if routed:
-                feedback = await physical(outcome)
-            if not feedback:
-                raise ValueError("Recovered completed attempt lacks evaluation evidence")
-            feedback = await reflect(outcome, feedback, routed)
-        elif (
-            event["event"] == "INFERENCE_FAILED"
-            and not coordinator.continue_after_inference_failure
-        ):
-            reason = "INFERENCE_FAILED"
-            stopped = True
-        elif event["event"] == "DECISION":
-            stopped = True
-            reason = event["reason"]
-    if not stopped and coordinator.attempts_started < settings.attempt_budget:
+    if research:
+        from agents.ablation_control import run_control, write_new
+
+        if adopt_run_id is not None or historical_experience or coordinator.events:
+            raise ValueError("Ablation requires a fresh isolated trial with no historical experience")
+
+        def observe(outcome, include_history, *, already_reflected):
+            candidate = outcome.proposal.candidate_id
+            if not already_reflected:
+                report = record_measurement(candidate, outcome)
+                if include_history:
+                    experience_history.append(
+                        _experience_observation(
+                            outcome,
+                            {"physical_failure": physical_failures.get(candidate)},
+                            report,
+                            root,
+                            include_rtl=True,
+                            failure_log_chars=settings.model["reflective_learner"].get(
+                                "failure_log_chars", 4096
+                            ),
+                        )
+                    )
+            measured = physical_results.get(candidate)
+            failure = physical_failures.get(candidate)
+            if measured:
+                return {
+                    "status": "MEASURED",
+                    "result_path": measured["result_path"],
+                    "result_sha256": measured["result_sha256"],
+                }
+            if failure:
+                return failure
+            return {"status": "NOT_ADMITTED"}
+
         with ThreadPoolExecutor() as executor:
             async with await Manager.from_exchange_factory(
                 factory=LocalExchangeFactory(), executors=executor
             ) as manager:
-                outcomes = await coordinator.run_campaign(
-                    designer=await manager.launch(DesignerAgent(**designer_kwargs)),
+                async def launch_designer(seed):
+                    return await manager.launch(DesignerAgent(**{**designer_kwargs, "seed": seed}))
+
+                trace = await run_control(
+                    arm=research["arm"],
+                    seed=settings.model["seed"],
+                    coordinator=coordinator,
+                    launch_designer=launch_designer,
                     evaluator=await manager.launch(EvaluatorAgent()),
                     learner=await manager.launch(LearnerAgent()),
-                    initial_feedback=feedback,
-                    feedback_mode=settings.feedback_mode,
-                    resume=bool(events),
-                    post_evaluation=physical,
-                    fixed_budget=True,
-                    feedback_transform=reflect,
-                    experience_factory=build_experience,
+                    build_context=build_experience,
+                    verified=_verified,
+                    physical=physical,
+                    reflect=reflect,
+                    observe=observe,
+                    unscored=unscored_attempt_feedback,
                 )
-        if (
-            outcomes
-            and outcomes[-1].disposition == "INFERENCE_FAILED"
-            and (
-                not coordinator.continue_after_inference_failure
-                or not any(event["event"] == "COMPLETED" for event in coordinator.events)
-            )
-        ):
-            reason = "INFERENCE_FAILED"
-    # Validate the full feedback chain independently of the live callback.
-    expected_feedback = None
-    pending = None
-    completed = 0
-    reflected = 0
-    for event in coordinator.events:
-        if event["event"] == "STARTED":
-            if pending is not None or event.get("learner_feedback_sha256") != expected_feedback:
-                raise ValueError("Designer started without required LLM feedback")
-        elif event["event"] == "COMPLETED":
-            if pending is not None:
-                raise ValueError("Completed attempt lacks preceding LLM reflection")
-            pending = event["candidate_id"]
-            completed += 1
-        elif event["event"] == "REFLECTED":
-            if pending != event.get("candidate_id"):
-                raise ValueError("Reflection does not follow its completed attempt")
-            expected_feedback = event["feedback_sha256"]
-            pending = None
-            reflected += 1
-    if pending is not None:
-        raise ValueError("Final attempt lacks required LLM reflection")
-    complete = reflected == completed == coordinator.attempts_started == settings.attempt_budget
+        trace["experiment_sha256"] = experiment.sha256
+        write_new(root / "ablation_trace.json", trace)
+        reflected = sum(bool(row.get("llm_reflected")) for row in trace["rows"])
+        complete = (
+            len(trace["rows"]) == settings.attempt_budget
+            and trace["rows"][-1]["disposition"] != "INFERENCE_FAILED"
+        )
+        reason = "BUDGET_EXHAUSTED" if complete else "INFERENCE_FAILED"
+        events = []  # No historical ledger adoption in research controls.
+    else:
+        feedback = None
+        stopped = False
+        coordinator.record_interrupted_attempt()
+        events = list(coordinator.events)
+        for index, event in enumerate(events):
+            if event["event"] == "STARTED":
+                expected = sha256_text(feedback) if feedback is not None else None
+                if event.get("learner_feedback_sha256") != expected:
+                    raise ValueError("Recovered Designer feedback chain differs from LLM receipt")
+                if event.get("optimization_context_sha256") != sha256_text(build_experience()):
+                    raise ValueError("Recovered Designer optimization context differs from ledger")
+            elif event["event"] == "COMPLETED":
+                recorded = any(
+                    item["event"] == "REFLECTED" and item.get("candidate_id") == event["candidate_id"]
+                    for item in events
+                )
+                if not recorded and any(item["event"] == "STARTED" for item in events[index + 1 :]):
+                    raise ValueError("Historical Designer attempt lacks required preceding reflection")
+                outcome = coordinator.read_outcome(event)
+                if outcome.learning:
+                    feedback = outcome.learning.feedback_for_designer
+                elif outcome.disposition in {"SKIPPED", "REPEATED"}:
+                    if outcome.proposal is None:
+                        raise ValueError("Unscored attempt lacks its persisted proposal")
+                    # read_outcome verified artifact hashes; reconstruct deterministic advice.
+                    feedback = unscored_attempt_feedback(
+                        outcome.proposal, outcome.disposition, outcome.reason
+                    )
+                routed = _verified(outcome)
+                if routed:
+                    feedback = await physical(outcome)
+                if not feedback:
+                    raise ValueError("Recovered completed attempt lacks evaluation evidence")
+                feedback = await reflect(outcome, feedback, routed)
+            elif (
+                event["event"] == "INFERENCE_FAILED"
+                and not coordinator.continue_after_inference_failure
+            ):
+                reason = "INFERENCE_FAILED"
+                stopped = True
+            elif event["event"] == "DECISION":
+                stopped = True
+                reason = event["reason"]
+        if not stopped and coordinator.attempts_started < settings.attempt_budget:
+            with ThreadPoolExecutor() as executor:
+                async with await Manager.from_exchange_factory(
+                    factory=LocalExchangeFactory(), executors=executor
+                ) as manager:
+                    outcomes = await coordinator.run_campaign(
+                        designer=await manager.launch(DesignerAgent(**designer_kwargs)),
+                        evaluator=await manager.launch(EvaluatorAgent()),
+                        learner=await manager.launch(LearnerAgent()),
+                        initial_feedback=feedback,
+                        feedback_mode=settings.feedback_mode,
+                        resume=bool(events),
+                        post_evaluation=physical,
+                        fixed_budget=True,
+                        feedback_transform=reflect,
+                        experience_factory=build_experience,
+                    )
+            if (
+                outcomes
+                and outcomes[-1].disposition == "INFERENCE_FAILED"
+                and (
+                    not coordinator.continue_after_inference_failure
+                    or not any(event["event"] == "COMPLETED" for event in coordinator.events)
+                )
+            ):
+                reason = "INFERENCE_FAILED"
+        # Validate the full feedback chain independently of the live callback.
+        expected_feedback = None
+        pending = None
+        completed = 0
+        reflected = 0
+        for event in coordinator.events:
+            if event["event"] == "STARTED":
+                if pending is not None or event.get("learner_feedback_sha256") != expected_feedback:
+                    raise ValueError("Designer started without required LLM feedback")
+            elif event["event"] == "COMPLETED":
+                if pending is not None:
+                    raise ValueError("Completed attempt lacks preceding LLM reflection")
+                pending = event["candidate_id"]
+                completed += 1
+            elif event["event"] == "REFLECTED":
+                if pending != event.get("candidate_id"):
+                    raise ValueError("Reflection does not follow its completed attempt")
+                expected_feedback = event["feedback_sha256"]
+                pending = None
+                reflected += 1
+        if pending is not None:
+            raise ValueError("Final attempt lacks required LLM reflection")
+        complete = reflected == completed == coordinator.attempts_started == settings.attempt_budget
     # Promotion is not the measured objective. Preserve the independent replay
     # policy but report worker-validated gains and exploration candidates.
     selected = ()  # independent promotion IDs, intentionally separate
@@ -615,7 +702,8 @@ async def _locked_trial(
         "# Campaign PPA report",
         "",
         f"Campaign status: {'COMPLETE' if complete else 'INCOMPLETE'}",
-        f"Accepted LLM reflections: {reflected}/{settings.attempt_budget}",
+        (f"Research ablation arm {research['arm']}; accepted LLM reflections: {reflected}"
+         if research else f"Accepted LLM reflections: {reflected}/{settings.attempt_budget}"),
         f"Physically measured candidates: {len(physical_results)}",
         f"Measured optimization verdict: {measured_summary['verdict']}",
         f"Measured strict improvements: {measured_summary['improved_ids']}",
@@ -749,6 +837,8 @@ def _arguments() -> argparse.Namespace:
     )
     run.add_argument("--physical-create-branch", action="store_true")
     run.add_argument("--physical-adopt-run-id", type=int)
+    run.add_argument("--research-ablation-arm", choices=("A", "B", "C"))
+    run.add_argument("--research-study", type=Path)
     arguments = sys.argv[1:]
     if arguments and arguments[0].startswith("--") and arguments[0] != "--help":
         arguments = ["run", *arguments]
@@ -757,6 +847,11 @@ def _arguments() -> argparse.Namespace:
 
 async def main() -> int:
     args = _arguments()
+    research = None
+    if args.command == "run" and (args.research_ablation_arm or args.research_study):
+        from scripts.benchmark.ablation import admit_args
+
+        research = admit_args(args)
     if args.command == "run" and args.physical_pins is None:
         raise ValueError(
             "Full campaigns require --physical-pins; use prepare for baseline-only checks"
@@ -1019,6 +1114,7 @@ async def main() -> int:
             model={
                 **model,
                 "seed": seed,
+                **({"research_ablation": research} if research else {}),
                 "reflective_learner": asdict(
                     ReflectiveConfig(
                         **learner, seed=int(os.environ.get("RTLOPT_LEARNER_SEED", str(seed)))
@@ -1036,6 +1132,10 @@ async def main() -> int:
             experience_sources=tuple(artifact_ref(path) for path in args.experience_from),
             behavioral_contract=reference_contract(context),
         )
+        if research:
+            from scripts.benchmark.ablation import validate_settings
+
+            validate_settings(settings, args.research_study)
         if args.execute:
             result = await _trial(
                 settings,
@@ -1055,7 +1155,9 @@ async def main() -> int:
                         "campaign_status": result.campaign_status,
                         "measured_improvement_candidate_ids": result.measured_improvement_candidate_ids,
                         "exploration_candidate_ids": result.exploration_candidate_ids,
-                        "result": str(output / campaign_id / "result.json"),
+                        "result": str(output / campaign_id / (
+                            "ablation_result.json" if research else "result.json"
+                        )),
                     }
                 )
             )
@@ -1066,3 +1168,4 @@ async def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(asyncio.run(main()))
+
