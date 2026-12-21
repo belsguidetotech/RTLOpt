@@ -16,7 +16,11 @@ This is the versioned research notebook for RTLRecipe / RTLOpt, separate from th
 
 | [Version 5](v5.md) | 2026-12-20 | R34–R36, supplemental measurements, coverage compiler mismatch, mapping failures and layout-based energy protocol | Partial evaluation; live coverage fix pending |
 
-Latest: **[Version 5](v5.md)**. Added 38 lint and 14 paired mapping measurements; coverage build and mapping failures remain under diagnosis.
+| [Version 6](v6.md) | 2026-12-21 | R37–R45, F16/F17 role qualification, model pilots, reflection feedback chains, physical metric replay and controlled ablation preparation | Exploratory checkpoint; Kimi recovery and F17 Sonnet 4.6 replay pending |
+
+Latest: **[Version 6](v6.md)**. Three F17 configurations found Arm C improvements on the same exploratory adder; F16 Sonnet 4.6, F17 Sonnet 5.5 and F17 Qwen have reported independent physical metric reproduction. Full ablation not started at cutoff.
+
+Version 5: Added 38 lint and 14 paired mapping measurements; coverage build and mapping failures remain under diagnosis.
 
 Version 4: Historical grading accepted 19 campaigns with zero rejected records; 17 candidates received routed comparisons.
 
