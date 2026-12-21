@@ -155,6 +155,7 @@ class ReflectiveConfig:
     temperature: float = 0.0
     rtl_context_chars: int = 65536
     failure_log_chars: int = 4096
+    send_temperature: bool = True
 
     def __post_init__(self) -> None:
         if (
@@ -177,6 +178,7 @@ class ReflectiveConfig:
             seed=self.seed,
             timeout_seconds=self.timeout_seconds,
             send_seed=self.send_seed,
+            send_temperature=self.send_temperature,
         )
 
 
@@ -193,6 +195,7 @@ class ReflectiveLearner:
                 seed=config.seed,
                 timeout_seconds=config.timeout_seconds,
                 send_seed=config.send_seed,
+                send_temperature=config.send_temperature,
             )
         )
 
@@ -507,6 +510,7 @@ class ReflectiveLearner:
                 "seed": self.config.seed,
                 "send_seed": self.config.send_seed,
                 "temperature": self.config.temperature,
+                "send_temperature": self.config.send_temperature,
                 "max_tokens": self.config.max_tokens,
                 "deterministic_feedback_sha256": sha256_text(deterministic_feedback),
                 "system_prompt_sha256": sha256_text(system),

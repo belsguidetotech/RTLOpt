@@ -57,6 +57,7 @@ class ChatSettings:
     send_seed: bool = True
     capture_openrouter_cost: bool = False
     max_price: dict[str, float] | None = None
+    send_temperature: bool = True
 
     def __post_init__(self) -> None:
         if not self.model or not self.model.strip() or any(c.isspace() for c in self.model):
@@ -80,6 +81,8 @@ class ChatSettings:
             )
         if self.openrouter_provider and any(c.isspace() for c in self.openrouter_provider):
             raise ValueError("Provider must be a single concrete provider slug")
+        if type(self.send_temperature) is not bool:
+            raise ValueError("send_temperature must be a boolean")
         if not math.isfinite(self.temperature) or not 0 <= self.temperature <= 2:
             raise ValueError("Invalid sampling temperature")
         if not math.isfinite(self.timeout_seconds) or self.timeout_seconds <= 0:
@@ -124,9 +127,10 @@ class OpenAICompatibleChat:
                 {"role": "user", "content": user_prompt},
             ],
             "max_tokens": max_tokens,
-            "temperature": self.settings.temperature,
             "stream": False,
         }
+        if self.settings.send_temperature:
+            request_body["temperature"] = self.settings.temperature
         if self.settings.send_seed:
             request_body["seed"] = self.settings.seed
         if self.settings.openrouter_provider:
@@ -152,6 +156,8 @@ class OpenAICompatibleChat:
             "user_prompt_sha256": sha256_text(user_prompt),
             "max_tokens_requested": max_tokens,
             "seed_parameter_sent": self.settings.send_seed,
+            "temperature_parameter_sent": self.settings.send_temperature,
+            "temperature_requested": request_body.get("temperature"),
         }
         started = time.monotonic()
         try:

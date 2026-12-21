@@ -22,6 +22,13 @@ def _token_budget(env_name: str, default: int) -> int:
     return int(raw)
 
 
+def _send_temperature(env_name: str, default: bool) -> bool:
+    raw = os.environ.get(env_name, str(int(default)))
+    if raw not in {"0", "1"}:
+        raise ValueError(f"{env_name} must be 0 or 1")
+    return raw == "1"
+
+
 def load_configured_inference_policy(provider: str) -> InferencePolicy | None:
     """Opt into a validated retry profile without changing legacy token defaults."""
     profile = os.environ.get("RTLOPT_INFERENCE_POLICY")
@@ -86,6 +93,9 @@ def load_designer_kwargs() -> dict:
             max_tokens=inference_policy.budgets_for("rtl_generation")[0],
             hypothesis_max_tokens=inference_policy.budgets_for("hypothesis")[0],
         )
+    send_temperature = _send_temperature("RTLOPT_LLM_SEND_TEMPERATURE", True)
+    if provider == "vllm" and not send_temperature:
+        raise ValueError("Temperature omission requires a hosted API")
     if provider == "openai_compatible":
         send_seed = os.environ.get("RTLOPT_LLM_SEND_SEED") or str(
             int(remote.get("send_seed", True))
@@ -104,6 +114,7 @@ def load_designer_kwargs() -> dict:
                 os.environ.get("RTLOPT_LLM_TIMEOUT") or remote.get("timeout", 180)
             ),
             send_seed=send_seed == "1",
+            send_temperature=send_temperature,
         )
         # Validate routing security and endpoint at configuration load time.
         from agents.inference.client import ChatSettings
@@ -116,6 +127,7 @@ def load_designer_kwargs() -> dict:
             seed=kwargs["seed"],
             timeout_seconds=kwargs["api_timeout_seconds"],
             send_seed=kwargs["send_seed"],
+            send_temperature=kwargs["send_temperature"],
         )
     return kwargs
 
@@ -148,6 +160,9 @@ def load_learner_kwargs(designer: dict) -> dict:
             os.environ.get("RTLOPT_LEARNER_TIMEOUT") or designer.get("api_timeout_seconds", 180)
         ),
         "send_seed": send_seed == "1",
+        "send_temperature": _send_temperature(
+            "RTLOPT_LEARNER_SEND_TEMPERATURE", designer.get("send_temperature", True)
+        ),
         "temperature": float(
             os.environ.get("RTLOPT_LEARNER_TEMPERATURE") or designer.get("temperature", 0)
         ),

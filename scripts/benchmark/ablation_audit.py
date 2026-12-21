@@ -8,6 +8,23 @@ from pathlib import Path
 from agents.ablation_control import check_trace, digest, sends_seed
 
 
+def validate_temperature_events(events, model):
+    """Validate new frozen temperature policy; historical F16 receipts lack the flag."""
+    if "send_temperature" not in model:
+        return
+    send = model["send_temperature"]
+    if type(send) is not bool:
+        raise ValueError("Invalid frozen temperature policy")
+    requested = model["temperature"] if send else None
+    if any(
+        event.get("temperature_parameter_sent") is not send
+        or "temperature_requested" not in event
+        or event["temperature_requested"] != requested
+        for event in events
+    ):
+        raise ValueError("Inference receipt differs from frozen temperature policy")
+
+
 def audit_chain(root, result, exp, events, inventory, study_path):
     from agents.context import optimization_target
     from agents.coordinator import RTLOptCoordinator
@@ -93,6 +110,7 @@ def audit_chain(root, result, exp, events, inventory, study_path):
                 or any(e.get("seed_parameter_sent") is not send_seed for e in failure["events"])
             ):
                 raise ValueError("Inference failure receipt mismatch")
+            validate_temperature_events(failure["events"], exp.model)
             profiling["designer"].extend(failure["events"])
             continue
         event = done[cid]
@@ -127,6 +145,7 @@ def audit_chain(root, result, exp, events, inventory, study_path):
             or any(e.get("seed_parameter_sent") is not send_seed for e in inference["events"])
         ):
             raise ValueError("Designer seed, runtime or inference evidence mismatch")
+        validate_temperature_events(inference["events"], exp.model)
         profiling["designer"].extend(inference["events"])
         eligible = _verified(observed)
         physical = row["physical"]
@@ -243,6 +262,13 @@ def audit_chain(root, result, exp, events, inventory, study_path):
             ):
                 raise ValueError("Invalid or unbound reflective strategy receipt")
             calls = reflection_inference_events(receipt)
+            model = exp.model["reflective_learner"]
+            if "send_temperature" in model and (
+                receipt.get("send_temperature") is not model["send_temperature"]
+                or receipt.get("temperature") != model["temperature"]
+            ):
+                raise ValueError("Reflection receipt differs from frozen temperature policy")
+            validate_temperature_events(calls, model)
             if not calls or any(e.get("seed_parameter_sent") is not send_seed for e in calls):
                 raise ValueError("Reflection correction inference seed mismatch")
             if "inference_attempts" in receipt:
