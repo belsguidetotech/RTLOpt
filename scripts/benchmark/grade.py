@@ -436,8 +436,7 @@ def audit(path: Path, repo: Path, supplement=None, *, ablation_study=None):
                 "ablation": research,
                 "physical_admission_counts": {
                     status: sum(
-                        binding["physical_admission_status"] == status
-                        for binding in refs.values()
+                        binding["physical_admission_status"] == status for binding in refs.values()
                     )
                     for status in ("NOT_ADMITTED", "MEASURED", "UNAVAILABLE")
                 },

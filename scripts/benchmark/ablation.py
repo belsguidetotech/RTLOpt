@@ -481,10 +481,9 @@ def collect(path):
         if result.is_file():
             try:
                 grade = audit(result, ROOT, ablation_study=path)
-                dispatch_confirmed = (
-                    receipt_path.is_file()
-                    and json.loads(receipt_path.read_text()) == {"job": job, "returncode": 0}
-                )
+                dispatch_confirmed = receipt_path.is_file() and json.loads(
+                    receipt_path.read_text()
+                ) == {"job": job, "returncode": 0}
                 grades.append(grade)
                 item.update(
                     dispatch_confirmed=dispatch_confirmed,
