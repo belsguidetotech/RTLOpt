@@ -209,6 +209,7 @@ def audit_chain(root, result, exp, events, inventory, study_path):
             "candidate_sha256": proposal.candidate_sha256,
             "evaluation_sha256": event["artifacts"].get("evaluation", {}).get("sha256"),
             "physical_result_sha256": worker_sha,
+            "physical_admission_status": physical["status"],
         }
         observation = {"physical_failure": failure}
         if arm == "C":

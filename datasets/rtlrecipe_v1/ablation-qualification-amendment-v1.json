@@ -1,0 +1,16 @@
+{
+  "schema_version": "rtlrecipe.ablation.qualification-amendment.v1",
+  "date": "2026-12-21",
+  "applies_to": "Prospective qualification and full study after this amendment; old receipts remain unchanged",
+  "reason": "The completed seeded pilot at revision 0af77d2f7c16012e891df8fbdb6f25ebd7183fd0 had 3, 0 and 1 routed candidates in A, B and C. Requiring at least one routed candidate per arm conditions enrollment on an optimization outcome and excludes genuine negative results even when controls worked.",
+  "qualification_requirements": [
+    "A separate committed byte-identical reference candidate completes the same pinned hosted physical worker with a validated identity receipt on the exact study revision. It is not a scored attempt.",
+    "All three scheduled pilot campaigns complete their three slots and pass the existing source, runtime, model, seed, control, ledger and receipt audits.",
+    "All three local dispatch receipts confirm successful campaign completion.",
+    "Every completed attempt has its production physical eligibility independently recomputed and its admission status audited. Every eligible attempt has a valid worker measurement; an ineligible attempt is NOT_ADMITTED and carries no routed evidence."
+  ],
+  "explicitly_allowed": "An arm, or even all three arms, may have zero physically eligible candidates. This is not a qualification failure when independent identity and all controls/receipts pass. It is a negative or unmeasured optimization result, never a gain.",
+  "failure_policy": "Missing or invalid identity, incomplete/rejected controls, missing dispatch receipts, or an unavailable measurement for any physically eligible pilot candidate block full dispatch. Do not repeat an unfavorable but qualified pilot.",
+  "unchanged": "All six designs, paired seed labels, A/B/C interventions, source/oracles, exact runtime and model/provider matching, three attempts, no gate or scoring changes, full-study denominator, no cross-study pooling.",
+  "scope": "Worker-validated identity/physical evidence only, not an independent routed replay. The amendment was chosen after observing pilot results and before the full 54 campaigns; report this transparently."
+}

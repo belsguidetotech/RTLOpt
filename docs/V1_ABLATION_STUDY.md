@@ -87,7 +87,8 @@ runtime integration and formatting must be checked on the Mac.
 "$PY" -m scripts.benchmark.ablation plan --pilot
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 PILOT="pilot-$STAMP"
-"$PY" -m scripts.benchmark.ablation run --name "$PILOT" --pilot --execute
+"$PY" -m scripts.benchmark.ablation run --name "$PILOT" --pilot \
+  --identity-branch research/v1-ablation-20261220 --execute
 ```
 
 The pilot schedules only `rtllm_v21_adder_8bit`, seed 11, all three arms,
@@ -98,16 +99,18 @@ only for locally verified candidates. It runs actual LLM Designer calls in
 each arm and real LLM Learner calls only in C. Each potential publication
 branch is isolated by study, design, seed and arm.
 
-Review `initial_report.json`: `qualifies: true` requires three **audited**
-complete campaigns and at least one real routed candidate in each arm.
-An all-no-gain pilot is fine. If a pilot fails or is interrupted, preserve
-its evidence, diagnose it, and explicitly start a new named qualification
-study only after resolving the blocker. Do not repeat a trial under the same
-name. Inference failure consumes its slot and terminates that job; an
-unexpected exception or failed receipt remains incomplete/rejected. There is
-no automatic retry that could replace a negative outcome. Stop and investigate
-if the pilot cannot qualify the controls; do not pretend an unmeasured arm
-validated physical scoring.
+Review `initial_report.json` and its `qualification_checks`. The prospective
+qualification amendment described below requires a separate deterministic
+identity worker pass, all three audited campaigns completing three slots,
+successful dispatch receipts and valid measurement for every physically
+eligible attempt. A genuinely ineligible arm may have zero routed candidates.
+An all-no-gain or all-ineligible pilot is fine; it is not evidence of an
+optimization gain. If a pilot fails or is interrupted, preserve its evidence,
+diagnose it, and start a new named qualification only after resolving an
+infrastructure/control blocker. Do not repeat a qualified negative outcome.
+Inference failure consumes its slot and terminates that job; an unexpected
+exception or failed receipt remains incomplete/rejected. No automatic retry
+replaces a negative outcome.
 
 ## Full scheduled comparison
 
@@ -182,7 +185,8 @@ export RTLOPT_LEARNER_SEND_SEED=0
 unset RTLOPT_LEARNER_SEED
 PILOT="pilot-u-$(date -u +%Y%m%dT%H%M%SZ)"
 "$PY" -m scripts.benchmark.ablation run --name "$PILOT" \
-  --pilot --sampling-mode unseeded --execute
+  --pilot --sampling-mode unseeded \
+  --identity-branch research/v1-ablation-20261220 --execute
 ```
 
 Only with the new unseeded pilot's `qualifies: true`:
@@ -214,3 +218,35 @@ without raw response content. No shape rule, verification gate or attempt
 budget was relaxed; there is no automatic hypothesis retry. Preserve both
 failed qualification studies and start a fresh seeded pilot at the new commit.
 The full study must use that same qualified commit and provider configuration.
+
+## Outcome-independent qualification amendment (2026-12-21)
+
+The completed seeded pilot at revision `0af77d2f7c16` had 3, 0 and 1
+physically measured candidates in A, B and C. Arm B was an audited
+negative/unmeasured result, not a worker outage. The former requirement
+that every arm produce a routed candidate conditioned full-study admission
+on an experimental outcome. It has been replaced prospectively, before the
+54-campaign comparison. Keep the original pilot and its false qualification
+unchanged; use the original runtime to collect old-schema receipts.
+
+The amendment is recorded in
+`datasets/rtlrecipe_v1/ablation-qualification-amendment-v1.json`.
+New v2 studies bind its SHA-256. The pilot now dispatches one separate
+byte-identical reference candidate using the existing reviewed expansion
+identity workflow. `--identity-branch` must point to the exact local committed
+runtime. The worker result is validated against the source lock, physical
+pins, commit and input hashes; the local receipt and its digest are bound
+to the study. This is an independent-of-model identity calibration, not
+independent routed replay, and is excluded from the nine pilot attempts
+and all 162 full-study attempt slots. No LLM call is used in the calibration.
+
+The independent control auditor recomputes physical eligibility from the
+production predicate and distinguishes `NOT_ADMITTED`, `MEASURED`, and
+`UNAVAILABLE`. Missing/failed worker measurements for **eligible** candidates
+still block pilot qualification. The three A/B/C arms need not have any
+eligible candidates, provided the separate identity and every audit passes.
+The full launch revalidates the pilot at the same commit and controls.
+No model, prompt, gates, source files, experimental treatments, sample,
+seed schedule or scoring change was made by this amendment. All previously
+incomplete/negative pilot receipts are preserved and excluded from the full
+cohort. Report this post-pilot, pre-full change in the paper.

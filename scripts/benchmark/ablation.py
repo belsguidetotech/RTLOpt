@@ -30,7 +30,8 @@ from agents.ablation_control import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-SCHEMA = "rtlrecipe.ablation.study.v1"
+SCHEMA = "rtlrecipe.ablation.study.v2"
+QUALIFICATION_AMENDMENT = Path("datasets/rtlrecipe_v1/ablation-qualification-amendment-v1.json")
 PINS = "configs/toolchains/oss_cad_suite.toml"
 REPO = "belsguidetotech/RTLOpt"
 
@@ -95,6 +96,52 @@ def study_root(name):
     return path
 
 
+def identity_receipt(directory, row, revision):
+    """Validate a deterministic, separate worker run, not an optimization result."""
+    from scripts.benchmark.native_expansion import validate_identity_report
+
+    if (ROOT / row["identity"]).read_bytes() != (ROOT / row["rtl"]).read_bytes():
+        raise ValueError("Qualification candidate is not the original RTL")
+    result = validate_identity_report(row, directory, revision, root=ROOT)
+    if result["candidate_rtl_sha256"] != result["golden_rtl_sha256"]:
+        raise ValueError("Worker did not measure an identity candidate")
+    path = directory / row["id"] / "ppa_results.json"
+    return {
+        "status": "WORKER_IDENTITY_PASS",
+        "design_id": row["id"],
+        "run_id": str(result["run_id"]),
+        "path": str(path),
+        "sha256": sha(path),
+    }
+
+
+def qualification_checks(study, rows):
+    """Qualify infrastructure/controls, never require an optimization success."""
+    return {
+        "is_pilot": study["pilot"],
+        "independent_identity_worker_pass": bool(
+            study.get("identity_qualification")
+            and study["identity_qualification"]["status"] == "WORKER_IDENTITY_PASS"
+        ),
+        "all_three_arms_complete": len(rows) == 3
+        and {r["arm"] for r in rows} == set(ARMS)
+        and all(
+            r["status"] == "COMPLETE" and r["attempts_started"] == r["attempt_budget"] == 3
+            for r in rows
+        ),
+        "all_dispatch_receipts_pass": all(r.get("dispatch_confirmed") is True for r in rows),
+        "all_physical_admissions_accounted_for": all(
+            (counts := r.get("physical_admission_counts")) is not None
+            and set(counts) == {"NOT_ADMITTED", "MEASURED", "UNAVAILABLE"}
+            and all(type(n) is int and n >= 0 for n in counts.values())
+            and sum(counts.values()) == r["attempt_budget"]
+            and counts["MEASURED"] == r["physical_measured"]
+            and counts["UNAVAILABLE"] == 0
+            for r in rows
+        ),
+    }
+
+
 def read_study(path):
     path = path.resolve(strict=True)
     study = json.loads(path.read_text())
@@ -110,12 +157,22 @@ def read_study(path):
         or type(study["pilot"]) is not bool
         or study["plan_sha256"] != sha(ROOT / PLAN)
         or study["sampling_amendment_sha256"] != amendment
+        or study["qualification_amendment_sha256"] != sha(ROOT / QUALIFICATION_AMENDMENT)
         or study["source_lock_sha256"] != sha(ROOT / SOURCE_LOCK)
         or study["jobs"] != scheduled_jobs(plan, pilot=study["pilot"])
         or set(study["references"]) != {j["design_id"] for j in study["jobs"]}
         or study["runtime_revision"] != clean_revision()
     ):
         raise ValueError("Study no longer matches its frozen plan or runtime")
+    if study["pilot"]:
+        row = rows[study["jobs"][0]["design_id"]]
+        expected_identity = identity_receipt(
+            path.parent / "identity", row, study["runtime_revision"]
+        )
+        if study["identity_qualification"] != expected_identity:
+            raise ValueError("Frozen identity qualification changed")
+    elif study["identity_qualification"] is not None:
+        raise ValueError("Identity qualification belongs only to the separate pilot")
     for design, ref in study["references"].items():
         expected = path.parent / "references" / design / "baseline_report.json"
         if (
@@ -284,7 +341,7 @@ def command(study_path, study, job, row):
     ]
 
 
-def create_study(name, pilot, pilot_path, sampling_mode="seeded"):
+def create_study(name, pilot, pilot_path, sampling_mode="seeded", *, identity_branch=None):
     from agents.run_campaign import _source_identity
     from agents.toolchain_preflight import run_preflight
     from rtlbaseline.native_pilot import validate_pilot
@@ -296,6 +353,8 @@ def create_study(name, pilot, pilot_path, sampling_mode="seeded"):
     source_files = _source_identity()
     root = study_root(name)
     jobs = scheduled_jobs(plan, pilot=pilot)
+    if pilot != bool(identity_branch):
+        raise ValueError("A pilot requires an explicit reviewed --identity-branch")
     if not pilot:
         if not pilot_path:
             raise ValueError("Full study requires a successful qualification study")
@@ -311,6 +370,21 @@ def create_study(name, pilot, pilot_path, sampling_mode="seeded"):
         ):
             raise ValueError("Qualification failed or settings differ; do not dispatch full study")
     root.mkdir(parents=True, exist_ok=False)
+    identity = None
+    if pilot:
+        # A separate deterministic identity run verifies the same pinned worker
+        # independently of model output. It is never a scored attempt.
+        from scripts.benchmark.native_expansion import identity_command, require_commit
+
+        row = rows[jobs[0]["design_id"]]
+        if require_commit([row], identity_branch) != revision:
+            raise ValueError("Identity worker branch differs from study runtime")
+        subprocess.run(
+            identity_command(row, identity_branch, root / "identity"),
+            cwd=ROOT,
+            check=True,
+        )
+        identity = identity_receipt(root / "identity", row, revision)
     refs = {}
     for design in dict.fromkeys(j["design_id"] for j in jobs):
         row = rows[design]
@@ -353,6 +427,8 @@ def create_study(name, pilot, pilot_path, sampling_mode="seeded"):
         "sampling_amendment_sha256": (
             sha(ROOT / SAMPLING_AMENDMENT) if sampling_mode == "unseeded" else None
         ),
+        "qualification_amendment_sha256": sha(ROOT / QUALIFICATION_AMENDMENT),
+        "identity_qualification": identity,
         "runtime_revision": revision,
         "source_files": source_files,
         "source_lock_sha256": sha(ROOT / SOURCE_LOCK),
@@ -405,8 +481,14 @@ def collect(path):
         if result.is_file():
             try:
                 grade = audit(result, ROOT, ablation_study=path)
+                dispatch_confirmed = (
+                    receipt_path.is_file()
+                    and json.loads(receipt_path.read_text()) == {"job": job, "returncode": 0}
+                )
                 grades.append(grade)
                 item.update(
+                    dispatch_confirmed=dispatch_confirmed,
+                    physical_admission_counts=grade["physical_admission_counts"],
                     status=grade["campaign_status"],
                     verdict=grade["status"],
                     attempts_started=grade["attempts_started"],
@@ -508,8 +590,11 @@ def collect(path):
                 ),
             }
         )
+    checks = qualification_checks(study, rows)
     return {
-        "schema_version": "rtlrecipe.ablation.study-report.v1",
+        "schema_version": "rtlrecipe.ablation.study-report.v2",
+        "qualification_checks": checks,
+        "identity_qualification": study.get("identity_qualification"),
         "study_sha256": sha(path),
         "pilot": study["pilot"],
         "sampling_mode": study["sampling_mode"],
@@ -518,9 +603,7 @@ def collect(path):
             if study["sampling_mode"] == "unseeded"
             else "Provider-directed seed requests; determinism not established"
         ),
-        "qualifies": study["pilot"]
-        and all(r["status"] == "COMPLETE" for r in rows)
-        and all(groups[a]["physical_measured"] > 0 for a in ARMS),
+        "qualifies": all(checks.values()),
         "scheduled": len(rows),
         "groups": groups,
         "pairs": paired,
@@ -550,6 +633,10 @@ def main():
     run.add_argument("--name", required=True)
     run.add_argument("--pilot", action="store_true")
     run.add_argument("--qualification", type=Path)
+    run.add_argument(
+        "--identity-branch",
+        help="Pilot only: remote reviewed branch matching the local runtime revision",
+    )
     run.add_argument("--sampling-mode", choices=SAMPLING_MODES, default="seeded")
     run.add_argument("--execute", action="store_true", required=True)
     report = sub.add_parser("collect")
@@ -562,7 +649,13 @@ def main():
     elif args.action == "run":
         if args.pilot and args.qualification:
             p.error("A pilot does not use a prior qualification")
-        path = create_study(args.name, args.pilot, args.qualification, args.sampling_mode)
+        path = create_study(
+            args.name,
+            args.pilot,
+            args.qualification,
+            args.sampling_mode,
+            identity_branch=args.identity_branch,
+        )
         report = run_study(path)
         write_new(path.parent / "initial_report.json", report)
         print(json.dumps({k: v for k, v in report.items() if k != "grades"}, indent=2))
