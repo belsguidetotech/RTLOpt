@@ -18,7 +18,11 @@ This is the versioned research notebook for RTLRecipe / RTLOpt, separate from th
 
 | [Version 6](v6.md) | 2026-12-21 | R37–R45, F16/F17 role qualification, model pilots, reflection feedback chains, physical metric replay and controlled ablation preparation | Exploratory checkpoint; Kimi recovery and F17 Sonnet 4.6 replay pending |
 
-Latest: **[Version 6](v6.md)**. Three F17 configurations found Arm C improvements on the same exploratory adder; F16 Sonnet 4.6, F17 Sonnet 5.5 and F17 Qwen have reported independent physical metric reproduction. Full ablation not started at cutoff.
+| [Version 7](v7.md) | 2026-12-21 | R42/R43/R45 follow-ups, R46 Kimi 8K recovery, Sonnet 4.6 F17 replay and both feedback bindings | Exploratory model qualification closeout; full study not started |
+
+Latest: **[Version 7](v7.md)**. All three F17 winning instances have independent metric reproduction; both Sonnet 4.6 feedback bindings verified. Kimi 8K not qualified, with one measured tradeoff before a second hypothesis-length failure. Prospective model selection pending.
+
+Version 6: Three F17 configurations found Arm C improvements on the same exploratory adder; F16 Sonnet 4.6, F17 Sonnet 5.5 and F17 Qwen have reported independent physical metric reproduction. Full ablation not started at cutoff.
 
 Version 5: Added 38 lint and 14 paired mapping measurements; coverage build and mapping failures remain under diagnosis.
 
