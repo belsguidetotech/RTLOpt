@@ -211,6 +211,7 @@ def audit(path: Path, repo: Path, supplement=None, *, ablation_study=None):
     from agents.context import optimization_target
     from agents.coordinator import RTLOptCoordinator
     from agents.optimization_experience import summarize_measurements
+    from agents.reflective_learner import reflection_inference_events
     from agents.schemas import CampaignEvent, ExperimentResult, ExperimentSettings
     from rtlbaseline.backends.physical_profiles import PHYSICAL_DIRECTIONS
     from rtlbaseline.native_pilot import validate_pilot
@@ -379,8 +380,7 @@ def audit(path: Path, repo: Path, supplement=None, *, ablation_study=None):
             if record["candidate_id"] != cid:
                 raise ValueError("Inference receipt candidate mismatch")
             inference.extend(record["events"])
-        if refs.get(cid, {}).get("inference"):
-            inference.append(refs[cid]["inference"])
+        inference.extend(reflection_inference_events(refs.get(cid, {})))
         grade = grade_attempt(
             evaluation,
             worker,

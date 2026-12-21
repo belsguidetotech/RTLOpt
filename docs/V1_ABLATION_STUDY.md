@@ -108,9 +108,10 @@ An all-no-gain or all-ineligible pilot is fine; it is not evidence of an
 optimization gain. If a pilot fails or is interrupted, preserve its evidence,
 diagnose it, and start a new named qualification only after resolving an
 infrastructure/control blocker. Do not repeat a qualified negative outcome.
-Inference failure consumes its slot and terminates that job; an unexpected
-exception or failed receipt remains incomplete/rejected. No automatic retry
-replaces a negative outcome.
+An unrecovered inference failure consumes its slot and terminates that job;
+an unexpected exception or failed receipt remains incomplete/rejected.
+No automatic retry replaces a negative design outcome. See the prospective
+F16 reflection-format correction amendment below.
 
 ## Full scheduled comparison
 
@@ -250,3 +251,38 @@ No model, prompt, gates, source files, experimental treatments, sample,
 seed schedule or scoring change was made by this amendment. All previously
 incomplete/negative pilot receipts are preserved and excluded from the full
 cohort. Report this post-pilot, pre-full change in the paper.
+
+
+## F16 reflection-format correction (prospective, 2026-12-21)
+
+A Claude Sonnet 4.6 Arm C pilot produced a successful completion (finish
+reason stop, 1,073 completion tokens out of 4,096) that failed the Learner
+JSON contract (INVALID_JSON). A Qwen Arm C run later reached the same
+mandatory reflection failure path after a successful physical measurement;
+its specific failure code must be read from the original reflection receipt.
+
+This amendment allows exactly one corrective inference request for an
+otherwise completed Learner response that fails the JSON/field contract.
+The same evidence, model, pinned route, seed policy, temperature and token
+cap remain fixed; only the corrective instruction changes. No rejected
+response text is fed back into the model. The original parser constraints
+and all RTL, simulation, equivalence, synthesis and physical gates remain
+unchanged. No provider feature negotiation or silent model substitution is
+introduced. Truncated responses, API errors and verification failures do
+not trigger this format retry. If the correction fails, the mandatory
+reflection still fails closed; no deterministic fallback impersonates arm C.
+
+The reflection receipt records both inference events and validation outcomes
+when a correction is required. Independent ablation and historical grading
+enumerate each event; old receipts retain their single-event interpretation.
+A correction is not a new RTL proposal or an additional attempt slot, but
+its tokens, latency, inference calls and reported cost count. A/B never call
+the Learner. An infrastructure failure after exhaustion remains incomplete.
+
+This is a new frozen source revision and protocol. Preserve all original
+Qwen and Claude studies, including incomplete jobs and negative outcomes.
+Do not resume them with the amended source, pool old/new revisions into a
+single controlled comparison, or use an earlier pilot to qualify a new full
+study. A new qualification for each model/routing/sampling configuration is
+required before new 54-campaign studies. Offline regression tests establish
+format handling only, not a successful hosted pilot or an optimization gain.

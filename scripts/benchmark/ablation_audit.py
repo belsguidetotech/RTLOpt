@@ -15,7 +15,7 @@ def audit_chain(root, result, exp, events, inventory, study_path):
     from agents.learning_engine import unscored_attempt_feedback
     from agents.optimization_experience import experience_bundle
     from agents.physical_selection import classify_worker_result
-    from agents.reflective_learner import ReflectiveLearner
+    from agents.reflective_learner import ReflectiveLearner, reflection_inference_events
     from agents.run_campaign import _experience_observation, _verified
     from rtlbaseline.backends.physical_profiles import PHYSICAL_DIRECTIONS
     from scripts.benchmark.ablation import validate_settings
@@ -242,9 +242,32 @@ def audit_chain(root, result, exp, events, inventory, study_path):
                 != row["feedback_out"]
             ):
                 raise ValueError("Invalid or unbound reflective strategy receipt")
+            calls = reflection_inference_events(receipt)
+            if not calls or any(e.get("seed_parameter_sent") is not send_seed for e in calls):
+                raise ValueError("Reflection correction inference seed mismatch")
+            if "inference_attempts" in receipt:
+                model = exp.model["reflective_learner"]
+                if any(
+                    e.get("model_requested") != model["model"]
+                    or e.get("model_returned") != model["model"]
+                    or e.get("openrouter_provider_requested") != model["provider"]
+                    or e.get("max_tokens_requested") != model["max_tokens"]
+                    or e.get("user_prompt_sha256") != receipt["evidence_prompt_sha256"]
+                    or e.get("finish_reason") != "stop"
+                    or e.get("outcome") != "OK"
+                    for e in calls
+                ):
+                    raise ValueError("Reflection correction changed frozen inference or evidence")
+                if calls[0].get("system_prompt_sha256") != receipt["system_prompt_sha256"] or (
+                    len(calls) == 2
+                    and calls[1].get("system_prompt_sha256") == receipt["system_prompt_sha256"]
+                ):
+                    raise ValueError("Reflection correction instruction mismatch")
             observation = receipt
             binding["inference"] = receipt["inference"]
-            profiling["learner"].append(receipt["inference"])
+            if "inference_attempts" in receipt:
+                binding["inference_attempts"] = receipt["inference_attempts"]
+            profiling["learner"].extend(calls)
         refs[cid] = binding
         if report is not None:
             measured.append({"candidate_id": cid, "report": report})
