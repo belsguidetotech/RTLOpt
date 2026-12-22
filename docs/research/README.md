@@ -7,16 +7,15 @@ This is the versioned research notebook for RTLRecipe / RTLOpt, separate from th
 | Version | Evidence cut-off | Contents | Status |
 |---|---|---|---|
 | [Version 1](v1.md) | 2026-12-19 | 20 findings (R01–R20), baseline qualification, five native pilot campaigns, F01–F15 evidence, F09 CDC qualification, two formal case studies, proposed F16, research questions and roadmap | Initial frozen snapshot |
-
 | [Version 2](v2.md) | 2026-12-20 | R21–R26, 19 campaigns and 17 worker receipts, three formal and four physical holds, benchmark task specification | Evidence update; no independent replay |
-
 | [Version 3](v3.md) | 2026-12-20 | R27–R28, live L2 batch 1 identity results, ALU formal and Booth mapping blocks | Interim identity checkpoint |
-
 | [Version 4](v4.md) | 2026-12-20 | R29–R33, audited 19 campaigns and 57 attempts, failure taxonomy, all 14 task grades, recorded resource use and F16–F18 plan | Historical evidence audit; no independent replay |
-
 | [Version 5](v5.md) | 2026-12-20 | R34–R36, supplemental measurements, coverage compiler mismatch, mapping failures and layout-based energy protocol | Partial evaluation; live coverage fix pending |
+| [Version 6](v6.md) | 2026-12-22 | R37–R46, F16–F18 qualification and replay, interim controlled study and benchmark, transport and formal tractability, architecture-aware capability profiling | Interim; both primary experiments in progress |
 
-Latest: **[Version 5](v5.md)**. Added 38 lint and 14 paired mapping measurements; coverage build and mapping failures remain under diagnosis.
+Latest: **[Version 6](v6.md)**. Dated interim F18 findings; final study reconciliation, recovery and architecture analysis remain pending.
+
+Version 5: Added 38 lint and 14 paired mapping measurements; coverage build and mapping failures remain under diagnosis.
 
 Version 4: Historical grading accepted 19 campaigns with zero rejected records; 17 candidates received routed comparisons.
 
