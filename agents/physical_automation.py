@@ -32,7 +32,7 @@ from agents.schemas import EvaluationPolicy
 from rtlbaseline.config import load_design
 from rtlbaseline.native_expansion import EXPANSION_LOCK, expansion_row
 from rtlbaseline.native_pilot import LOCK, MANIFEST
-from scripts.physical.ppa_report import parse_log, validate
+from scripts.physical.ppa_report import parse_log, retry_run_status, validate
 from scripts.physical.verify_candidate import GATES, validate_design_contract, verify_candidate
 
 GENERIC_WORKFLOW = "rtlrecipe-candidate-ppa.yml"
@@ -510,11 +510,25 @@ class PhysicalAutomation:
                 "Dispatch did not return a GitHub run ID; inspect Actions before resuming"
             )
         run_id = int(match.group(1))
+        print(
+            f"[RTLOpt physical] Dispatch returned GitHub run {run_id}",
+            file=sys.stderr,
+            flush=True,
+        )
         self._check_run(run_id, sha)
         return run_id
 
+    def _read_run_status(self, run_id: int, args: list[str]) -> dict[str, Any]:
+        return retry_run_status(
+            lambda: self._json_cmd(args),
+            run_id,
+            PhysicalAutomationError,
+            sleep=self._sleep,
+        )
+
     def _check_run(self, run_id: int, sha: str) -> dict[str, Any]:
-        result = self._json_cmd(
+        result = self._read_run_status(
+            run_id,
             [
                 "gh",
                 "run",
@@ -524,7 +538,7 @@ class PhysicalAutomation:
                 self.c.github_repo,
                 "--json",
                 "status,conclusion,headSha,headBranch,url,workflowName",
-            ]
+            ],
         )
         if result.get("headSha") != sha or result.get("headBranch") != self.c.branch:
             raise PhysicalAutomationError(
@@ -556,7 +570,7 @@ class PhysicalAutomation:
 
     def _collect(self, run_id: int, sha: str, session: dict[str, Any]) -> dict[str, Any]:
         endpoint = f"repos/{self.c.github_repo}/actions/runs/{run_id}"
-        run = self._json_cmd(["gh", "api", endpoint])
+        run = self._read_run_status(run_id, ["gh", "api", endpoint])
         if (
             run.get("head_sha") != sha
             or run.get("head_branch") != self.c.branch
@@ -606,7 +620,7 @@ class PhysicalAutomation:
                 ]
             )
             result = validate(parse_log(log), expected)
-            current = self._json_cmd(["gh", "api", endpoint])
+            current = self._read_run_status(run_id, ["gh", "api", endpoint])
             if current != run and any(
                 current.get(k) != run.get(k)
                 for k in (

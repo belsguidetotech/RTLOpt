@@ -8,6 +8,7 @@ import math
 import os
 import re
 import subprocess
+import sys
 import time
 import tomllib
 from pathlib import Path
@@ -45,6 +46,57 @@ def cmd(*args):
 
 def api(path):
     return json.loads(cmd("gh", "api", path))
+
+
+# A dispatch receipt can become visible before the Actions read APIs agree.
+# Retry only status reads of the same known run, never dispatch or validation.
+RUN_STATUS_RETRY_DELAYS = (1, 2, 4, 8, 16, 30)
+HTTP_404 = re.compile(r"\bHTTP\s+404\b")
+
+
+def retry_run_status(lookup, run_id, error_type, *, sleep):
+    for delay in (*RUN_STATUS_RETRY_DELAYS, None):
+        try:
+            return lookup()
+        except error_type as exc:
+            message = str(exc)
+            if isinstance(exc, subprocess.CalledProcessError):
+                message = exc.stderr or ""
+            if not HTTP_404.search(message):
+                raise
+            if delay is None:
+                print(
+                    f"Run {run_id}: HTTP 404 retry window exhausted; inspect this run before resuming",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                raise
+            print(
+                f"Run {run_id}: status HTTP 404; retrying same run in {delay}s",
+                file=sys.stderr,
+                flush=True,
+            )
+            sleep(delay)
+
+
+def read_run_status(repo, run_id):
+    def lookup():
+        return json.loads(
+            subprocess.check_output(
+                ("gh", "api", f"repos/{repo}/actions/runs/{run_id}"),
+                text=True,
+                timeout=180,
+                stderr=subprocess.PIPE,
+            )
+        )
+
+    try:
+        return retry_run_status(lookup, run_id, subprocess.CalledProcessError, sleep=time.sleep)
+    except subprocess.CalledProcessError as exc:
+        # Preserve the terminal gh diagnostic that was formerly inherited by the CLI.
+        if exc.stderr:
+            print(exc.stderr.rstrip(), file=sys.stderr, flush=True)
+        raise
 
 
 PHYSICAL_CHECK_COUNTS = (
@@ -308,7 +360,7 @@ def remote_run(args):
     print(f"Run ID: {run_id}", flush=True)
     deadline = time.monotonic() + args.timeout
     while True:
-        run = api(f"repos/{args.repo}/actions/runs/{run_id}")
+        run = read_run_status(args.repo, run_id)
         if (
             run["head_sha"] != commit
             or run["head_branch"] != args.branch
