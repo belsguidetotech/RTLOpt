@@ -205,7 +205,7 @@ def inference_totals(events):
     }
 
 
-def audit(path: Path, repo: Path, supplement=None):
+def audit(path: Path, repo: Path, supplement=None, *, ablation_study=None):
     """Use existing typed contracts, source lock validator and receipt digests."""
     from agents.candidate_validation import validate_candidate
     from agents.context import optimization_target
@@ -223,6 +223,9 @@ def audit(path: Path, repo: Path, supplement=None):
     if result.schema_version != "rtlrecipe.result.v2":
         raise ValueError("Only results-only v2 campaigns are supported")
     exp = ExperimentSettings.model_validate_json(checked(result.experiment.model_dump(), root=root))
+    research = exp.model.get("research_ablation")
+    if bool(research) != bool(ablation_study):
+        raise ValueError("Research and historical grading require separate cohort entry points")
     if result.campaign_id != exp.campaign_id or result.objective != "ROUTED_PARETO":
         raise ValueError("Campaign identity/objective mismatch")
     ctx = exp.design
@@ -264,37 +267,43 @@ def audit(path: Path, repo: Path, supplement=None):
     completed = [e for e in events if e["event"] == "COMPLETED"]
     reflected = [e for e in events if e["event"] == "REFLECTED"]
     starts = [e for e in events if e["event"] == "STARTED"]
-    if len(starts) != result.attempts_started or (
-        result.campaign_status == "COMPLETE"
-        and not len(starts) == len(completed) == len(reflected) == exp.attempt_budget
-    ):
-        raise ValueError("Campaign budget/receipt mismatch")
-    refs = {}
-    expected_feedback = None
-    pending = None
-    for event in events:
-        if event["event"] == "STARTED":
-            if pending is not None or event.get("learner_feedback_sha256") != expected_feedback:
-                raise ValueError("Broken feedback chain")
-        elif event["event"] == "COMPLETED":
-            if pending is not None:
-                raise ValueError("Missing reflection")
-            pending = event["candidate_id"]
-        elif event["event"] == "REFLECTED":
-            cid = event["candidate_id"]
-            if cid != pending or cid in refs:
-                raise ValueError("Reflection ordering mismatch")
-            rec = json.loads(checked(event["reflection"], root=root))
-            if (
-                rec["status"] != "REFLECTION_ACCEPTED"
-                or rec["feedback_sha256"] != event["feedback_sha256"]
-            ):
-                raise ValueError("Invalid reflection")
-            refs[cid] = rec
-            expected_feedback = event["feedback_sha256"]
-            pending = None
-    if result.campaign_status == "COMPLETE" and pending is not None:
-        raise ValueError("Missing final reflection")
+    profiling = None
+    if ablation_study:
+        from scripts.benchmark.ablation_audit import audit_chain
+
+        refs, profiling = audit_chain(root, result, exp, events, inventory, ablation_study)
+    else:
+        if len(starts) != result.attempts_started or (
+            result.campaign_status == "COMPLETE"
+            and not len(starts) == len(completed) == len(reflected) == exp.attempt_budget
+        ):
+            raise ValueError("Campaign budget/receipt mismatch")
+        refs = {}
+        expected_feedback = None
+        pending = None
+        for event in events:
+            if event["event"] == "STARTED":
+                if pending is not None or event.get("learner_feedback_sha256") != expected_feedback:
+                    raise ValueError("Broken feedback chain")
+            elif event["event"] == "COMPLETED":
+                if pending is not None:
+                    raise ValueError("Missing reflection")
+                pending = event["candidate_id"]
+            elif event["event"] == "REFLECTED":
+                cid = event["candidate_id"]
+                if cid != pending or cid in refs:
+                    raise ValueError("Reflection ordering mismatch")
+                rec = json.loads(checked(event["reflection"], root=root))
+                if (
+                    rec["status"] != "REFLECTION_ACCEPTED"
+                    or rec["feedback_sha256"] != event["feedback_sha256"]
+                ):
+                    raise ValueError("Invalid reflection")
+                refs[cid] = rec
+                expected_feedback = event["feedback_sha256"]
+                pending = None
+        if result.campaign_status == "COMPLETE" and pending is not None:
+            raise ValueError("Missing final reflection")
     wall_seconds = None
     if starts:
         started = datetime.fromisoformat(starts[0]["created_at_utc"])
@@ -391,7 +400,7 @@ def audit(path: Path, repo: Path, supplement=None):
             {
                 "candidate_id": cid,
                 "candidate_sha256": event["candidate_sha256"],
-                "learner_reflected": cid in refs,
+                "learner_reflected": any(r["candidate_id"] == cid for r in reflected),
                 "generic_cell_count_comparison": (
                     evaluation.get("generic_cell_count") if evaluation else None
                 ),
@@ -422,6 +431,34 @@ def audit(path: Path, repo: Path, supplement=None):
         "attempts_started": result.attempts_started,
         "measured_candidates": len(measured_entries),
         "attempts": attempts,
+        **(
+            {
+                "ablation": research,
+                "physical_admission_counts": {
+                    status: sum(
+                        binding["physical_admission_status"] == status for binding in refs.values()
+                    )
+                    for status in ("NOT_ADMITTED", "MEASURED", "UNAVAILABLE")
+                },
+                "resource_totals": {
+                    name: inference_totals(calls) for name, calls in profiling.items()
+                },
+                "inference_routes": {
+                    name: [
+                        dict(
+                            route=dict(zip(("model_returned", "provider_actual"), pair)),
+                            count=count,
+                        )
+                        for pair, count in Counter(
+                            (e.get("model_returned"), e.get("provider_actual")) for e in calls
+                        ).items()
+                    ]
+                    for name, calls in profiling.items()
+                },
+            }
+            if profiling is not None
+            else {}
+        ),
         "uncompleted_attempt_events": [
             {k: e.get(k) for k in ("event", "attempt_id", "reason", "error_code", "stage")}
             for e in events
