@@ -16,7 +16,11 @@ This is the versioned research notebook for RTLRecipe / RTLOpt, separate from th
 
 | [Version 5](v5.md) | 2026-12-20 | R34–R36, supplemental measurements, coverage compiler mismatch, mapping failures and layout-based energy protocol | Partial evaluation; live coverage fix pending |
 
-Latest: **[Version 5](v5.md)**. Added 38 lint and 14 paired mapping measurements; coverage build and mapping failures remain under diagnosis.
+| [Version 6](v6.md) | 2026-12-23 | R37–R46, frozen F18 87-slot cohort, learner trajectories, completed independent replay, formal case studies, four V1 claims, F19/F20 reliability and benchmark roadmap | Experimental closeout; 10/10 primary replays passed; statistical analysis pending |
+
+Latest: **[Version 6](v6.md)**. Frozen F18: 81 of 87 scheduled slots complete after designated infrastructure recovery, 306 exported attempts and 885 events, 10 primary strict worker candidates, all independently reproduced. Statistical analysis and manuscript preparation are next.
+
+Version 5: Added 38 lint and 14 paired mapping measurements; coverage build and mapping failures remain under diagnosis.
 
 Version 4: Historical grading accepted 19 campaigns with zero rejected records; 17 candidates received routed comparisons.
 
@@ -25,6 +29,16 @@ Version 3: Three L2 batch 1 identities qualified; two remain blocked.
 Version 2: Nine of 19 campaigns were not measured; two measured improvements remain worker-level only. Version 1 remains immutable.
 
 Version 1: Its source records report 42 of 49 screened designs passed compilation, original simulation and generic synthesis; six of 15 optimization attempt slots reached physical comparison; no strict improvement was selected in the five pilots. The supplemental serial-to-parallel proof covered all nine external output bits. F16 integration and further routed results remain pending. See the snapshot for denominators, provenance and limits.
+
+## Historical research checkpoints
+
+The following snapshots preserve earlier observations and proposed
+research directions. Their interim counts and pending statuses are
+historical, not the final V1 experimental results.
+
+- [December 21 — F16/F17 model qualification](history/v6-model-qualification-20261221.md)
+- [December 21 — Model qualification follow-ups](history/v7-model-qualification-20261221.md)
+- [December 22 — Interim F18 and architecture-aware research](history/v6-f18-interim-20261222.md)
 
 ## Research iteration procedure
 
