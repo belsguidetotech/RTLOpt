@@ -290,3 +290,126 @@ def test_formal_trace_reaches_learner_only_with_matching_hash(tmp_path, monkeypa
     assert receipt["outcome_evidence"]["formal_diagnostic_sha256"] == digest
     assert "SYNTHETIC_DIAGNOSTIC" not in json.dumps(receipt)
     assert chat.calls == 1
+
+
+class FormatCorrectionChat:
+    def __init__(self, responses):
+        self.responses = iter(responses)
+        self.calls = []
+
+    def generate(self, **kwargs):
+        self.calls.append(kwargs)
+        response = next(self.responses)
+        if isinstance(response, Exception):
+            raise response
+        event = {
+            "usage": {"total_tokens": 41 * len(self.calls)},
+            "cost_usd": 0.01 * len(self.calls),
+            "latency_seconds": len(self.calls),
+        }
+        return response, "stop", event
+
+
+def test_format_correction_audits_both_calls_without_changing_evidence(tmp_path, monkeypatch):
+    eval_path, _ = inputs(tmp_path, monkeypatch)
+    chat = FormatCorrectionChat(["not standalone JSON", json.dumps(FakeChat().payload)])
+    learner = ReflectiveLearner(config(), chat=chat)
+    kwargs = dict(
+        evaluation_path=eval_path,
+        deterministic_feedback="Keep the actual evaluation verdict.",
+        output_dir=tmp_path,
+        campaign_id="campaign-xyz",
+        phase="local",
+    )
+
+    feedback = learner.refine(**kwargs)
+    receipt = read_receipt(tmp_path, "local")
+    calls = reflection.reflection_inference_events(receipt)
+    assert receipt["status"] == "REFLECTION_ACCEPTED"
+    assert len(calls) == len(chat.calls) == 2
+    assert calls == [a["inference"] for a in receipt["inference_attempts"]]
+    assert receipt["inference"] == calls[-1]
+    assert receipt["inference_attempts"][0]["failure_code"] == "INVALID_JSON"
+    assert receipt["inference_attempts"][1]["validation_status"] == "ACCEPTED"
+    assert chat.calls[0]["user_prompt"] == chat.calls[1]["user_prompt"]
+    assert chat.calls[0]["max_tokens"] == chat.calls[1]["max_tokens"]
+    assert "INVALID_JSON" in chat.calls[1]["system_prompt"]
+    assert "not standalone JSON" not in chat.calls[1]["system_prompt"]
+    assert "UNVERIFIED_REFLECTIVE_STRATEGY" in feedback
+
+    from scripts.benchmark.grade import inference_totals
+
+    totals = inference_totals(calls)
+    assert totals["recorded_inference_calls"] == 2
+    assert totals["recorded_total_tokens"] == 123
+    assert totals["recorded_cost_usd"] == pytest.approx(0.03)
+    assert totals["recorded_latency_seconds"] == 3
+    assert learner.refine(**kwargs) == feedback
+    assert len(chat.calls) == 2
+
+
+@pytest.mark.parametrize("second", ["still invalid", "{broken", "[]"])
+def test_format_correction_exhaustion_remains_fail_closed(tmp_path, monkeypatch, second):
+    eval_path, _ = inputs(tmp_path, monkeypatch)
+    chat = FormatCorrectionChat(["invalid JSON", second])
+    learner = ReflectiveLearner(config(), chat=chat)
+    kwargs = dict(
+        evaluation_path=eval_path,
+        deterministic_feedback="Preserve gate outcome.",
+        output_dir=tmp_path,
+        campaign_id="campaign-xyz",
+        phase="local",
+    )
+    with pytest.raises(reflection.ReflectionError, match="Required LLM reflection failed"):
+        learner.refine(**kwargs)
+    receipt = read_receipt(tmp_path, "local")
+    assert receipt["status"] == "REFLECTION_FAILED"
+    assert receipt["strategy"] is None
+    assert len(chat.calls) == len(receipt["inference_attempts"]) == 2
+    assert all(a["validation_status"] == "REJECTED" for a in receipt["inference_attempts"])
+    with pytest.raises(reflection.ReflectionError, match="Required LLM reflection failed"):
+        learner.refine(**kwargs)
+    assert len(chat.calls) == 2
+    assert read_receipt(tmp_path, "local") == receipt
+
+
+def test_correction_provider_error_retains_first_response(tmp_path, monkeypatch):
+    eval_path, _ = inputs(tmp_path, monkeypatch)
+    error = reflection.InferenceError("Unavailable", event={"outcome": "TIMEOUT"})
+    chat = FormatCorrectionChat(["not JSON", error])
+    with pytest.raises(reflection.ReflectionError, match="Required LLM reflection failed"):
+        ReflectiveLearner(config(), chat=chat).refine(
+            evaluation_path=eval_path,
+            deterministic_feedback="Preserve gate outcome.",
+            output_dir=tmp_path,
+            campaign_id="campaign-xyz",
+            phase="local",
+        )
+    receipt = read_receipt(tmp_path, "local")
+    assert receipt["status"] == "REFLECTION_FAILED"
+    assert receipt["failure_code"] == "INFERENCE_ERROR"
+    assert receipt["inference_attempts"][0]["failure_code"] == "INVALID_JSON"
+    assert receipt["inference_attempts"][0]["inference"]["usage"]["total_tokens"] == 41
+    assert receipt["inference_attempts"][1]["inference"] == error.event
+    assert len(chat.calls) == 2
+
+
+def test_reflection_inference_audit_rejects_unbound_or_unauthorized_retry():
+    first = {"usage": {"total_tokens": 10}}
+    final = {"usage": {"total_tokens": 20}}
+    receipt = {
+        "inference": final,
+        "inference_attempts": [
+            {"inference": first, "validation_status": "REJECTED", "failure_code": "INVALID_JSON"},
+            {"inference": final, "validation_status": "ACCEPTED", "failure_code": None},
+        ],
+    }
+    assert reflection.reflection_inference_events(receipt) == [first, final]
+    assert reflection.reflection_inference_events({"inference": final}) == [final]
+    receipt["inference_attempts"][0]["failure_code"] = "TRUNCATED"
+    with pytest.raises(ValueError, match="not authorized"):
+        reflection.reflection_inference_events(receipt)
+    receipt["inference_attempts"][0]["failure_code"] = "INVALID_JSON"
+    receipt["inference"] = first
+    with pytest.raises(ValueError, match="differs"):
+        reflection.reflection_inference_events(receipt)

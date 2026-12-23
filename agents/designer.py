@@ -106,12 +106,18 @@ class DesignerAgent(Agent):
         send_seed: bool = True,
         hypothesis_max_tokens: int = 2048,
         inference_policy: InferencePolicy | None = None,
+        send_temperature: bool = True,
     ):
         super().__init__()
         self.model = model
         self.max_model_len = max_model_len
         self.gpu_memory_utilization = gpu_memory_utilization
         self.temperature = temperature
+        if type(send_temperature) is not bool:
+            raise ValueError("send_temperature must be a boolean")
+        if provider == "vllm" and not send_temperature:
+            raise ValueError("Temperature omission requires a hosted API")
+        self.send_temperature = send_temperature
         self.inference_policy = inference_policy
         for name, budget in (
             ("max_tokens", max_tokens),
@@ -180,6 +186,7 @@ class DesignerAgent(Agent):
                         seed=self.seed,
                         timeout_seconds=self.api_timeout_seconds,
                         send_seed=self.send_seed,
+                        send_temperature=self.send_temperature,
                     )
                 )
             try:

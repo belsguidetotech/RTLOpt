@@ -32,6 +32,62 @@ class ReflectionError(ValueError):
         self.code = code
 
 
+# A response-format correction is not a new RTL attempt. Never retry a
+# provider, timeout, truncation, or verification failure here.
+_FORMAT_RETRY_CODES = frozenset(
+    {"INVALID_JSON", "NOT_OBJECT", "MISSING_FIELDS", "WRONG_FIELD_TYPE", "FIELD_LENGTH"}
+)
+
+
+def reflection_inference_events(receipt: dict) -> list[dict]:
+    """Validate and enumerate every call in an accepted reflection.
+
+    Historical receipts contain only the final inference event. New receipts
+    bind the ordered first call and optional correction to the final event.
+    """
+    final = receipt.get("inference")
+    if "inference_attempts" not in receipt:
+        if final is None:
+            return []
+        if not isinstance(final, dict):
+            raise ValueError("Invalid historical reflection inference")
+        return [final]
+    attempts = receipt["inference_attempts"]
+    if not isinstance(attempts, list) or len(attempts) not in (1, 2):
+        raise ValueError("Invalid reflection inference attempt count")
+    events = []
+    for index, attempt in enumerate(attempts):
+        if not isinstance(attempt, dict) or set(attempt) != {
+            "inference",
+            "validation_status",
+            "failure_code",
+        }:
+            raise ValueError("Invalid reflection inference attempt")
+        event = attempt["inference"]
+        if not isinstance(event, dict):
+            raise ValueError("Missing reflection inference event")
+        if index == len(attempts) - 1:
+            if attempt["validation_status"] != "ACCEPTED" or attempt["failure_code"] is not None:
+                raise ValueError("Final reflection inference was not accepted")
+        elif (
+            attempt["validation_status"] != "REJECTED"
+            or attempt["failure_code"] not in _FORMAT_RETRY_CODES
+        ):
+            raise ValueError("Reflection correction was not authorized by a format failure")
+        events.append(event)
+    if events[-1] != final:
+        raise ValueError("Final reflection inference differs from attempt receipt")
+    return events
+
+
+def _failure_code(exc: Exception) -> str:
+    if isinstance(exc, ReflectionError):
+        return exc.code
+    if isinstance(exc, InferenceError):
+        return "INFERENCE_ERROR"
+    return "RESPONSE_PARSING_ERROR"
+
+
 def _parse_summary(response: str) -> tuple[dict[str, str], dict[str, Any]]:
     """Accept a bounded, standalone JSON object (optionally in a JSON fence).
 
@@ -99,6 +155,7 @@ class ReflectiveConfig:
     temperature: float = 0.0
     rtl_context_chars: int = 65536
     failure_log_chars: int = 4096
+    send_temperature: bool = True
 
     def __post_init__(self) -> None:
         if (
@@ -121,6 +178,7 @@ class ReflectiveConfig:
             seed=self.seed,
             timeout_seconds=self.timeout_seconds,
             send_seed=self.send_seed,
+            send_temperature=self.send_temperature,
         )
 
 
@@ -137,6 +195,7 @@ class ReflectiveLearner:
                 seed=config.seed,
                 timeout_seconds=config.timeout_seconds,
                 send_seed=config.send_seed,
+                send_temperature=config.send_temperature,
             )
         )
 
@@ -451,6 +510,7 @@ class ReflectiveLearner:
                 "seed": self.config.seed,
                 "send_seed": self.config.send_seed,
                 "temperature": self.config.temperature,
+                "send_temperature": self.config.send_temperature,
                 "max_tokens": self.config.max_tokens,
                 "deterministic_feedback_sha256": sha256_text(deterministic_feedback),
                 "system_prompt_sha256": sha256_text(system),
@@ -489,22 +549,65 @@ class ReflectiveLearner:
                 r"[0-9a-f]{64}", str(saved.get("evidence_prompt_sha256"))
             ):
                 raise ReflectionError("Saved reflection lacks inference provenance")
+            reflection_inference_events(saved)
             data, _ = _parse_summary(json.dumps(saved.get("strategy")))
             feedback = self._feedback_text(deterministic_feedback, data)
             if saved.get("feedback_sha256") != sha256_text(feedback):
                 raise ReflectionError("Saved reflection feedback hash changed")
             return feedback
         final_feedback = deterministic_feedback
-        try:
-            response, finish, event = self.chat.generate(
-                system_prompt=system, user_prompt=prompt, max_tokens=self.config.max_tokens
-            )
-            receipt["inference"] = event
-            if finish != "stop":
-                raise ReflectionError("Truncated reflection is not actionable", code="TRUNCATED")
-            data, diagnostics = _parse_summary(response)
+        receipt["inference_attempts"] = []
+        correction_code = None
+        for _ in range(2):
+            call_system = system
+            if correction_code is not None:
+                call_system += (
+                    f" Previous output failed format validation ({correction_code}). "
+                    "Re-analyze the same immutable evidence. Output exactly one JSON object "
+                    "with keys diagnosis, lesson, next_transformation, risk; all four values "
+                    "must be nonempty JSON strings of 8 to 1200 characters. Escape any "
+                    "quotes and line breaks inside strings. Do not include prose, Markdown, "
+                    "or any other content outside the JSON object."
+                )
+            attempt = {"inference": None, "validation_status": "REJECTED", "failure_code": None}
+            receipt["inference_attempts"].append(attempt)
+            receipt["inference"] = None
+            try:
+                response, finish, event = self.chat.generate(
+                    system_prompt=call_system, user_prompt=prompt, max_tokens=self.config.max_tokens
+                )
+                attempt["inference"] = receipt["inference"] = event
+                if finish != "stop":
+                    raise ReflectionError(
+                        "Truncated reflection is not actionable", code="TRUNCATED"
+                    )
+                data, diagnostics = _parse_summary(response)
+                final_feedback = self._feedback_text(deterministic_feedback, data)
+            except (
+                InferenceError,
+                ReflectionError,
+                json.JSONDecodeError,
+                ValueError,
+                TypeError,
+            ) as exc:
+                code = _failure_code(exc)
+                attempt["failure_code"] = code
+                if isinstance(exc, InferenceError) and exc.event:
+                    attempt["inference"] = receipt["inference"] = exc.event
+                if (
+                    correction_code is None
+                    and isinstance(exc, ReflectionError)
+                    and code in _FORMAT_RETRY_CODES
+                    and isinstance(attempt["inference"], dict)
+                ):
+                    correction_code = code
+                    continue
+                receipt["failure_type"] = type(exc).__name__
+                receipt["failure_code"] = code
+                receipt["feedback_sha256"] = sha256_text(final_feedback)
+                break
+            attempt["validation_status"] = "ACCEPTED"
             receipt["validation_diagnostics"] = diagnostics
-            final_feedback = self._feedback_text(deterministic_feedback, data)
             receipt["status"] = "REFLECTION_ACCEPTED"
             receipt["strategy"] = data
             receipt["learning_summary"] = {
@@ -515,24 +618,7 @@ class ReflectiveLearner:
                 "risk_unverified": data["risk"],
             }
             receipt["feedback_sha256"] = sha256_text(final_feedback)
-        except (
-            InferenceError,
-            ReflectionError,
-            json.JSONDecodeError,
-            ValueError,
-            TypeError,
-        ) as exc:
-            receipt["failure_type"] = type(exc).__name__
-            receipt["failure_code"] = (
-                exc.code
-                if isinstance(exc, ReflectionError)
-                else "INFERENCE_ERROR"
-                if isinstance(exc, InferenceError)
-                else "RESPONSE_PARSING_ERROR"
-            )
-            receipt["feedback_sha256"] = sha256_text(final_feedback)
-            if isinstance(exc, InferenceError) and exc.event:
-                receipt["inference"] = exc.event
+            break
 
         # Immutable one-record-per-iteration; never overwrite or mutate history.
         with dest.open("x", encoding="utf-8") as handle:
