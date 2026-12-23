@@ -16,7 +16,11 @@ This is the versioned research notebook for RTLRecipe / RTLOpt, separate from th
 
 | [Version 5](v5.md) | 2026-12-20 | R34–R36, supplemental measurements, coverage compiler mismatch, mapping failures and layout-based energy protocol | Partial evaluation; live coverage fix pending |
 
-Latest: **[Version 5](v5.md)**. Added 38 lint and 14 paired mapping measurements; coverage build and mapping failures remain under diagnosis.
+| [Version 6](v6.md) | 2026-12-23 | R37–R45, frozen F18 87-slot cohort, learner trajectories, strict replay plan, formal case studies, four V1 claims, F19/F20 reliability and benchmark roadmap | Descriptive audit; independent replays and held-out confirmation pending |
+
+Latest: **[Version 6](v6.md)**. Frozen F18: 81 of 87 scheduled slots complete after designated infrastructure recovery, 306 exported attempts and 885 events, 10 primary strict worker candidates; replay and held-out confirmation pending.
+
+Version 5: Added 38 lint and 14 paired mapping measurements; coverage build and mapping failures remain under diagnosis.
 
 Version 4: Historical grading accepted 19 campaigns with zero rejected records; 17 candidates received routed comparisons.
 
